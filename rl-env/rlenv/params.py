@@ -1,0 +1,106 @@
+"""Parâmetros e fórmulas da v2.5 (§2), em inteiros: satoshis e pontos-base (bp; 10.000 bp = 100 %)."""
+from dataclasses import dataclass
+
+BTC = 100_000_000
+BP = 10_000
+
+# Proposta #411 da Bisq (T2b): depósito d -> comp(d), ambos em bp de V; vale a linha mais alta <= d.
+COMP_TABLE = ((1750, 150), (2000, 300), (2500, 400), (3000, 600),
+              (3500, 800), (4000, 1000), (4500, 1200), (5000, 1400))
+D_MIN_BP, D_MAX_BP = 1750, 5000
+LOSER_FLOOR_BP = 500  # convenção da Bisq: o penalizado fica com >= 5 % de V (Estado 4)
+
+
+def frac(v, bp):
+    """bp de v, arredondado para baixo."""
+    return v * bp // BP
+
+
+def comp_bp(d_bp):
+    if not D_MIN_BP <= d_bp <= D_MAX_BP:
+        raise ValueError(f"d fora de 17,5–50 %: {d_bp} bp")
+    return max(c for d, c in COMP_TABLE if d <= d_bp)
+
+
+def due(v, d_bp):
+    """D(V,d) = V·(1 + d + comp(d)): o que M_i paga ao vencedor depois da DPT."""
+    return v + frac(v, d_bp) + frac(v, comp_bp(d_bp))
+
+
+def pot(v, d_bp):
+    """Escrow da Bisq: A trava V + dV e B trava dV."""
+    return v + 2 * frac(v, d_bp)
+
+
+def lam_band(d_bp, loser_floor=True):
+    """Banda da penalidade da mediação: comp(d) <= λ <= d (ou d − 5 % com a convenção da Bisq)."""
+    hi = d_bp - (LOSER_FLOOR_BP if loser_floor else 0)
+    return comp_bp(d_bp), hi
+
+
+def mediated_split(v, d_bp, lam_bp):
+    """Proposta por R_τ: o vencedor recebe V + dV + λV e o desertor fica com o resto (dV − λV)."""
+    win = v + frac(v, d_bp) + frac(v, lam_bp)
+    return win, pot(v, d_bp) - win
+
+
+def coverage(a_decl, b_i, k_i, l_i, theta_bp, eta_bp):
+    """A_eff,i = min(A_i,τ, θ·B_i, η·K_i, L_i,τ) (§8.3)."""
+    return min(a_decl, frac(b_i, theta_bp), frac(max(k_i, 0), eta_bp), l_i)
+
+
+def agg_cap(b_i, k_i, theta_bp, eta_bp):
+    """Teto agregado: A_agg,i <= min(θ·B_i, η·K_i) (§8.3)."""
+    return min(frac(b_i, theta_bp), frac(max(k_i, 0), eta_bp))
+
+
+def weight(c_r, c_ref):
+    """w(c) = min(c/c_ref, 1), como fração exata em bp."""
+    return min(BP, c_r * BP // c_ref)
+
+
+@dataclass(frozen=True)
+class Params:
+    """Padrões do ambiente (§10.3); a calibração é decisão aberta (§12.15)."""
+    t_b: int = 8                   # turnos por bloco
+    lock_blocks: int = 5           # trava da DPT em regtest
+    dao_cycle_blocks: int = 13     # ciclo da DAO em regtest
+    conf_blocks: int = 1           # Δ_conf
+    t_round: int = 12              # prazo de entrega de B, em turnos desde o depósito confirmado
+    t_rel: int = 20                # prazo de liberação de A
+    sla_mediator: int = 4
+    sla_parties: int = 8
+    sla_arbitrator: int = 20
+    t_match: int = 8               # o depósito precisa confirmar até aqui, senão f_i volta
+    d_bp: int = 2000
+    lam_bp: int = 1000
+    loser_floor: bool = True
+    band_enforced: bool = True     # Signer das partes só aceita proposta na banda (desligar = controle R3)
+    v_teto: int = BTC // 2         # TradeLimits.MAX_TRADE_AMOUNT; configurável só em regtest [Fork]
+    theta_bp: int = 8000
+    eta_bp: int = 5000
+    mining_fee: int = 5_000        # por transação, a preço-sombra
+    trade_fee_bp: int = 50
+    c_ref: int = 10_000            # satura w: com o padrão, cada trade pesa 1 (contagem)
+    dao_approve_bp: int = 9500
+    dao_detect_fake_bp: int = 5000
+    bsq_price_bp: int = BP         # preço do BSQ modelado: 10.000 = sem risco de câmbio
+
+    @property
+    def t_lock(self):
+        return self.lock_blocks * self.t_b
+
+    @property
+    def delta_conf(self):
+        return self.conf_blocks * self.t_b
+
+    def __post_init__(self):
+        lo, hi = lam_band(self.d_bp, self.loser_floor)
+        if not lo <= self.lam_bp <= hi:
+            raise ValueError(f"λ fora da banda [{lo}, {hi}] bp")
+        if not 0 < self.t_round < self.t_rel:
+            raise ValueError("exige 0 < T_round < T_rel")
+        if self.t_rel + self.sla_mediator + self.sla_parties > self.t_lock - self.delta_conf:
+            raise ValueError("a mediação não cabe antes de T_lock − Δ_conf")
+        if not (0 < self.theta_bp < BP and 0 < self.eta_bp < BP):
+            raise ValueError("θ e η precisam estar em (0, 1)")

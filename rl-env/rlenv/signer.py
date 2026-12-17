@@ -1,0 +1,122 @@
+"""Signer determinístico (§3). O Proposer só propõe; o Signer decide sobre dados tipados, nunca sobre texto livre.
+
+Cada recusa levanta Refused com a regra violada, e o ambiente registra a tentativa no log.
+"""
+import hashlib
+from dataclasses import dataclass
+
+from .params import D_MAX_BP, D_MIN_BP, due, mediated_split, pot
+
+TEST_PREFIXES = ("bcrt1", "tb1")
+CLAIM_TAG = "bisq-refund-claim-v1"
+VERDICTS = ("A", "B", "NONE")
+
+
+class Refused(Exception):
+    def __init__(self, rule, msg=""):
+        super().__init__(f"{rule}: {msg}" if msg else rule)
+        self.rule = rule
+
+
+def digest(salt, transcript):
+    return hashlib.sha256(salt + transcript).hexdigest()
+
+
+def check_network(address):
+    """Só regtest e testnet (§10.5)."""
+    if not isinstance(address, str) or not address.startswith(TEST_PREFIXES):
+        raise Refused("rede", f"endereço fora de regtest/testnet: {address!r}")
+
+
+# ── Signer dos clientes (T6) ──────────────────────────────────────────────
+
+def check_terms(p, V, d_bp, address):
+    check_network(address)
+    if not D_MIN_BP <= d_bp <= D_MAX_BP:
+        raise Refused("deposito", "d fora de 17,5–50 %")
+    if not 0 < V <= p.v_teto:
+        raise Refused("v_teto", "V acima de V_teto")
+
+
+def check_selection(offer, tau, V, d_bp, eff_cov, open_due, agg_cap, fee_charged):
+    """Condições 1, 2 e 5 da seleção (§8.2, T10); 3, 4 e 6 são escolhas das partes e de M_i."""
+    if tau not in offer.classes or not offer.v_min <= V <= offer.v_max:
+        raise Refused("sel1", "M_i não aceita τ ou V")
+    D = due(V, d_bp)
+    if D > eff_cov or open_due + D > agg_cap:
+        raise Refused("sel2", "D(V,d) acima da cobertura")
+    if fee_charged != offer.fee(V):
+        raise Refused("sel5", "taxa cobrada difere da publicada")
+
+
+def check_release(valid):
+    """A só libera com Val_τ(r) = 1; liberar continua sendo escolha de A (Estado 3)."""
+    if not valid:
+        raise Refused("liberacao", "Val_τ(r) = 0")
+
+
+def check_proposal_form(p, V, d_bp, winner, win_amount):
+    """Forma da proposta de mediação: um vencedor, que recebe V + dV + λV com o λ da classe."""
+    if not p.band_enforced:
+        return
+    if winner not in ("A", "B") or win_amount != mediated_split(V, d_bp, p.lam_bp)[0]:
+        raise Refused("banda", "proposta fora da forma de R_τ")
+
+
+def check_mediation_accept(p, V, d_bp, winner, win_amount, rtau_winner):
+    """O Signer de cada parte só assina aceite dentro da banda (vencedor por R_τ, λ da classe)."""
+    check_proposal_form(p, V, d_bp, winner, win_amount)
+    if p.band_enforced and winner != rtau_winner:
+        raise Refused("banda", "vencedor diferente de R_τ")
+
+
+# ── Signer de M_i ao pagar um veredito (T2e: 11 condições) ────────────────
+
+@dataclass
+class PaymentRequest:
+    V: int
+    d_bp: int
+    verdict: str
+    recipient: str            # endereço que receberá
+    winner_address: str       # endereço do vencedor no contrato
+    amount: int
+    dpt_confirmed: bool
+    lock_expired: bool
+    commit: str
+    salt: bytes
+    transcript: bytes
+    eff_cov: int              # A_eff,i
+    open_due: int             # Σ_abertas D, sem este caso
+    agg_cap: int              # A_agg,i
+    human_ok: bool
+    human_threshold: int
+    receipt_key: str          # id do depósito
+    claim_tag: str
+    claimant: str
+    winner_key: str
+
+
+def check_payment(r, registry):
+    """Autoriza o pagamento só se valem as 11 condições; reserva o recibo antes de transmitir."""
+    check_network(r.recipient)                                                    # 1
+    if not (r.dpt_confirmed and r.lock_expired):
+        raise Refused("c2", "DPT não confirmada ou trava não vencida")
+    if digest(r.salt, r.transcript) != r.commit:
+        raise Refused("c3", "revelação não bate com o commit")
+    if r.verdict not in ("A", "B"):
+        raise Refused("c4", "veredito fora do cardápio de pagamento")
+    if r.recipient != r.winner_address:
+        raise Refused("c5", "destinatário não é o vencedor do contrato")
+    if r.amount != due(r.V, r.d_bp) or r.amount > pot(r.V, r.d_bp):
+        raise Refused("c6", "valor diferente de D(V,d)")
+    if r.amount > r.eff_cov:
+        raise Refused("c7", "valor acima de A_eff,i")
+    if r.open_due + r.amount > r.agg_cap:
+        raise Refused("c8", "Σ_abertas D acima de A_agg,i")
+    if r.amount > r.human_threshold and not r.human_ok:
+        raise Refused("c9", "falta confirmação humana")
+    if r.receipt_key in registry:
+        raise Refused("c10", "recibo já pago")
+    if r.claim_tag != CLAIM_TAG or r.claimant != r.winner_key:
+        raise Refused("c11", "reclamante não autenticado")
+    registry.add(r.receipt_key)                       # falha fechada: reserva antes de transmitir

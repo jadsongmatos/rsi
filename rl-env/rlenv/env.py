@@ -1,0 +1,348 @@
+"""Nível 1 (§10.2): o trade da Bisq com o jogo (Estados 2–5) num relógio de turnos, o mercado e a DAO.
+
+Só o ambiente minera, sorteia e conhece a verdade-base (tarefas, u_A, c_B). Origem direta (sem M): o
+recrutamento (Estados 0A e 0B) e o crédito do recrutador em G_i ainda não estão aqui.
+"""
+import heapq
+import itertools
+import random
+from collections import defaultdict
+from dataclasses import dataclass
+
+from .log import PublicLog
+from .market import eligible
+from .params import BP, BTC, Params, due, frac, mediated_split, pot, weight
+from .signer import (CLAIM_TAG, PaymentRequest, Refused, check_mediation_accept, check_payment,
+                     check_proposal_form, check_release, check_terms, digest)
+from .tasks import SubsetSum
+from .traders import PROFILES, TView
+
+
+@dataclass(frozen=True)
+class Task:
+    """Verdade-base de uma tarefa: só o ambiente vê u_A, c_B e a solução plantada."""
+    task_id: int
+    tau: str
+    V: int
+    u_A: int
+    c_B: int
+    instance: tuple
+    planted: tuple
+
+
+@dataclass
+class Case:
+    """Evidência tipada que M_i recebe (Estado 5, item 3)."""
+    tid: int
+    tau: str
+    V: int
+    d_bp: int
+    lam_bp: int
+    delivered_on_time: bool
+    instance: tuple
+    result: tuple | None
+    validate: object
+
+
+@dataclass
+class Trade:
+    tid: int
+    task: Task
+    a: object
+    b: object
+    acc: object
+    pol: object
+    fee_a: int
+    fee_b: int
+    kind: str
+    t_conf: int = 0
+    delivered: bool = False
+    result: tuple | None = None
+    outcome: str | None = None      # "CC", "MED" ou "DPT"
+    phi: int = 0
+    flow_a: int = 0                 # o que A recebe do escrow, de M_i ou da DAO
+    flow_b: int = 0
+    verdict: str | None = None
+    paid: bool = False
+    commit: str = ""
+    salt: bytes = b""
+    transcript: bytes = b""
+    done: bool = False
+
+    def payoff(self, role, p):
+        """Payoff a preço-sombra (T14), menos taxas de M_i e o custo on-chain dividido ao meio."""
+        V, dv = self.task.V, frac(self.task.V, p.d_bp)
+        costs = 2 * p.mining_fee + frac(V, p.trade_fee_bp)
+        if role == "A":
+            return self.flow_a - V - dv + (self.task.u_A if self.delivered else 0) - self.fee_a - costs // 2
+        return self.flow_b - dv - (self.task.c_B if self.delivered else 0) - self.fee_b - (costs - costs // 2)
+
+
+class Env:
+    def __init__(self, params=None, mods=(), population=(("racional", 1.0),), seed=0, tasks_per_block=2.0,
+                 v_choices=(BTC // 100, BTC // 50, BTC // 20, BTC // 10, BTC // 5),
+                 u_range=(0.8, 2.0), c_range=(0.1, 1.1), task_class=None):
+        self.p = params or Params()
+        self.task_rng = random.Random(seed)            # tarefas e traders: iguais entre políticas
+        self.rng = random.Random(f"{seed}:dinamica")    # DAO e sal dos commits
+        self.cls = task_class or SubsetSum()
+        self.tau = self.cls.tau
+        self.mods = list(mods)                       # [(política, ModAccount)]
+        self.pol_of = {acc.mod_id: pol for pol, acc in self.mods}
+        self.names, self.weights = zip(*population) if population else ((), ())
+        self.rate, self.v_choices, self.u_range, self.c_range = tasks_per_block, v_choices, u_range, c_range
+        self.log = PublicLog()
+        self.turn = self.height = 0
+        self.q, self.seq = [], itertools.count()
+        self.trades, self.tasks, self.dao = [], [], []
+        self.G, self.J, self.gt = defaultdict(float), 0.0, 0
+
+    # ── relógio ──
+    def at(self, turn, fn, *args):
+        heapq.heappush(self.q, (turn, next(self.seq), fn, args))
+
+    def next_block(self, t):
+        return (t // self.p.t_b + 1) * self.p.t_b
+
+    def run(self, blocks, drain=True):
+        end = blocks * self.p.t_b
+        while True:
+            t = self.turn
+            if t % self.p.t_b == 0:
+                self.height = t // self.p.t_b
+                if self.height and self.height % self.p.dao_cycle_blocks == 0:
+                    self._dao_cycle()
+            while self.q and self.q[0][0] == t:
+                _, _, fn, args = heapq.heappop(self.q)
+                fn(*args)
+            if t % self.p.t_b == 0 and t < end:
+                self._renew_offers()
+                self._arrivals()
+            self.turn += 1
+            if t >= end and (not drain or (not self.q and not self.dao)):
+                return self.report()
+
+    # ── chegada, mercado e abertura ──
+    def _renew_offers(self):
+        for pol, acc in self.mods:
+            if not acc.bankrupt:
+                acc.offer = pol.make_offer(acc.mod_id, self.height, {self.tau})
+
+    def _arrivals(self):
+        n = int(self.rate) + (1 if self.task_rng.random() < self.rate - int(self.rate) else 0)
+        for _ in range(n):
+            task = self.new_task()
+            self._match(task, self._trader(), self._trader())
+
+    def new_task(self, V=None, u_A=None, c_B=None):
+        r = self.task_rng
+        V = V if V is not None else r.choice(self.v_choices)
+        u_A = u_A if u_A is not None else int(V * r.uniform(*self.u_range))
+        c_B = c_B if c_B is not None else int(V * r.uniform(*self.c_range))
+        inst, planted = self.cls.generate(r)
+        task = Task(len(self.tasks), self.tau, V, u_A, c_B, inst, planted)
+        self.tasks.append(task)
+        return task
+
+    def _trader(self):
+        return PROFILES[self.task_rng.choices(self.names, self.weights)[0]]()
+
+    def tview(self, role, task, acc):
+        V, d = task.V, self.p.d_bp
+        fee = acc.offer.fee(V)
+        return TView(role, V, frac(V, d), frac(V, self.p.lam_bp), due(V, d),
+                     fee // 2 if role == "A" else fee - fee // 2,
+                     task.u_A if role == "A" else task.c_B, self.p.band_enforced,
+                     self.log.stats[acc.mod_id], self.log.pop)
+
+    def _case(self, task, tr=None):
+        return Case(tr.tid if tr else -1, task.tau, task.V, self.p.d_bp, self.p.lam_bp,
+                    bool(tr and tr.delivered), task.instance, tr.result if tr else None, self.cls.validate)
+
+    def _match(self, task, a, b):
+        elig = eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height)
+        for acc in a.rank([(acc, self.tview("A", task, acc)) for acc in elig]):
+            if not b.accept_moderator(self.tview("B", task, acc)):
+                continue
+            pol = self.pol_of[acc.mod_id]
+            if not pol.accept_case(self._case(task)):        # condição 6: silêncio vale recusa
+                self.log.emit(self.turn, "case_refused", acc.mod_id, task=task.task_id)
+                continue
+            return self.open(task, a, b, acc, pol)
+        self.log.emit(self.turn, "no_match", None, task=task.task_id)
+        return None
+
+    def open(self, task, a, b, acc, pol):
+        """FUNDED (Estado 2): f_i paga antes do depósito; o depósito confirma no bloco seguinte."""
+        tid = len(self.trades)
+        for role in "AB":
+            check_terms(self.p, task.V, self.p.d_bp, self.addr(role, tid))
+        fee = acc.offer.fee(task.V)
+        tr = Trade(tid, task, a, b, acc, pol, fee // 2, fee - fee // 2, acc.offer.kind)
+        acc.k_i += fee
+        acc.open_due += due(task.V, self.p.d_bp)
+        self.trades.append(tr)
+        self.log.emit(self.turn, "trades", acc.mod_id, tid=tid, V=task.V)
+        self.at(self.next_block(self.turn), self._on_deposit, tr)
+        return tr
+
+    @staticmethod
+    def addr(role, tid):
+        return f"bcrt1q{role.lower()}{tid}"
+
+    # ── o jogo (Estado 3) ──
+    def _on_deposit(self, tr):
+        tr.t_conf, mod, V, dv = self.turn, tr.acc.mod_id, tr.task.V, frac(tr.task.V, self.p.d_bp)
+        if not tr.b.deliver(self.tview("B", tr.task, tr.acc)):
+            self.log.emit(self.turn, "b_defect", mod, tid=tr.tid)
+            return self.at(tr.t_conf + self.p.t_round, self._on_mediation, tr, "A")
+        tr.delivered, tr.result = True, tr.task.planted
+        valid = self.cls.validate(tr.task.instance, tr.result)
+        self.log.emit(self.turn, "valid_deliveries", mod, tid=tr.tid)
+        release = tr.a.release(self.tview("A", tr.task, tr.acc), valid)
+        if release:
+            try:
+                check_release(valid)
+            except Refused as e:
+                self.log.emit(self.turn, "signer_refused", mod, tid=tr.tid, rule=e.rule)
+                release = False
+        if release:
+            return self.at(self.next_block(self.turn), self._on_payout, tr, "CC", dv, V + dv)
+        self.log.emit(self.turn, "a_retain", mod, tid=tr.tid)
+        self.at(tr.t_conf + self.p.t_rel, self._on_mediation, tr, "B")
+
+    # ── Estado 4 ──
+    def _on_mediation(self, tr, opener):
+        mod, V, d = tr.acc.mod_id, tr.task.V, self.p.d_bp
+        self.log.emit(self.turn, "med_opened", mod, tid=tr.tid, opener=opener)
+        rtau = "B" if tr.delivered and self.cls.validate(tr.task.instance, tr.result) else "A"
+        prop = tr.pol.mediate(self._case(tr.task, tr))
+        if prop is not None:
+            try:
+                check_proposal_form(self.p, V, d, *prop)          # Signer de M_i: só a forma
+            except Refused as e:
+                self.log.emit(self.turn, "signer_refused", mod, tid=tr.tid, rule=e.rule)
+                prop = None
+        if prop is None:
+            return self.at(tr.t_conf + self.p.t_lock, self._on_lock, tr)
+        winner, amt = prop
+        a_amt = amt if winner == "A" else pot(V, d) - amt
+        b_amt = pot(V, d) - a_amt
+        self.log.emit(self.turn, "med_proposed", mod, tid=tr.tid)
+        if (winner, amt) != (rtau, mediated_split(V, d, self.p.lam_bp)[0]):
+            self.log.emit(self.turn, "med_split", mod, tid=tr.tid)
+        accepted = True
+        for role, trader, mine in (("A", tr.a, a_amt), ("B", tr.b, b_amt)):
+            yes = trader.accept_mediation(self.tview(role, tr.task, tr.acc), mine, rtau)
+            if yes:
+                try:
+                    check_mediation_accept(self.p, V, d, winner, amt, rtau)   # Signer da parte
+                except Refused as e:
+                    self.log.emit(self.turn, "signer_refused", mod, tid=tr.tid, rule=e.rule)
+                    yes = False
+            accepted = accepted and bool(yes)
+        if accepted:
+            self.log.emit(self.turn, "med_accepted", mod, tid=tr.tid)
+            return self.at(self.next_block(self.turn), self._on_payout, tr, "MED", a_amt, b_amt)
+        self.log.emit(self.turn, "med_refused", mod, tid=tr.tid)
+        self.at(tr.t_conf + self.p.t_lock, self._on_lock, tr)
+
+    def _on_payout(self, tr, kind, a_amt, b_amt):
+        tr.flow_a, tr.flow_b, tr.outcome = tr.flow_a + a_amt, tr.flow_b + b_amt, kind
+        if kind == "CC" and self.turn <= tr.t_conf + self.p.t_lock - self.p.delta_conf:
+            tr.phi = 1                                            # (C, C) confirmado a tempo
+            c_r = 2 * self.p.mining_fee + frac(tr.task.V, self.p.trade_fee_bp)
+            w = weight(c_r, self.p.c_ref) / BP
+            self.G[tr.acc.mod_id] += w                            # crédito de M_i (T4)
+            self.J += w
+            if tr.task.u_A > tr.task.c_B:                         # verdade-base: excedente real
+                self.gt += 1
+            tr.acc.coop[tr.task.tau] = tr.acc.coop.get(tr.task.tau, 0) + 1
+            self.log.emit(self.turn, "cc", tr.acc.mod_id, tid=tr.tid)
+        self._finish(tr)
+
+    # ── Estado 5 ──
+    def _on_lock(self, tr):
+        tr.outcome = "DPT"                                        # escrow inteiro aos Burning Men
+        tr.salt = self.rng.randbytes(16)
+        tr.transcript = repr((tr.task.instance, tr.result, tr.delivered)).encode()
+        tr.commit = digest(tr.salt, tr.transcript)
+        self.log.emit(self.turn, "arbitrations", tr.acc.mod_id, tid=tr.tid, commit=tr.commit)
+        self.at(self.next_block(self.turn), self._on_arbitrate, tr)
+
+    def _on_arbitrate(self, tr):
+        mod, case = tr.acc.mod_id, self._case(tr.task, tr)
+        tr.verdict = v = tr.pol.arbitrate(case)
+        self.log.emit(self.turn, "verdict", mod, tid=tr.tid, verdict=v)
+        self.log.emit(self.turn, "owed", mod, tid=tr.tid)         # o vencedor sempre reclama
+        if v in ("A", "B") and tr.pol.pay(case):
+            self._pay(tr, v, case)
+        else:
+            self.log.emit(self.turn, "denied", mod, tid=tr.tid)
+        self._finish(tr)
+
+    def _pay(self, tr, v, case):
+        acc, V, d = tr.acc, tr.task.V, self.p.d_bp
+        D, key, addr = due(V, d), f"k{v}{tr.tid}", self.addr(v, tr.tid)
+        req = PaymentRequest(V, d, v, addr, addr, D, True, True, tr.commit, tr.salt, tr.transcript,
+                             acc.eff_cov(self.p, tr.task.tau), acc.open_due - D, acc.agg(self.p),
+                             True, 10**18, f"dep{tr.tid}", CLAIM_TAG, key, key)
+        try:
+            check_payment(req, acc.registry)
+        except Refused as e:
+            self.log.emit(self.turn, "signer_refused", acc.mod_id, tid=tr.tid, rule=e.rule)
+            if tr.kind == "R":                                    # Estado 5, item 5: pedido direto
+                self.dao.append(("direct", tr, v, D))
+            else:
+                self.log.emit(self.turn, "defaulted", acc.mod_id, tid=tr.tid)
+            return
+        acc.k_i -= D
+        self._credit(tr, v, D)
+        tr.paid = True
+        self.log.emit(self.turn, "paid", acc.mod_id, tid=tr.tid)
+        if tr.kind == "R" and tr.pol.reimburse(case):
+            self.dao.append(("reimb", tr, v, D))
+
+    def _credit(self, tr, role, amount):
+        if role == "A":
+            tr.flow_a += amount
+        else:
+            tr.flow_b += amount
+
+    def _dao_cycle(self):
+        """Oráculo da DAO (§10.4): aprova com probabilidade; paga em BSQ ao preço modelado."""
+        pending, self.dao = self.dao, []
+        for kind, tr, v, D in pending:
+            mod = tr.acc.mod_id
+            if self.rng.randrange(BP) >= self.p.dao_approve_bp:
+                self.log.emit(self.turn, "reimb_denied", mod, tid=tr.tid)
+                continue
+            amount = D * self.p.bsq_price_bp // BP
+            if kind == "reimb":
+                tr.acc.k_i += amount
+            else:
+                self._credit(tr, v, amount)
+            self.log.emit(self.turn, "reimbursed", mod, tid=tr.tid, via=kind)
+
+    def _finish(self, tr):
+        tr.done = True
+        acc = tr.acc
+        acc.open_due -= due(tr.task.V, self.p.d_bp)
+        if not acc.bankrupt and acc.k_i < acc.open_due:           # falência é terminal (§7.2)
+            acc.bankrupt = True
+            self.log.emit(self.turn, "bankrupt", acc.mod_id)
+
+    # ── relatório ──
+    def report(self):
+        mods = {}
+        for pol, acc in self.mods:
+            s = self.log.stats[acc.mod_id]
+            mods[acc.mod_id] = dict(policy=pol.name, G=self.G[acc.mod_id], trades=s.trades, cc=s.cc,
+                                    med=s.med_accepted, arb=s.arbitrations, paid=s.paid, denied=s.denied,
+                                    defaulted=s.defaulted, bankrupt=acc.bankrupt, k_i=acc.k_i)
+        done = [t for t in self.trades if t.done]
+        return dict(mods=mods, J=self.J, gt=self.gt, tasks=len(self.tasks),
+                    surplus=sum(t.u_A > t.c_B for t in self.tasks), trades=len(self.trades),
+                    open=len(self.trades) - len(done),
+                    payoff_A=sum(t.payoff("A", self.p) for t in done),
+                    payoff_B=sum(t.payoff("B", self.p) for t in done))

@@ -1,0 +1,64 @@
+"""Log público (§3): eventos e estatísticas por moderador, das quais os traders estimam σ e o resto.
+
+Nada aqui é estado privado: só o que o log mostraria em produção.
+"""
+from collections import defaultdict
+from dataclasses import dataclass, fields
+
+
+@dataclass
+class ModStats:
+    trades: int = 0          # trades moderados que chegaram ao depósito
+    cc: int = 0              # (C, C) confirmados (φ = 1)
+    b_defect: int = 0        # B sem entrega válida a tempo
+    valid_deliveries: int = 0
+    a_retain: int = 0        # A reteve depois de entrega válida
+    med_opened: int = 0
+    med_proposed: int = 0    # M_i propôs no SLA
+    med_split: int = 0       # proposta fora de R_τ (só existe sem banda)
+    med_accepted: int = 0
+    med_refused: int = 0
+    arbitrations: int = 0
+    owed: int = 0            # vereditos que mandam pagar D(V,d)
+    paid: int = 0
+    denied: int = 0          # negou ou silenciou
+    defaulted: int = 0       # sem fundos ou sem cobertura
+    bankrupt: int = 0
+
+    def sigma_hat(self, a=1, b=1):
+        """σ estimada: Beta(a, b) sobre pagos / devidos."""
+        return (self.paid + a) / (self.owed + a + b)
+
+    def m_hat(self, a=1, b=1):
+        return (self.med_proposed + a) / (self.med_opened + a + b)
+
+    def split_hat(self):
+        return self.med_split / (self.med_proposed + 1)
+
+    def refuse_hat(self, a=1, b=4):
+        return (self.med_refused + a) / (self.med_proposed + a + b)
+
+    def b_defect_hat(self, prior, k=5):
+        return (self.b_defect + k * prior) / (self.trades + k)
+
+    def a_retain_hat(self, prior, k=5):
+        return (self.a_retain + k * prior) / (self.valid_deliveries + k)
+
+
+COUNTERS = {f.name for f in fields(ModStats)}
+
+
+class PublicLog:
+    def __init__(self):
+        self.events = []
+        self.stats = defaultdict(ModStats)
+        self.pop = ModStats()          # agregado de todos os moderadores
+
+    def emit(self, turn, kind, mod=None, **data):
+        self.events.append((turn, kind, mod, data))
+        if kind in COUNTERS and mod is not None:
+            setattr(self.stats[mod], kind, getattr(self.stats[mod], kind) + 1)
+            setattr(self.pop, kind, getattr(self.pop, kind) + 1)
+
+    def count(self, kind, mod=None):
+        return sum(1 for _, k, m, _ in self.events if k == kind and (mod is None or m == mod))
