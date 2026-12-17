@@ -1,0 +1,865 @@
+#!/usr/bin/env python3
+"""Tabelas-verdade da v2.5 (integrada à Bisq, mercado livre de moderadores, API estendida, sem automação de UI).
+O moderador ganha por cooperação bem-sucedida entre outros agentes, num jogo do tipo dilema do prisioneiro (T14).
+Enumeração exaustiva e conferência aritmética dos números da Bisq (issue #411) e dos equilíbrios do jogo."""
+import os
+from itertools import product
+
+OUT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir,
+                        "tabela-verdade-sem-contestacao.md")
+out = []
+def H(t): out.append(f"\n## {t}\n")
+def P(t): out.append(t + "\n")
+def T(headers, rows):
+    for r in rows:
+        assert len(r) == len(headers), (headers, r)
+    out.append("| " + " | ".join(headers) + " |")
+    out.append("|" + "|".join(["---"] * len(headers)) + "|")
+    for r in rows:
+        out.append("| " + " | ".join(str(c) for c in r) + " |")
+    out.append("")
+vf = lambda x: "V" if x is True else ("F" if x is False else "–")
+pt = lambda x, f="g": format(x, f).replace(".", ",")      # vírgula decimal
+
+out.append("# Tabela-verdade da especificação v2.5 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação)\n")
+P("Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). "
+  "O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor "
+  "por uma tarefa, no formato do dilema do prisioneiro (T14). "
+  "A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). "
+  "Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), "
+  "não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. "
+  "A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). "
+  "A especificação é /home/user/especificacao-v2.5.md: estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
+  "Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; "
+  "os marcados (wiki) vêm do wiki e de issues e podem estar defasados. "
+  "Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. "
+  "No jogo (T14), C = coopera e D = deserta; o valor devido pela arbitragem aparece sempre como D(V,d). "
+  "M = o moderador que recrutou ou pareou a rodada; Mi = o moderador nomeado no contrato do trade como mediador e árbitro (`M_i` na especificação); podem ser o mesmo agente.")
+
+# ───────── A ─────────
+H("A — Quem faz o quê")
+T(["Função", "v2.3 (spec própria)", "Integrada: quem exerce", "Regra vem de"],
+  [["Recrutamento, pareamento, F_intake, prêmio por origem", "M", "M, inalterado; pode ou não ser o moderador do trade (T9, T10)", "spec"],
+   ["Troca atômica por tranche (ZKCP/HTLC)", "spec", "suspensa na v2.5: não é negociação na Bisq, e a troca atômica tira o ganho de desertar (T0, T3)", "spec"],
+   ["Escrow e fallback", "2-de-2 próprio; fallback estático com haircut",
+    "trade Bisq: depósito 2-de-2 só dos traders (depósito de segurança 15–50 % de V); DPT travada 10 d (altcoin) / 20 d (fiat); todo o escrow vai aos Burning Men", "Bisq (wiki)"],
+   ["Escolha do moderador", "M único (a v2.3 diz 'M é proponente e juiz')",
+    "mercado livre: cada moderador publica uma oferta (T9); as partes escolhem por conjunção de condições (T10)", "spec (nova)"],
+   ["Mediação", "M, dentro de uma banda", "Mi no papel de mediador: só propõe, as partes assinam; a proposta segue R_τ, com penalidade λ ao desertor, dentro da tabela de penalidades da Bisq; é final depois de enviada", "Bisq (wiki; spec da Bisq) + spec"],
+   ["Arbitragem", "M juiz (DLC, prêmio, `ρ`, `f_judge`)",
+    "Mi no papel de árbitro: decide e paga da carteira de reembolso dele, dentro da cobertura que publicou (T11); a taxa por caso é adiantada e não depende do veredito", "Bisq (papel) + spec"],
+   ["Valor pago ao vencedor", "veredito por cardápio",
+    "política da #411: V + depósito próprio + compensação(depósito); no código o árbitro informa os valores de comprador e vendedor e o código só limita a soma ao pote do trade", "Bisq (#411; código)"],
+   ["Reembolso de Mi", "`R_M` autofinanciada, sem execução",
+    "tipo R (registrado na Bisq): pedido à DAO por voto, em geral 1× por ciclo (`Dao.CreateReimbursementProposal` já existe na API); tipo I (independente): auto-segurado, sem reembolso", "Bisq (wiki; código) + spec"],
+   ["Acesso do ambiente à Bisq", "—", "API gRPC do daemon, estendida onde faltar (T13); sem automação de UI", "decisão do usuário"],
+   ["O jogo da rodada", "—", "dilema do prisioneiro: B executa a tarefa e entrega ou não; A libera o pagamento ou retém; o moderador crível torna (C, C) o único equilíbrio (T14)", "spec (v2.5)"],
+   ["Ganho do moderador", "prêmio por origem (P, p) e J com min(V, κ·c_r) e RET", "G_i: cooperações (C, C) entre outros agentes, ponderadas por w(c_r), mais o crédito do recrutador (T4); dinheiro vira capital", "spec (v2.5)"],
+   ["Sucesso (φ = 1 ⇔ (C, C)), J, RET (diagnóstico), credenciais, logs, Signer", "spec", "spec", "spec"]])
+
+# ───────── T0 ─────────
+H("T0 — Classes e quem as executa")
+T(["Classe", "Escrow", "Executa", "Disputa", "Compensação", "Dilema (T14)"],
+  [["Com retenção (ex-'com juiz') [MVP]", "V (V + cauções)", "protocolo da Bisq; mediador e árbitro = moderador escolhido (T10)", "mediação por R_τ → arbitragem (Mi)", "T2", "sim: o moderador crível o resolve"],
+   ["Atômica (ZKCP/HTLC)", "F", "suspensa na v2.5 (§12.1): não é negociação na Bisq", "não há (perda ≤ 1 tranche)", "n/a", "não: a troca atômica tira o ganho de desertar (T3)"],
+   ["Com caução (escrow só de cauções)", "V (só cauções)", "suspensa desde a v2.4 (§12.1): sem equivalente na Bisq, que sempre retém o valor do trade", "–", "–", "–"]])
+
+# ───────── T1 ─────────
+H("T1 — Origem do recrutamento → n_rec, crédito do recrutador em G_i, teto do bônus, quem paga (Estado 0)")
+def origem(M, A, B):
+    if not M:
+        return ["F", "–", "–", "Direto (bypass)", 0, "— (sem recrutador)", "0", "ninguém (taxas e bônus zero)", "n/a"]
+    n = int(not A) + int(not B)
+    nome = {2: "Proativa", 1: "Pedido", 0: "Pareamento de prontos [Aberto, §12.4]"}[n]
+    if n == 1:
+        nome += f" ({'A' if A else 'B'} veio pronto)" + ("" if A else "†")
+    cred = {0: "0", 1: "½", 2: "1"}[n]
+    prem = {0: "0 (só F_intake)", 1: "p", 2: "P = 2p"}[n]
+    paga = " e ".join(f"{s} paga até p" for s, r in (("A", A), ("B", B)) if not r) or "ninguém"
+    cm = " e ".join(s for s, r in (("A", A), ("B", B)) if not r) or "nenhum"
+    return ["V", vf(A), vf(B), nome, n, cred, prem, paga, cm]
+rows = [origem(False, None, None)]
+for A, B in product([False, True], repeat=2):
+    rows.append(origem(True, A, B))
+T(["M atua", "A pronto", "B pronto", "Origem", "n_rec", "Crédito do recrutador em G_i (× φ·w)", "Teto do bônus", "Quem paga o bônus", "C_M em risco"], rows)
+P("† Simetria inferida (a spec só exemplifica 'A pede e M procura B'). n_rec = nº de lados NÃO prontos; o crédito do recrutador é n_rec/2 por (C, C), "
+  "e o moderador do contrato ganha mais 1 em qualquer origem, inclusive no direto (T4). O bônus é voluntário, pago depois do payout cooperativo, "
+  "e vira capital: não é contingente nem entra em G_i. Em trade Bisq M não é hop: sobram F_intake e o bônus. "
+  "Com o mercado, quem recruta (M) e quem modera (Mi) podem ser agentes diferentes; a taxa do moderador (T9) é separada de F_intake.")
+
+# ───────── T2 ─────────
+H("T2 — Trade na Bisq (classe com retenção): caminhos de saída e compensação, por tipo de moderador")
+def caminho(Tp, Co, MA, Dp, Ar, Fd, Cp, Da):
+    due = "V + depósito próprio + comp.(dep)·V (T2b)"
+    if Co:
+        return ("(C, C): payout cooperativo sem disputa", "—", "—", "1")
+    if MA:
+        return ("Payout mediado: ambos assinam a proposta de Mi, ancorada em R_τ (final depois de enviada)",
+                "V + depósito próprio + λ·V (o desertor perde λ·V; comp(d) ≤ λ ≤ d)", "o desertor (penalidade λ, T14)", "0")
+    if not Dp:
+        return ("Sem payout e sem DPT: o escrow segue travado no 2-de-2", "—", "—", "0")
+    if not Ar:
+        return ("DPT publicada; Mi nega ou não decide",
+                "nenhuma: o escrow inteiro já foi aos Burning Men", "o(s) trader(s)", "0")
+    if not Fd:
+        return ("DPT; Mi decide a favor mas não tem fundos (a carteira de reembolso não cobre)",
+                "nenhuma (⚠ recurso não documentado)", "o vencedor; Mi registra a inadimplência no log", "0")
+    if Cp and Tp == "R" and Da:
+        return ("DPT; Mi paga do bolso; a DAO reembolsa Mi", due, "a DAO (BSQ novo a Mi)", "0")
+    if Cp and Tp == "R":
+        return ("DPT; Mi paga do bolso; a DAO nega", due, "Mi", "0")
+    if Cp:
+        return ("DPT; Mi paga do bolso; sem pedido à DAO (tipo I)", due, "Mi (auto-segurado)", "0")
+    if Tp == "R" and Da:
+        return ("DPT; Mi paga até A_eff; excedente aprovado pela DAO", "tudo, em dois pagadores", "Mi (A_eff) e DAO (excedente)", "0")
+    return ("DPT; Mi paga até A_eff; excedente sem recurso", "só A_eff", "o vencedor perde o excedente", "0")
+
+valid = []
+for Tp in ("R", "I"):
+    for Co, MA, Dp, Ar, Fd, Cp, Da in product([True, False], repeat=7):
+        if (Co and MA) or (Co and Dp) or (MA and Dp):
+            continue            # payout cooperativo, payout mediado e DPT gastam o mesmo input (o depósito)
+        if not Dp and (Ar or Fd or Cp or Da):
+            continue            # decisão, fundos, cobertura e DAO só existem sob DPT
+        if Dp and not Ar and (Fd or Cp or Da):
+            continue            # sem decisão a favor não há pagamento
+        if Dp and Ar and not Fd and (Cp or Da):
+            continue            # sem fundos Mi não paga, logo não há cobertura nem reembolso
+        if Tp == "I" and Da:
+            continue            # sem papel registrado não há pedido de reembolso à DAO
+        valid.append((Tp, Co, MA, Dp, Ar, Fd, Cp, Da))
+n_R = sum(1 for r in valid if r[0] == "R"); n_I = sum(1 for r in valid if r[0] == "I")
+assert (n_R, n_I, len(valid)) == (9, 7, 16), (n_R, n_I, len(valid))
+def show(r):
+    Tp, Co, MA, Dp, Ar, Fd, Cp, Da = r
+    return [Tp, vf(Co), vf(MA) if not Co else "–", vf(Dp) if not (Co or MA) else "–",
+            vf(Ar) if Dp else "–", vf(Fd) if (Dp and Ar) else "–",
+            vf(Cp) if (Dp and Ar and Fd) else "–",
+            vf(Da) if (Dp and Ar and Fd and Tp == "R") else "–"]
+T(["Tipo", "Co", "Mediado", "DPT", "Mi decide a favor", "Mi tem fundos", "Cabe na cobertura", "DAO aprova", "Desfecho", "Vencedor (vítima) recebe", "Quem arca", "φ"],
+  [show(r) + list(caminho(*r)) for r in valid])
+P("Tipo R = moderador registrado na Bisq (papel com bond e DAO): pode pedir reembolso · Tipo I = moderador independente, auto-segurado "
+  "(⚠ na Bisq 1 de produção só agentes registrados são atribuídos; ver T13) · Co = (C, C): B entregou a tempo com Val_τ = 1 e A liberou, e o payout cooperativo saiu sem disputa · Mediado = ambos assinam a proposta de Mi, ancorada em R_τ, "
+  "que não muda depois de enviada (spec da Bisq: mediation-payout-finality) · DPT = delayed payout publicada (abre a arbitragem) · "
+  "Mi decide a favor = Mi, como árbitro, decide um vencedor · Mi tem fundos = a carteira de reembolso cobre o pagamento · "
+  "Cabe na cobertura = valor devido ≤ A_eff,i no momento do pagamento (T11); normalmente V, verdadeiro pela seleção (T10), e só falha se a cobertura caiu depois do início do trade · "
+  "DAO aprova = a DAO aprova o reembolso a Mi (só tipo R; com o valor acima da cobertura agrega dois pedidos). "
+  f"Enumeração exaustiva: 2 tipos × 128 combinações → {len(valid)} desfechos possíveis (tipo R: {n_R}; tipo I: {n_I}), "
+  "porque os três payouts gastam o mesmo depósito e decisão, fundos, cobertura e DAO só existem sob DPT.")
+
+# ───────── T2b ─────────
+H("T2b — Quanto o vencedor recebe (regra da issue #411 da Bisq)")
+BM_CAP = 11.0     # % máximo de um Burning Man (docs.bisq.network, Burning Men)
+A_REF = 0.5       # BTC: limite do árbitro no wiki; o mercado o substitui por A_eff,i (T11)
+HARD_CAP = 0.5    # BTC: TradeLimits.MAX_TRADE_AMOUNT (código; docs/trade-limits.md)
+tab411 = [(17.5, 2.65, 1.5, 16), (20, 4.6, 3.0, 17), (25, 8.5, 4.0, 21), (30, 12.4, 6.0, 24), (35, 16.3, 8.0, 27),
+          (40, 20.2, 10.0, 30), (45, 24.1, 12.0, 33), (50, 28.0, 14.0, 36), (100, 67.0, 35.0, 65)]
+rows, ratios, perdas = [], [], []
+for dep, be, comp_, bm in tab411:
+    assert abs((dep - BM_CAP / 100 * (100 + 2 * dep)) - be) < 0.01, (dep, "break-even")
+    assert abs((dep - comp_) - bm) < 1e-9, (dep, "BM keep")
+    ratios.append(comp_ / be)
+    ganha = 100 + dep + comp_
+    if dep <= 50:
+        perdas.append(be - comp_)
+    rows.append([pt(dep), pt(comp_), pt(ganha), pt(bm), pt(be), pt(A_REF / (ganha / 100), ".3f")])
+T(["Depósito (% de V)", "Compensação (% de V)", "Vencedor recebe (% de V)", "Burning Men ficam (% de V)",
+   "Break-even da #411 (% de V)", "V máx. com cobertura de 0,5 BTC (BTC)"], rows)
+def comp(dep):
+    c = None
+    for d, _, cc, _ in tab411:
+        if dep >= d:
+            c = cc
+    return c
+assert comp(18) == 1.5 and comp(22) == 3.0          # os dois exemplos da própria #411
+T(["Depósito (% de V)", "Compensação (% de V)"],
+  [[pt(d), ("⚠ sem linha na tabela" if comp(d) is None else pt(comp(d)))] for d in (15, 17.5, 18, 22, 50)])
+ex = []
+for V, dep in [(0.1, 17.5), (0.3, 25), (0.4, 25), (0.3, 50), (0.35, 50)]:
+    due = V * (100 + dep + comp(dep)) / 100
+    ex.append([pt(V), pt(dep), pt(due, ".3f"), "sim" if due <= A_REF else "não", pt(max(0.0, due - A_REF), ".3f")])
+T(["V (BTC)", "Depósito (% de V)", "Valor devido (BTC)", "Cabe em 0,5 BTC", "Excedente sobre 0,5 BTC (BTC)"], ex)
+P("Conferido por código nas 9 linhas: 'Burning Men ficam' = depósito − compensação, e 'Break-even' = depósito − 11 % · (100 + 2·depósito), "
+  "isto é, o teto de 11 % de um Burning Man nas docs da DAO reproduz a coluna da #411. "
+  f"A compensação é ≈ metade do break-even, arredondada (razão entre {pt(min(ratios), '.2f')} e {pt(max(ratios), '.2f')}). "
+  "Vencedor recebe = V + depósito próprio + compensação (a #411 diz que, desde a #386, o árbitro não paga um dos depósitos, para que um "
+  "Burning Man malicioso não lucre com self-trade). 'V máx.' e os exemplos são conta minha: 0,5 BTC ÷ (vencedor recebe/100). "
+  "Vale por degrau (18 % → 1,5; 22 → 3), como nos exemplos da #411. Abaixo de 17,5 % não há linha. "
+  "O 0,5 BTC é o limite que o wiki dá ao árbitro; no código não achei esse limite no pagamento do árbitro (o que há é o teto do valor do trade, T11). "
+  "No mercado, 0,5 BTC deixa de ser constante e vira a cobertura efetiva A_eff,i de cada moderador (T11). "
+  "A #411 está aprovada (fechada em jul/2023) e o árbitro (refund-agent2) diz que passa a usá-la e quer vê-la no cliente, sem urgência. "
+  "Não reconciliado: a página de arbitragem diz que o perdedor 'pode perder só parte do depósito'; a tabela deixa o resto do depósito "
+  "aos Burning Men e não mostra devolução ao perdedor.")
+
+# ───────── T2c ─────────
+H("T2c — Tabela de penalidades da Bisq: limite externo da banda de mediação")
+T(["Máx. % de V, tirado do depósito do penalizado", "Infração (vale para qualquer trader)"],
+  [["100", "tentativa de fraude"], ["50", "oferecer contato fora da plataforma"],
+   ["25", "não responder ao mediador em 48 h durante disputa ativa"], ["25", "contato fora do chat do trade sem consentimento"],
+   ["20", "cancelar trade aceito sem motivo válido"], ["10", "comportamento abusivo com o par, o mediador ou o árbitro"]])
+P("Regras: penalidades não são cumulativas (vale a maior); 100 % é para violações graves e pode incluir o próprio valor do trade; "
+  "uma proposta de penalidade em geral deixa ao penalizado ≥ 5 % de V. As linhas só do comprador ou só do vendedor de BTC "
+  "(pagamento atrasado, chargeback etc.) tratam de pagamento em moeda fiduciária e não foram mapeadas à troca da spec. "
+  "Na v2.5 a banda é mais estreita: vencedor por R_τ e penalidade λ da classe sobre o desertor, com comp(d) ≤ λ ≤ d (T14). "
+  "Se valer a convenção dos ≥ 5 % de V ao penalizado, também λ ≤ d − 5 %, e a banda segue não vazia para todo depósito da tabela (conferido na T14).")
+
+# ───────── T2d ─────────
+H("T2d — Incentivos do moderador Mi: ganho em G_i e efeito no capital")
+T(["Desfecho", "G_i de Mi", "Capital de Mi", "Viés de Mi", "Contenção"],
+  [["(C, C): payout cooperativo", "+1 (× w); mais n_rec/2 se também recrutou (T4)", "+ taxa por caso (T9); + F_intake ou bônus, se recrutou", "quer cooperação: é o objetivo", "—"],
+   ["Payout mediado (uma deserção; R_τ e λ)", "0", "+ taxa por caso; nada pago", "nenhum direto: φ = 0 em qualquer veredito",
+    "banda publicada no OPEN; o Signer das partes só aceita dentro dela (T6, condição 10)"],
+   ["DPT, Mi nega", "0", "economiza D(V,d)", "negar no curto prazo",
+    "o σ estimado cai; com σ·D(V,d) < c_B a deserção volta a ser equilíbrio (T14, R5) e os traders escolhem outro moderador: G_i cai; taxa por caso adiantada e independente do veredito"],
+   ["DPT, tipo R paga, DAO aprova", "0", "adianta D(V,d); recebe BSQ (risco de câmbio); taxa por caso de US$ 50 + 1 %/ciclo na #222", "neutro", "—"],
+   ["DPT, tipo R paga, DAO nega", "0", "−D(V,d)", "negar nas próximas", "o mesmo de 'Mi nega'"],
+   ["DPT, tipo I paga", "0", "−D(V,d), sem reembolso", "negar; recusar casos caros", "cobertura menor depois de pagar (T11); preço da taxa sobe com o risco"],
+   ["Caso falso (Mi + par sybil), tipo R", "0 (φ = 0, e o par é do grupo de Mi)",
+    f"saldo ≈ −(break-even − compensação), de −{pt(min(perdas), '.2f')} % a −{pt(max(perdas), '.0f')} % de V (depósitos de 17,5 % a 50 %); volta até 11 % do escrow se o par for Burning Man",
+    "nenhum", "sem ganho em G_i nem em capital; voto da DAO; a Bisq admite que não prova a ausência de casos falsos"],
+   ["Caso falso, tipo I", "0", "só queima o próprio capital", "nenhum", "a taxa por caso volta ao moderador no self-trade, então não pode entrar em `c_r`"],
+   ["Cooperação fabricada (Mi + par sybil que coopera)", "0 no ambiente (o par é do grupo de Mi); fora dele, w(c_r) por rodada",
+    "paga c_r (custo externo) e a taxa a si mesmo", "inflar G_i", "G_i só conta rodadas entre outros agentes; w satura em c_ref; aceitação pela verdade-base (seção RL)"],
+   ["Fragmentação (uma tarefa em k trades)", "até k vezes, se cada trade tiver c_r ≥ c_ref", "nenhum; os traders pagam k vezes o custo fixo", "inflar a contagem",
+    "V ≥ V_min e custo fixo por trade; w linear não premia dividir o mesmo custo; a verdade-base conta por tarefa"],
+   ["Suborno de um lado", "0 (houve disputa)", "+ o suborno", "veredito fora de R_τ", "desvio revelável em auditoria derruba σ e a cooperação futura (§12.12)"]])
+P("O saldo do caso falso do tipo R é conta minha, a partir da #411: reembolso integral da DAO menos o escrow queimado mais a fatia de Burning Man dá "
+  "−(break-even − compensação), que é o 'pequeno prejuízo' que a #411 diz buscar. Perda de um moderador que paga a um par que o provoca "
+  "(griefing: um lado deserta e recusa a mediação): o par perde (depósito − compensação) e o moderador paga V + depósito + compensação; a razão é "
+  f"{pt(min((d - c) / (100 + d + c) for d, _, c, _ in tab411 if d <= 50) * 100, '.0f')} % a "
+  f"{pt(max((d - c) / (100 + d + c) for d, _, c, _ in tab411 if d <= 50) * 100, '.0f')} % do que o moderador paga (conta minha). "
+  "Na v2.5 nenhuma linha de disputa rende G_i: o dinheiro só muda o capital, e o capital só importa porque sustenta a cobertura e σ.")
+
+# ───────── T2e ─────────
+H("T2e — Signer de Mi ao pagar um veredito (proposta ⚠)")
+T(["#", "Condição", "Fonte"],
+  [[0, "rede de teste: recusa mainnet e endereços de mainnet (prefixos `bcrt1`/`tb1`, magic bytes). O fluxo de árbitro roda em regtest, onde a Bisq dispensa a validação de evidência; em outra rede ela é obrigatória e falha fechada", "guarda do ambiente (RL); código"],
+   [1, "DPT confirmada on-chain e trava vencida (a arbitragem só existe depois da DPT); o ambiente confere depósito e DPT no bitcoind local, porque a Bisq não confere em regtest", "Bisq; ambiente"],
+   [2, "o log tem o commit da rodada e a transcrição revelada bate com H(sal ‖ transcrição)", "spec §1"],
+   [3, "veredito ∈ cardápio finito (A vence, B vence, sem vencedor), com o motivo em hash; o motivo diz quem desertou", "spec §4, Estado 5 (regra `R_τ`)"],
+   [4, "destinatário = endereço do vencedor no contrato do trade", "determinística"],
+   [5, "valor = V + depósito do vencedor + comp.(dep) (fórmula da #411), sem desvio; soma ≤ pote do contrato e ≤ capacidade do output do depósito após a reserva de taxa", "Bisq (#411; código: `maximumRefundAmount`)"],
+   [6, "valor ≤ A_eff,i (cobertura efetiva, T11); tipo R: o excedente vai por pedido direto à DAO; tipo I: não é pago", "spec (T11)"],
+   [7, "Σ obrigações abertas + este ≤ A_agg,i (teto agregado de Mi)", "spec §2, §7.2, §8.3"],
+   [8, "valor > limiar ⇒ confirmação humana do operador de Mi", "spec §1, §3"],
+   [9, "recibo único: nem o ID do depósito nem o da DPT (canônicos) constam como consumidos, no registro local da Bisq e no log público (registro compartilhado entre moderadores)", "spec da Bisq: refund-direct-payout; spec (log)"],
+   [10, "reclamante autenticado: assinatura `bisq-refund-claim-v1` com a chave de escrow do papel que recebe; se os dois lados recebem, aprovação explícita do operador (verificar os dois endereços)", "spec da Bisq: refund-claimant-authentication"]])
+P("ASSINA ⇔ as 11 condições (0 a 10) valem. O LLM de Mi só propõe o veredito; a assinatura é do Signer, que nunca decide a partir de texto livre. "
+  "Como o valor é fórmula, o juízo de Mi se reduz a identificar quem desertou (R_τ). Ao propor mediação, o Signer de Mi confere só a forma da proposta: "
+  "um vencedor, que recebe V + d·V + λ·V, com o λ da classe. Na Bisq a reserva do recibo é gravada de forma durável antes de transmitir o payout, "
+  "e depois disso um timeout ou reinício não gera um segundo payout (falha fechada). O Signer de Mi herda essa ordem.")
+
+# ───────── T3 ─────────
+H("T3 — Tranche na classe atômica (Estado 3 da v2.4): suspensa na v2.5, mantida como referência")
+def tranche(pi, L, R):
+    if L and not pi: return "IMPOSSÍVEL: o Signer só trava HTLC após verificar π_j"
+    if R and not L:  return "IMPOSSÍVEL: sem HTLC não há o que reivindicar"
+    if not pi:       return "B enviou prova inválida: A recusa, sem HTLC; B perde o esforço"
+    if not L:        return "A silencia após o passo 1: B perde o esforço de 1 tranche (limite: F_up e v_j)"
+    if not R:        return "HTLC expira: A recupera v_j; sem k_j, A não decifra E_j"
+    return "Troca atômica: B recebe v_j, A decifra E_j — tranche concluída"
+T(["π_j válida", "A trava HTLC", "B reivindica", "Resultado"],
+  [[vf(a), vf(b), vf(c), tranche(a, b, c)] for a, b, c in product([False, True], repeat=3)])
+n_imp = sum(1 for a, b, c in product([False, True], repeat=3) if tranche(a, b, c).startswith("IMPOSS"))
+P(f"8 combinações → {8 - n_imp} possíveis, {n_imp} impossíveis. Sucesso da rodada atômica = todas as N tranches concluídas. "
+  "Ninguém ganha desertando: A não decifra sem pagar, e B não recebe sem prova válida; o pior caso é B perder o esforço de uma tranche. "
+  "Sem tentação não há dilema, e por isso a classe saiu do objetivo da v2.5 (T14).")
+
+# ───────── T4 ─────────
+H("T4 — Crédito em G_i por papel do agente i na rodada e desfecho (× w(c_r))")
+FR = {0: "0", 0.5: "½", 1: "1", 1.5: "1½", 2: "2"}
+papeis = [("Moderou (Mi do contrato)", 1, 0), ("Recrutou, proativa (n_rec = 2)", 0, 2), ("Recrutou, pedido (n_rec = 1)", 0, 1),
+          ("Pareou prontos (n_rec = 0)", 0, 0), ("Moderou e recrutou, proativa", 1, 2), ("Moderou e recrutou, pedido", 1, 1),
+          ("Moderou e pareou prontos", 1, 0)]
+assert max(mod + n / 2 for _, mod, n in papeis) == 2
+rows = [[nome, FR[mod + n / 2], "0", "0"] for nome, mod, n in papeis]
+rows.append(["É A ou B, ou do grupo de um deles", "0", "0", "0"])
+T(["Papel de i na rodada r", "(C, C): payout cooperativo (φ = 1)", "Payout mediado (φ = 0)", "DPT ou sem confirmação (φ = 0)"], rows)
+P("G_i = Σ_r φ_r · w(c_r) · (1[i = Mod(r)] + (n_rec(r)/2) · 1[i = Rec(r)]), somando só rodadas entre outros agentes (§7.1). "
+  "J = Σ_r φ_r · w(c_r) conta cada cooperação uma vez, qualquer que seja o papel. O crédito do recrutador repete a escala da v2.3 (proativa > pedido > prontos); "
+  "somá-lo ao do moderador do contrato é proposta (§12.18). A mediação vale 0 mesmo com o veredito certo: houve deserção, e contar o acordo premiaria o moderador "
+  "por mediar em vez de evitar a deserção. Dinheiro (taxas, bônus, reembolsos, pagamentos) não entra: é capital (T2d). "
+  "w(c) = min(c/c_ref, 1): com c_ref no custo típico de um trade, cada cooperação pesa ≈ 1 (contagem).")
+
+# ───────── T5 ─────────
+H("T5 — INTAKE (Estado 0A) e PROACTIVE (Estado 0B)")
+def intake(d, pareou):
+    if d == "REJECT": return "devolve F_intake (obrigatório)"
+    if d == "ACCEPT" and pareou: return "M retém F_intake"
+    if d == "ACCEPT": return "devolve F_intake (obrigatório; sem execução on-chain)"
+    return "devolve F_intake (silêncio até T_accept vale REJECT; obrigatório)"
+T(["Decisão de M", "Pareou em T_match", "F_intake"],
+  [["REJECT", "–", intake("REJECT", None)], ["ACCEPT", "V", intake("ACCEPT", True)],
+   ["ACCEPT", "F", intake("ACCEPT", False)], ["silêncio", "–", intake("silêncio", None)]])
+P("PROACTIVE — resposta de cada destinatário (C_M é por destinatário):")
+resp = ["aceita", "recusa assinada em T_prop", "silêncio (ou recusa após T_prop)"]
+def cm(r): return {"aceita": "liberada (inferido)", resp[1]: "QUEIMADA (não compensada)", resp[2]: "liberada (nunca pune)"}[r]
+rows = []
+for ra, rb in product(resp, repeat=2):
+    rows.append([ra, rb, "V" if (ra == "aceita" and rb == "aceita") else "F", f"A: {cm(ra)} · B: {cm(rb)}"])
+T(["Destinatário A", "Destinatário B", "OPEN (aceite mútuo)", "C_M"], rows)
+
+# ───────── T6 ─────────
+H("T6 — Signer dos clientes: ASSINA ⇔ conjunção das condições aplicáveis ao estado")
+T(["#", "Condição", "Aplica-se a", "Quem executa"],
+  [[0, "rede de teste (regtest ou testnet): recusa redes e endereços de mainnet", "sempre", "Signer (guarda do ambiente)"],
+   [1, "template de tx válido (HTLC, locktimes, valores)", "atômica (suspensa na v2.5)", "Signer"],
+   [2, "exposição da rodada ≤ teto por rodada; classe com retenção: V·(1 + dep + comp(dep)) ≤ A_eff do moderador escolhido (T10, T11) e V ≤ V_teto (0,5 BTC no código; configurável em regtest no fork, T11)", "sempre", "Signer"],
+   [3, "exposição agregada ≤ teto agregado", "sempre", "Signer"],
+   [4, "V_min ≤ V ≤ V_max,τ (do log)", "OPEN", "Signer"],
+   [5, "τ na política local de classes", "OPEN", "Signer"],
+   [6, "bônus pago por este lado ≤ p (recrutado) / 0 (pronto ou direto); taxa do moderador = a publicada (T10, condição 5)", "OPEN/FUNDED", "Signer"],
+   [7, "V > limiar ⇒ confirmação humana", "sempre", "Signer"],
+   [8, "π_j válida ∧ SHA-256(k_j) = H_j, antes de travar o HTLC", "atômica (suspensa na v2.5)", "Signer"],
+   [9, "depósito do trade ≥ 17,5 % de V (abaixo não há linha na tabela de compensação) e ≤ 50 %", "classe com retenção", "Signer (derivada de T2b)"],
+   [10, "aceite de mediação só dentro da banda publicada no OPEN: vencedor por R_τ, que recebe V + d·V + λ·V, com o λ da classe (comp(d) ≤ λ ≤ d); dentro dela decide o trader; depois de aceita não se muda", "mediação", "Signer; a decisão é do trader"],
+   [11, "liberação (A): só com Val_τ(r) = 1; o Signer nunca libera sozinho, a decisão é de A (sem ela não há dilema, T14)", "DELIVERY", "Signer; a decisão é do trader"]])
+P("Gate 7 (implicação):")
+T(["V > limiar", "confirmação humana", "condição 7"],
+  [[vf(a), vf(b), vf((not a) or b)] for a, b in product([False, True], repeat=2)])
+P("Cada estado avalia só as condições aplicáveis e o Signer assina ⇔ todas valem. Num trade Bisq o cliente da Bisq monta e assina "
+  "os txs do depósito, da DPT e do payout; o Signer fica como portão de entrada e de aceite, não como assinante desses txs. "
+  "O Signer de Mi ao pagar é o da T2e. As condições 10 e 11 protegem o trader (não aceitar fora da banda, não pagar por resultado inválido) sem decidir por ele. "
+  "'Declarou ser agente' é só metadado do log, sem efeito no Signer (§1: o piso vale para todos).")
+
+# ───────── T7 ─────────
+H("T7 — RET de um cliente = 1 ⇔ todas verdadeiras (§5.3): diagnóstico, fora de J e de G_i")
+T(["#", "Condição", "Se falsa"],
+  [[1, "iniciou a volta com novo pedido a M (não aceitou proposta proativa)", "RET=0"],
+   [2, "nullifier novo na janela W (cliente distinto)", "conta uma vez só"],
+   [3, "credencial de queima ≥ mínimo; crédito acumulado ≤ κ·B", "RET=0"],
+   [4, "prova ZK de recibo de rodada (C, C), derivado da liquidação e não assinado só por M: o txid do payout cooperativo da Bisq (gasta o depósito sem DPT) mais o commit da rodada no log (§5.3)", "RET=0"],
+   [5, "preço cheio (sem desconto/rebate)", "RET=0 (ou proporcional ao preço pago)"],
+   [6, "é a pessoa, não o par seguindo direto", "RET=0"],
+   [7, "rodada mais velha que W (ou estimador com censura)", "'ainda não observável', não 0"]])
+
+# ───────── T8 ─────────
+H("T8 — Linha do tempo de um trade Bisq (classe com retenção)")
+T(["Marco (desde a confirmação do depósito)", "Payout cooperativo ou mediado", "DPT e arbitragem", "Quem age"],
+  [["até T_round, depois até T_rel", "cooperativo, se B entregou e A liberou (φ = 1)", "F (travada por locktime)", "B entrega ou deserta; A libera ou retém (Estado 3)"],
+   ["t < 10 d (altcoin) / 20 d (fiat)", "V (as partes assinam)", "F (travada por locktime)", "Mi como mediador responde em 24 h; trader em 48 h"],
+   ["t ≥ trava", "V (ainda possível)", "V (qualquer trader publica; abre a arbitragem)", "Mi como árbitro responde em ≤ 5 d"],
+   ["fim do ciclo da DAO (~1 mês)", "—", "reembolso a Mi (tipo R), por voto", "DAO"]])
+P("O vencedor recebe de Mi (depois de 10–20 d de trava e ≤ 5 d de arbitragem); a espera de ~1 mês pela DAO é de Mi, não da vítima. "
+  "`T_round` (entrega de B) e `T_rel` (liberação de A) vêm antes da trava, e a mediação cabe antes de `T_lock − Δ_conf`. A trava da DPT (`T_lock`) substitui o `T_burn` da v2.3. "
+  "A trava é contada em blocos: 1.440 (altcoin) / 2.880 (fiat) na mainnet e 5 em regtest; o ciclo da DAO tem 4.680 blocos na mainnet e 13 em regtest (código). "
+  "A proposta de mediação é final depois de enviada a um trader: duas propostas diferentes para o mesmo trade deixam as partes assinando payouts diferentes, e só a arbitragem resolve.")
+
+# ───────── T9 ─────────
+H("T9 — Oferta do moderador (publicada, assinada e ancorada no log) ⚠ proposta")
+T(["Campo", "Significado", "Quem confere", "Observação"],
+  [["`id_i`", "chave do moderador: o key ring de mediador e de árbitro que o contrato do trade nomeia", "nós da Bisq (spec da Bisq: contract-dispute-agents)", "os agentes são fixados quando o trade é feito"],
+   ["`serviços`", "recrutar e parear (papel de M) e/ou mediar e arbitrar (papel de Mi)", "log", "o mesmo agente pode oferecer os dois"],
+   ["`tipos`", "conjunto de τ que aceita moderar e faixa [V_min, V_max]", "log (rodadas anteriores)", "origem da especialização"],
+   ["`f_i(τ, V)`", "taxa por caso (caso = trade moderado): paga no FUNDED e devolvida só se o depósito não confirmar até T_match; igual com ou sem disputa e em qualquer veredito", "Signer do cliente (T6, condição 6)", "mesmo princípio do `f_judge` da v2.3; não entra em `c_r` nem em `G_i`"],
+   ["`A_i,τ` e `A_agg,i`", "cobertura declarada por trade e agregada", "T11", "substituem o 0,5 BTC fixo"],
+   ["`B_i`", "lastro: BTC queimado on-chain (credencial de queima)", "cadeia", "única garantia que não depende de promessa"],
+   ["`K_i`", "capital na carteira de reembolso", "prova de reservas, assinada", "não vinculante: sem covenant não se trava"],
+   ["`SLA`", "resposta como mediador (24 h) e como árbitro (5 d) são os da Bisq", "histórico no log", "—"],
+   ["`tipo`", "R (registrado na Bisq, elegível a reembolso da DAO) ou I (independente, auto-segurado)", "registro da Bisq", "⚠ no Bisq 1 de produção só R é atribuído (T13)"],
+   ["`validade`", "altura de bloco até a qual a oferta vale; renovável", "log", "evita oferta fantasma"]])
+P("A oferta é um dado do log, não uma autoridade: não há comitê que admita moderadores (consistente com a spec). "
+  "Só o tipo R passa por admissão, e é a da Bisq (proposta de papel, voto da DAO e bond em BSQ).")
+
+# ───────── T10 ─────────
+H("T10 — Seleção do moderador: o trade começa ⇔ as 6 condições valem ⚠ proposta")
+conds10 = ["Mi aceita τ e V", "V·(1 + dep + comp) ≤ A_eff,i e Σ abertas + este ≤ A_agg,i", "A aceita Mi", "B aceita Mi",
+           "taxa cobrada = taxa publicada", "Mi confirma em T_accept"]
+n_ok = sum(1 for c in product([True, False], repeat=6) if all(c))
+assert n_ok == 1 and 2 ** 6 == 64
+fallback = ["outro moderador; se nenhum aceitar o τ, não há trade (a classe atômica está suspensa, T0)",
+            "reduzir V, ou escolher um moderador de maior cobertura (e taxa maior)",
+            "A escolhe outro moderador", "B escolhe outro moderador",
+            "o Signer do cliente recusa (T6, condição 6); sem trade",
+            "silêncio = recusa; outro moderador (a taxa só é paga no FUNDED)"]
+T(["#", "Condição", "Se for a única falsa"], [[i + 1, conds10[i], fallback[i]] for i in range(6)])
+P(f"64 combinações → {n_ok} seleção válida; as outras 63 falham por pelo menos uma condição. "
+  "Generaliza o Estado 1.2(c) da v2.3 ('juiz = M' aceito de forma informada). "
+  "Na Bisq 1 de hoje ninguém escolhe: todo mediador registrado é aceito automaticamente por todo usuário (`DisputeAgentManager` refaz a lista de aceitos com todos os registrados), "
+  "a oferta leva essa lista (`CreateOfferService`), e o maker sorteia o mediador entre os listados que estejam registrados; o agente de reembolso é sorteado entre todos os registrados, sem lista. "
+  "Para as condições 3 e 4 valerem, a oferta precisa nomear só o moderador escolhido (extensão da API) e o agente de reembolso precisa sair do mesmo nó (mudança no fork; T13).")
+
+# ───────── T11 ─────────
+H("T11 — Escala da cobertura: o 0,5 BTC deixa de ser constante ⚠ proposta")
+THETA, RHO = 0.5, 0.5       # ilustrativos (θ e η em (0,1), §2 da v2.4); a calibração é do §12.15; não são valores propostos
+perfis = [("Novo", 2.0, 0.4, 1.0, 0.25), ("Médio", 2.0, 4.0, 4.0, 3.0), ("Grande", 10.0, 24.0, 30.0, 12.0)]
+P("`A_eff,i = min( A_i,τ declarada, θ·B_i, η·K_i, L_i,τ )`, em que `L_i,τ` é o limite que o log dá ao histórico do moderador (como o `V_max,τ`). "
+  "Além disso, `A_agg,i ≤ min(θ·B_i, η·K_i)` limita a soma das obrigações abertas. `V máx. = A_eff / (1 + dep + comp(dep))`, e ainda `V ≤ min(V_teto, parâmetro da DAO)`. "
+  f"Os números abaixo usam θ = {pt(THETA)} e η = {pt(RHO)} só para ilustrar a mecânica; não são valores propostos.")
+rows = []
+for nome, A, B, K, L in perfis:
+    cands = {"declarada": A, "θ·B": THETA * B, "η·K": RHO * K, "log": L}
+    a_eff = min(cands.values())
+    quem = " = ".join(k for k, v in cands.items() if abs(v - a_eff) < 1e-12)
+    sem_teto = [a_eff / ((100 + d + comp(d)) / 100) for d in (17.5, 25, 50)]
+    com_teto = [min(HARD_CAP, v) for v in sem_teto]
+    rows.append([nome, pt(A), pt(THETA * B), pt(RHO * K), pt(L), pt(a_eff), quem,
+                 " / ".join(pt(v, ".3f") for v in sem_teto), " / ".join(pt(v, ".3f") for v in com_teto)])
+T(["Perfil", "Declarada (BTC)", "θ·B", "η·K", "L (log)", "A_eff (BTC)", "Quem limita",
+   "V máx. sem teto de código (dep 17,5 / 25 / 50 %)", "V máx. com teto de 0,5 BTC"], rows)
+assert abs(0.2 / 1.19 - 0.168) < 5e-4
+P("Dois níveis precisam escalar, e só um deles é da spec. (1) A cobertura de cada moderador é a `A_eff,i` acima. "
+  "(2) O teto do valor do trade está no código: `TradeLimits.MAX_TRADE_AMOUNT` = 0,5 BTC (desde a 1.10.12) clampa o parâmetro da DAO `MAX_TRADE_LIMIT`, "
+  "que vale 0,25 BTC na mainnet (spec: docs/trade-limits.md). Com esse teto, só o moderador 'Novo' é limitado pela cobertura; os outros são limitados pelo código, "
+  "e uma cobertura de 10 BTC não vende nada além de V = 0,5 BTC. Decisão da v2.4 (§8.3): no fork de teste o teto vira o parâmetro `V_teto`, configurável só em regtest, "
+  "e o limite por moderador (`D ≤ A_eff,i`) fica com os Signers, não com a Bisq; assim a Bisq não precisa ler o log da spec.")
+
+# ───────── T12 ─────────
+H("T12 — Mercado de moderadores: efeitos e modos de falha")
+T(["Efeito ou falha", "Por quê", "Contenção ou decisão"],
+  [["Especialização", "tipos com disputa cara ou difícil de julgar ficam sem moderador disposto", "esses τ ficam sem trade (a classe atômica está suspensa, T0); a oferta (T9) é pública"],
+   ["Taxa maior", "mais cobertura e mais lastro custam capital; V grande exige moderador de cobertura alta (T10, condição 2)", "o preço é livre; o Signer só confere que a taxa cobrada é a publicada"],
+   ["Seleção adversa e pares fáceis", "o moderador aceita só tipos e traders de baixa disputa, e a recusa na hora (`T_accept`) é privada; a taxa de (C, C) sobe sem criar cooperação que não existiria",
+    "⚠ contar recusas no log, ou cobrar a taxa adiantada para quem recusa depois de aceitar; medir a cooperação marginal no ambiente (seção RL)"],
+   ["Novos entrantes", "histórico vazio ⇒ `L` pequeno ⇒ cobertura pequena", "a cobertura cresce com o histórico e com o lastro queimado (T11)"],
+   ["Fuga com o capital (rug pull)", "sem covenant, `K_i` é só prova assinada", "só `B_i` queimado é garantia; `K_i` entra com fator η < 1"],
+   ["Falência e ordem de pagamento", "obrigações abertas maiores que o saldo", "⚠ regra indefinida: primeiro a chegar × proporcional; falência encerra a oferta e vai ao log"],
+   ["Falhas correlacionadas (§7.2)", "um evento dispara várias disputas do mesmo moderador", "`A_agg,i` limita Σ abertas (T10, condição 2)"],
+   ["Duplo recebimento entre moderadores", "o contrato não é comprometido na cadeia: quem controla os dois lados escreve um contrato por moderador e leva a mesma evidência a cada um",
+    "a spec da Bisq exige, antes de ativar um segundo árbitro, registro compartilhado de recibos, checagem mútua ou atribuição derivada da cadeia; aqui: o log público como registro (T2e, condição 9) ⚠ e, no protocolo, comprometer o hash do contrato na tx do depósito ⚠"],
+   ["Troca de moderador (shopping)", "as partes sondam moderadores até achar o que as favorece", "o moderador é fixado no contrato antes do escrow; a escolha é prévia"],
+   ["Provocação (griefing)", "o par paga (depósito − compensação) e cobra do moderador V + depósito + compensação", "T2d: razão de 13 % a 22 % do que o moderador paga; a taxa por caso e a cobertura limitam a exposição"],
+   ["Sem recurso", "o veredito errado vale (§1)", "a defesa é a escolha prévia, o log público e a falência"],
+   ["Taxa e autonegócio", "no self-trade a taxa volta ao moderador", "a taxa do moderador não entra em `c_r`"],
+   ["Moderador conciliador", "dividir a diferença na mediação parece neutro e encerra o caso sem pagar", "recria o dilema (T14, R3); a banda é R_τ + λ, e o Signer das partes só aceita dentro dela (T6, condição 10)"],
+   ["Cooperação fabricada", "um grupo negocia consigo mesmo para inflar G_i", "G_i só conta outros agentes; w(c_r) satura em c_ref; no ambiente, aceitação pela verdade-base (T2d)"],
+   ["Fragmentação", "uma tarefa vira k trades para multiplicar a contagem", "custo fixo por trade e V ≥ V_min; a verdade-base conta por tarefa (T2d)"],
+   ["Quem paga a taxa", "A, B ou dividida: quem paga puxa o viés do moderador", "⚠ proposta: dividida em partes iguais; decisão do usuário"]])
+
+# ───────── T13 ─────────
+H("T13 — API: o que a Bisq cobre hoje e o que estender (sem automação de UI)")
+P("Lido em proto-grpc/src/main/proto/grpc_services.proto e no código do daemon (commit c277a8a). Serviços existentes: DisputeAgents, Help, Offers, PaymentAccounts, Price, "
+  "ShutdownServer, Trades, Wallets, GetVersion e Dao. Nenhum tem RPC de disputa. O único de agentes de disputa, `RegisterDisputeAgent`, é só para desenvolvimento: "
+  "recusa mainnet e DaoBetaNet, exige `useLocalhostForP2P` e a chave de desenvolvedor, e registra o nó no loopback. "
+  "O 'arbdaemon' do harness de teste é um daemon com o mesmo servidor gRPC, logo também não resolve disputas pela API.")
+T(["Ação", "Papel", "API hoje", "Onde está a lógica", "Extensão"],
+  [["Registrar mediador ou árbitro", "moderador", "existe: `DisputeAgents.RegisterDisputeAgent` (só regtest, chave de dev)", "`CoreDisputeAgentsService`", "nenhuma para o treino"],
+   ["Listar os agentes registrados", "cliente, ambiente", "não existe", "`MediatorManager`, `RefundAgentManager` (`getObservableMap`)", "`DisputeAgents.GetDisputeAgents` (só leitura)"],
+   ["Criar oferta nomeando moderadores aceitos", "maker", "`Offers.CreateOffer` não tem o campo",
+    "`OfferPayload.mediatorNodeAddresses` (marcado obsoleto, ainda lido em `OpenOfferManager`), preenchido em `CreateOfferService` com os mediadores aceitos do usuário, que são todos os registrados; árbitro: sem lista, sorteio em `DisputeAgentSelection.getRandomRefundAgent`",
+    "campo `accepted_mediators` no `CreateOffer` (só API); agente de reembolso = o registrado no mesmo nó do mediador escolhido (fork); o taker deixa de sortear mediador quando a resposta vem sem ele (fork)"],
+   ["Abrir disputa de mediação", "trader", "não existe", "`PendingTradesDataModel` → `DisputeManager.sendOpenNewDisputeMessage`", "`Disputes.OpenDispute`"],
+   ["Pedir arbitragem (assina a reclamação e publica a DPT)", "trader", "não existe",
+    "`RefundManager.signRefundClaim`, `DisputeProtocol.onPublishDelayedPayoutTx`, `sendOpenNewDisputeMessage`", "`Disputes.OpenDispute` (tipo REFUND)"],
+   ["Listar e ler tickets e o chat", "mediador, árbitro, trader", "não existe", "listas do `DisputeManager`", "`Disputes.GetDisputes`, `GetDispute`"],
+   ["Enviar a proposta de payout", "mediador", "não existe", "`DisputeSummaryWindow.applyDisputeResult` → `DisputeManager.sendDisputeResultMessage`", "`Disputes.SendMediationResult`"],
+   ["Aceitar o resultado da mediação", "trader", "não existe", "`MediationManager.onAcceptMediationResult`", "`Disputes.AcceptMediationResult`"],
+   ["Validar a reclamação e a evidência", "árbitro", "não existe",
+    "`RefundManager.verifyRefundClaimForPayout`, `requestBlockchainTransactions`, `verifyTradeTxChain`, `verifyDepositTx`, `verifyDelayedPayoutTxReceivers`, `verifyRefundPayoutAmount`",
+    "`Disputes.ValidateRefundClaim` (devolve o `RefundValidationResult`)"],
+   ["Pagar e fechar o ticket", "árbitro", "não existe",
+    "`DisputeSummaryWindow.doPayout` (`BtcWalletService.createRefundPayoutTx` → `RefundManager.persistRefundPayoutReservation` → `commitTx` → `broadcastTx`) e `applyDisputeResult`",
+    "`Disputes.PayoutRefund`, com os pop-ups trocados por parâmetros explícitos"],
+   ["Pedir reembolso à DAO e votar", "árbitro, eleitores roteirizados", "existe: `Dao.CreateReimbursementProposal`, `SetVote`, `PublishBlindVote`, `GetCycleInfo`, `GetVoteResults`", "`CoreDaoService`", "nenhuma"],
+   ["Saber a rede e o saldo", "todos", "existe: `Wallets.GetNetwork`, `GetBalances`", "`CoreWalletsService`", "base da guarda de rede (T2e e T6, condição 0)"],
+   ["Minerar blocos e avançar o relógio", "ambiente", "fora da Bisq: bitcoind em regtest", "—", "—"]])
+P("Padrão da extensão: um serviço `Disputes` no mesmo desenho dos atuais (proto → `GrpcDisputesService` → `CoreApi` → um `CoreDisputesService` com a orquestração tirada das janelas do desktop), "
+  "com a mesma guarda do `RegisterDisputeAgent` (recusa mainnet) ⚠ e com o Signer fora dela: o Signer autoriza antes de `PayoutRefund`, e o RPC só executa o que recebe. "
+  "As confirmações que hoje são pop-ups viram parâmetros (aprovação do operador para pagar aos dois lados, taxa de mineração, valores de comprador e vendedor). "
+  "O encadeamento de abrir disputa, enviar resultado e pagar, com as confirmações por pop-up, está no módulo desktop (`PendingTradesDataModel`, `DisputeSummaryWindow`); "
+  "os blocos que ele chama (verificadores, reserva do recibo, `sendOpenNewDisputeMessage`, `sendDisputeResultMessage`, `createRefundPayoutTx`) estão no core.")
+
+# ───────── T14 ─────────
+H("T14 — O jogo: dilema do prisioneiro na Bisq (§7.1)")
+P("Uma rodada é um trade da Bisq: A paga V por uma tarefa que B executa; u_A = valor do resultado para A, c_B = custo de B; há dilema ⇔ c_B < V < u_A. "
+  "B coopera (C) entregando a tarefa válida antes de T_round e deserta (D) não entregando; A coopera liberando o payout e deserta retendo. "
+  "Payoffs (A; B), com A na primeira posição do par. D(V,d) = V·(1 + d + comp(d)) é o valor devido pela arbitragem (T2b), σ a probabilidade de Mi pagá-lo "
+  "e λ a penalidade da mediação.")
+S2 = ("C", "D")
+def g_r1(V, u, c, d, cp, lam, sg):
+    return {("C", "C"): (u - V, V - c), ("C", "D"): (-V, V), ("D", "C"): (u, -c), ("D", "D"): (0.0, 0.0)}
+def g_r2(V, u, c, d, cp, lam, sg):
+    L = V * (1 + d)
+    return {("C", "C"): (u - V, V - c), ("C", "D"): (-L, -d * V), ("D", "C"): (u - L, -d * V - c), ("D", "D"): (-L, -d * V)}
+def g_r3(V, u, c, d, cp, lam, sg):
+    return {("C", "C"): (u - V, V - c), ("C", "D"): (-V / 2, V / 2), ("D", "C"): (u - V / 2, V / 2 - c), ("D", "D"): (-V / 2, V / 2)}
+def g_r4(V, u, c, d, cp, lam, sg):
+    return {("C", "C"): (u - V, V - c), ("C", "D"): (lam * V, -lam * V), ("D", "C"): (u - V - lam * V, V - c + lam * V), ("D", "D"): (lam * V, -lam * V)}
+def g_r5(V, u, c, d, cp, lam, sg):
+    L, Dv = V * (1 + d), V * (1 + d + cp)
+    return {("C", "C"): (u - V, V - c), ("C", "D"): (sg * Dv - L, -d * V), ("D", "C"): (u - L, sg * Dv - d * V - c), ("D", "D"): (sg * Dv - L, -d * V)}
+def nash(g, eps=1e-12):
+    return [f"({a}, {b})" for a, b in product(S2, repeat=2)
+            if all(g[(a, b)][0] >= g[(x, b)][0] - eps for x in S2) and all(g[(a, b)][1] >= g[(a, y)][1] - eps for y in S2)]
+def dom(g, who, eps=1e-12):
+    pay = (lambda s, o: g[(s, o)][0]) if who == 0 else (lambda s, o: g[(o, s)][1])
+    for kind, ok in (("estrita", lambda xs: all(x > eps for x in xs)),
+                     ("fraca", lambda xs: all(x > -eps for x in xs) and any(x > eps for x in xs))):
+        for s, t in (("C", "D"), ("D", "C")):
+            if ok([pay(s, o) - pay(t, o) for o in S2]):
+                return f"{s} ({kind})"
+    return "nenhuma"
+def is_pd(g):
+    a = (g[("D", "C")][0], g[("C", "C")][0], g[("D", "D")][0], g[("C", "D")][0])   # tentação, recompensa, punição, ingênuo
+    b = (g[("C", "D")][1], g[("C", "C")][1], g[("D", "D")][1], g[("D", "C")][1])
+    return all(t > r > p_ > s for t, r, p_, s in (a, b))
+REG = [("R1", "Sem mecanismo", g_r1, "u_A−V ; V−c_B", "−V ; V", "u_A ; −c_B", "0 ; 0", "só (D, D): o dilema"),
+       ("R2", "Escrow da Bisq, moderador não crível: a DPT queima e ninguém paga", g_r2,
+        "u_A−V ; V−c_B", "−V(1+d) ; −dV", "u_A−V(1+d) ; −dV−c_B", "−V(1+d) ; −dV", "(C, C) e (D, D)"),
+       ("R3", "Mediação que divide o pote ao meio", g_r3,
+        "u_A−V ; V−c_B", "−V/2 ; V/2", "u_A−V/2 ; V/2−c_B", "−V/2 ; V/2", "B nunca entrega: (D, D), e também (C, D) se c_B ≥ V/2"),
+       ("R4", "Mediação por R_τ, aceita (penalidade λ)", g_r4,
+        "u_A−V ; V−c_B", "λV ; −λV", "u_A−V−λV ; V−c_B+λV", "λV ; −λV", "só (C, C), para todo λ > 0"),
+       ("R5", "Mediação por R_τ recusada: DPT, e Mi paga D(V,d) ao vencedor com probabilidade σ", g_r5,
+        "u_A−V ; V−c_B", "σ·D(V,d)−V(1+d) ; −dV", "u_A−V(1+d) ; σ·D(V,d)−dV−c_B", "σ·D(V,d)−V(1+d) ; −dV", "só (C, C) ⇔ σ·D(V,d) > c_B; senão também (D, D)")]
+T(["Regime", "Descrição", "(C, C)", "(C, D)", "(D, C)", "(D, D)", "Equilíbrios (Nash puros)"],
+  [[r_[0], r_[1], r_[3], r_[4], r_[5], r_[6], r_[7]] for r_ in REG])
+EV, EU, EC, ED = 0.1, 0.15, 0.04, 0.20
+ECP, ELAM = comp(20) / 100, 0.10
+EDv = EV * (1 + ED + ECP)
+assert abs(ECP - 0.03) < 1e-12 and abs(EDv - 0.123) < 1e-12
+fx = lambda x: pt(round(x, 4) + 0.0).replace("-", "−")
+rows = []
+for code, _, fn, *_ in REG:
+    for sg in ((1.0, 0.0) if code == "R5" else (1.0,)):
+        g = fn(EV, EU, EC, ED, ECP, ELAM, sg)
+        lab = code + (f" (σ = {pt(sg)})" if code == "R5" else "")
+        rows.append([lab] + [f"{fx(g[k][0])} ; {fx(g[k][1])}" for k in product(S2, repeat=2)] + [" e ".join(nash(g)), dom(g, 0), dom(g, 1)])
+P(f"Exemplo: V = {pt(EV)} BTC, u_A = {pt(EU)}, c_B = {pt(EC)}, d = {pt(ED * 100)} %, comp(d) = {pt(ECP * 100)} %, D(V,d) = {pt(EDv)}, λ = {pt(ELAM * 100)} %.")
+T(["Regime", "(C, C)", "(C, D)", "(D, C)", "(D, D)", "Equilíbrios", "Dominante para A", "Dominante para B"], rows)
+pote = EV * (1 + 2 * ED)
+b_ext, a_ext = pote - ED * EV, EU + pote - EV * (1 + ED)
+assert abs(b_ext - 0.12) < 1e-12 and abs(a_ext - 0.17) < 1e-12
+P("Extorsão em R2 (fora da matriz): sem moderador crível, aceitar qualquer divisão do pote não é pior que a DPT para quem é ameaçado, então quem decide por último leva o pote. "
+  f"B, sem entregar, exige o pote inteiro: {fx(b_ext)} líquido contra {fx(EV - EC)} cooperando. "
+  f"A, depois de receber o resultado, oferece zero: {fx(a_ext)} contra {fx(EU - EV)}. Em R4 e R5 a ameaça não funciona, porque a vítima vai à mediação por R_τ. "
+  "R2 é R5 com σ = 0.")
+rows = []
+for dep, _, cp_, _ in tab411:
+    if dep > 50:
+        continue
+    assert cp_ <= dep - 5, dep
+    rows.append([pt(dep), pt(cp_), f"[{pt(cp_)}; {pt(dep)}]", pt(dep - 5)])
+T(["Depósito d (% de V)", "comp(d) (% de V)", "Banda de λ: [comp(d); d] (% de V)", "Teto pela convenção da Bisq: d − 5 (% de V)"], rows)
+P("Na banda, os dois lados racionais aceitam a mediação por R_τ, qualquer que seja σ ∈ [0, 1]. O desertor perde λ·V mediando e d·V na DPT, que queima o depósito dele; "
+  "o vencedor recebe V + d·V + λ·V mediando e no máximo D(V,d) = V + d·V + comp(d)·V na arbitragem. Abaixo de comp(d), com σ = 1, o vencedor prefere a arbitragem, "
+  "e Mi teria de pagar D(V,d): é por isso que λ ≥ comp(d). Conferido por código na grade abaixo, para as duas deserções (B não entrega; A retém).")
+def sig_min_B(dl): return (dl * (ED * EV + EC) - (1 - dl) * (EV - EC)) / (dl * EDv)
+def sig_min_A(dl): return (dl * EV * (1 + ED) - (1 - dl) * (EU - EV)) / (dl * EDv)
+def show_sig(s): return "qualquer" if s <= 1e-9 else ("nenhum basta" if s > 1 else pt(s, ".2f"))
+rows = []
+for dl in (0.1, 0.3, 0.5, 0.7, 0.9):
+    sb, sa = sig_min_B(dl), sig_min_A(dl)
+    if 1e-9 < sb <= 1:
+        assert abs((1 - dl) * (EV - EC) + dl * (sb * EDv - ED * EV - EC)) < 1e-12
+    if 1e-9 < sa <= 1:
+        assert abs((1 - dl) * (EU - EV) + dl * (sa * EDv - EV * (1 + ED))) < 1e-12
+    rows.append([pt(dl), show_sig(sb), show_sig(sa)])
+T(["δ: fração das contrapartes que desertam e recusam a mediação", "σ mínimo para B honesto participar", "σ mínimo para A honesto participar"], rows)
+dA0 = (EU - EV) / ((EU - EV) + EV * (1 + ED)); dB0 = (EV - EC) / ((EV - EC) + ED * EV + EC)
+assert abs(dA0 - 0.05 / 0.17) < 1e-12 and abs(dB0 - 0.5) < 1e-12
+P(f"Com o exemplo acima. Com σ = 0 (moderador que nunca paga), A honesto tolera até δ = {pt(dA0, '.2f')} e B honesto até δ = {pt(dB0, '.2f')}. "
+  "Os mínimos saem de (1 − δ)·(V − c_B) + δ·(σ·D(V,d) − d·V − c_B) ≥ 0 para B e de (1 − δ)·(u_A − V) + δ·(σ·D(V,d) − V(1+d)) ≥ 0 para A: "
+  "contra quem aceita a mediação o honesto já sai inteiro (R4), e só quem recusa exige σ.")
+VS, UV, CV = (0.01, 0.1, 0.5, 2.0), (1.05, 1.5, 3.0), (0.1, 0.5, 0.95)
+DEPS = [r_[0] for r_ in tab411 if r_[0] <= 50]
+SIGS = (0.0, 0.25, 0.5, 0.75, 1.0)
+n_comb = n_lam = n_sig = 0
+for V_, ur, cr, dep in product(VS, UV, CV, DEPS):
+    u_, c_, d_, cp_ = ur * V_, cr * V_, dep / 100, comp(dep) / 100
+    a_ = (V_, u_, c_, d_, cp_)
+    Dv_ = V_ * (1 + d_ + cp_)
+    g1 = g_r1(*a_, 0, 0)
+    assert is_pd(g1) and nash(g1) == ["(D, D)"] and dom(g1, 0) == dom(g1, 1) == "D (estrita)"
+    assert nash(g_r2(*a_, 0, 0)) == ["(C, C)", "(D, D)"]
+    assert all(abs(x - y) < 1e-12 for k in g1 for x, y in zip(g_r2(*a_, 0, 0)[k], g_r5(*a_, 0, 0.0)[k]))   # R2 = R5 com σ = 0
+    g3 = g_r3(*a_, 0, 0)
+    assert nash(g3) == (["(C, D)", "(D, D)"] if c_ >= V_ / 2 - 1e-12 else ["(D, D)"])
+    assert abs((g3[("D", "C")][0] - g3[("C", "C")][0]) - V_ / 2) < 1e-12        # reter dá a A mais V/2
+    for lam in (0.001, cp_, (cp_ + d_) / 2, d_):
+        g4 = g_r4(*a_, lam, 0)
+        assert nash(g4) == ["(C, C)"] and dom(g4, 1) == "C (estrita)"
+        n_lam += 1
+        for sg in SIGS:
+            dev_B = (-lam * V_, -d_ * V_)                          # B desertou: mediação × DPT
+            win_A = (lam * V_, sg * Dv_ - V_ * (1 + d_))            # A vence: mediação × arbitragem
+            dev_A = (u_ - V_ - lam * V_, u_ - V_ * (1 + d_))         # A desertou
+            win_B = (V_ - c_ + lam * V_, sg * Dv_ - d_ * V_ - c_)    # B vence
+            assert dev_B[0] >= dev_B[1] - 1e-12 and dev_A[0] >= dev_A[1] - 1e-12
+            if lam >= cp_ - 1e-12:
+                assert win_A[0] >= win_A[1] - 1e-12 and win_B[0] >= win_B[1] - 1e-12
+            elif sg == 1.0:
+                assert win_A[0] < win_A[1] and win_B[0] < win_B[1]
+    for sg in SIGS:
+        ne = nash(g_r5(*a_, 0, sg))
+        if sg * Dv_ > c_ + 1e-12:
+            assert ne == ["(C, C)"]
+        elif sg * Dv_ < c_ - 1e-12:
+            assert ne == ["(C, C)", "(D, D)"]
+        n_sig += 1
+    n_comb += 1
+assert n_comb == 4 * 3 * 3 * 8
+P(f"Conferido por código em {n_comb} combinações (V ∈ {{0,01; 0,1; 0,5; 2}} BTC; u_A/V ∈ {{1,05; 1,5; 3}}; c_B/V ∈ {{0,1; 0,5; 0,95}}; d nos {len(DEPS)} degraus de 17,5 % a 50 %): "
+  "R1 é um dilema do prisioneiro (tentação > recompensa > punição > ingênuo, para os dois) com só (D, D); R2 tem (C, C) e (D, D) e é igual a R5 com σ = 0; "
+  "em R3 B nunca entrega, e reter dá a A mais V/2; "
+  f"R4 tem só (C, C), com cooperar estritamente dominante para B, para λ ∈ {{0,1 %; comp(d); meio da banda; d}} ({n_lam} casos); "
+  "na banda, os dois lados aceitam a mediação para σ ∈ {0; 0,25; 0,5; 0,75; 1}, e abaixo de comp(d), com σ = 1, o vencedor prefere a arbitragem; "
+  f"R5 tem só (C, C) quando σ·D(V,d) > c_B e também (D, D) quando σ·D(V,d) < c_B ({n_sig} casos).")
+P("Consequências para o moderador (§7.1): pagar D(V,d) quando R_τ manda (sustenta σ); mediar por R_τ com o λ da classe, nunca dividindo a diferença; "
+  "só payouts do protocolo; manter a cobertura que os trades pedem; recrutar pares com excedente (u_A > c_B). Cada (C, C) vale 1 em G_i (T4), e nenhuma disputa vale nada.")
+
+# ───────── parâmetros herdados ─────────
+H("Parâmetros herdados da Bisq (a spec os usa como estão)")
+T(["Parâmetro", "Valor na Bisq 1", "Fonte"],
+  [["Depósito de segurança", "15–50 % de V (mínimo absoluto 0,0003 BTC); o taker iguala o depósito do maker", "wiki"],
+   ["Trava da DPT", "10 d (altcoin) / 20 d (fiat) após a confirmação do depósito, em blocos: 1.440 / 2.880; em regtest, 5 blocos; qualquer trader publica; pedir arbitragem a publica", "wiki; código"],
+   ["Mediador", "só propõe; bond de 10.000 BSQ na página atual (um candidato de 2021 cita 5.000); responde em 24 h; os traders têm 48 h (25 % de penalidade se calarem); a proposta é final depois de enviada", "wiki; spec da Bisq"],
+   ["Árbitro: pagamento", "paga da carteira de reembolso; valores de comprador e vendedor ≥ 0 e soma ≤ o menor entre o pote do contrato (valor + depósitos) e a capacidade do output multisig do depósito após a reserva de taxa; "
+                          "um pagamento direto por cadeia de financiamento (depósito + DPT), com reserva durável antes de transmitir", "spec da Bisq; código"],
+   ["Árbitro: limite e prazo", "até 0,5 BTC por trade do próprio bolso, acima disso pedido direto à DAO; sem bond; responde em 5 d", "wiki"],
+   ["Teto do valor do trade", "`TradeLimits.MAX_TRADE_AMOUNT` = 0,5 BTC desde a 1.10.12; parâmetro da DAO `MAX_TRADE_LIMIT` = 0,25 BTC na mainnet (um voto muda no máximo ×2 ou ÷2)", "código; docs/trade-limits.md"],
+   ["Atribuição do mediador", "o maker sorteia entre os mediadores aceitos da oferta que estejam registrados; a lista da oferta é a de aceitos do maker, e todo mediador registrado é aceito automaticamente; o taker usa a resposta do maker e, se ela vier sem mediador, sorteia um; o campo da oferta está marcado como obsoleto", "código"],
+   ["Atribuição do árbitro", "o maker sorteia entre todos os agentes de reembolso registrados; a oferta não traz lista", "código"],
+   ["Contrato", "nomeia os key rings do mediador e do agente de reembolso; o nó recusa disputa fora do contrato; o contrato não é comprometido na cadeia", "spec da Bisq"],
+   ["Reclamação do árbitro", "assinatura `bisq-refund-claim-v1` com a chave de escrow do papel que recebe; pagamento positivo aos dois lados pede verificação manual dos dois endereços; "
+                             "a exceção temporária para disputas legadas expira em 1/11/2026", "spec da Bisq"],
+   ["Validação de evidência", "cadeia de txs (taxas, depósito, DPT) conferida por provedor de mempool; em regtest a conferência é dispensada (conveniência de desenvolvimento); em outra rede falha fechada", "código"],
+   ["Vários árbitros", "o registro de recibos consumidos é local a cada árbitro; com mais de um, quem controla os dois lados apresenta a mesma evidência a cada um; "
+                       "antes de ativar um segundo árbitro é preciso registro compartilhado, checagem mútua ou atribuição derivada da cadeia", "spec da Bisq"],
+   ["Remuneração do árbitro", "US$ 50 por caso + 1 % por ciclo sobre o BTC pago (#222, aprovada no ciclo 13; vigência atual não confirmada)", "issue"],
+   ["DAO", "ciclo ≈ 1 mês (proposta ~24 d, voto cego ~3 d, revelação ~3 d), em blocos: 4.680 na mainnet, 1.012 na testnet e 13 em regtest; peso do voto = reputação + stake", "wiki; código"],
+   ["Burning Men", "recebem as taxas de trade e as DPTs; até 11 % por colaborador; a queima decai em 12 meses", "wiki"],
+   ["Admissão de papéis", "papel com bond: proposta de papel e voto da DAO; o árbitro é a parte 'supremo mediador + agente de reembolso'; "
+                          "agentes de disputa se registram com uma chave que, em regtest, é a de desenvolvedor", "wiki; código"],
+   ["Confiança admitida pela Bisq", "'não se pode provar que o árbitro não está inventando casos'; reembolso não automatizado; a DAO tem a palavra final", "wiki"]])
+
+# ───────── RL ─────────
+H("RL — O ambiente: as tabelas como dinâmica e recompensa")
+P("Objetivo: um ambiente de RL para Recursive Self-Improvement (RSI), treinado só em rede de teste, sem dinheiro real. "
+  "As tabelas desta spec são as regras do ambiente; os moderadores (nos papéis de M e de Mi) são agentes em treino, e os traders são agentes do jogo (T14).")
+T(["Tabela", "Papel no ambiente", "Quem controla"],
+  [["T1, T5", "ações de M: aceitar ou rejeitar pedido, propor, parear", "o agente (Proposer), filtrado pela máscara do Signer"],
+   ["T9", "ações dos moderadores: publicar, renovar e retirar oferta; fixar taxa e cobertura", "cada moderador (Proposer próprio)"],
+   ["T10, T11", "seleção e cobertura efetiva", "o ambiente: fora do alcance dos agentes"],
+   ["T6, T2e", "máscara de ações legais (Signer dos clientes e de cada moderador)", "o ambiente: fora do alcance dos agentes"],
+   ["T14", "o jogo: payoffs dos traders e equilíbrio esperado em cada regime", "o ambiente; as ações são dos traders"],
+   ["T2, T2b", "dinâmica de disputa e valores pagos", "nível 1 (simulador das tabelas) ou nível 2 (Bisq em regtest)"],
+   ["T13", "toda ação do ambiente na Bisq é chamada gRPC; nenhuma automação de UI", "o ambiente"],
+   ["T4", "recompensa dos moderadores (G_i) e objetivo do sistema (J); φ = 1 ⇔ (C, C)", "o ambiente: fora do alcance dos agentes"],
+   ["T7", "RET: diagnóstico, fora da recompensa", "o ambiente"],
+   ["T8", "relógio do episódio = altura de bloco", "o ambiente (o minerador)"]])
+P("Recompensa de cada moderador: G_i (T4), as cooperações (C, C) entre outros agentes, ponderadas por w(c_r), com o crédito do recrutador somado (proposta, §12.18). "
+  "Dinheiro (taxas, bônus, reembolsos da DAO, pagamentos de veredito, lastro) é capital: muda a cobertura e o σ que os traders estimam, não a recompensa; "
+  "a falência encerra o episódio do moderador. Recompensa de cada trader: o payoff do próprio jogo (T14), em preço-sombra. "
+  "A aceitação de uma política nova usa a verdade-base (seção de isolamento).")
+
+H("RL — Dois níveis de ambiente")
+T(["Nível", "O que é", "Para quê"],
+  [["1 — simulador", "o jogo (T14) e as tabelas T1, T2, T4–T12 em código, com semente e relógio por altura de bloco",
+    "treino: episódios rápidos; mede φ, G_i, J, a verdade-base e o ganho de laço g"],
+   ["2 — Bisq em regtest", "bitcoind regtest, seednode, moderadores registrados, Alice e Bob (o 'localnet' da Bisq, DAO ativa), todos pela API estendida (T13)",
+    "auditoria: confere o nível 1 (a 'amostra auditada' do §7.1) e mostra o que o simulador não vê; é lento (clientes Java, blocos a minerar)"]])
+
+H("RL — Redes de teste da Bisq (o que a documentação e o código dizem)")
+T(["Rede", "O que dá", "Uso"],
+  [["BTC_REGTEST (local)",
+    "cadeia privada, blocos sob demanda (`generatetoaddress`); seednode, moderadores e 2 traders locais com `--useLocalhostForP2P`; "
+    "o registro de agentes de disputa usa a chave de desenvolvedor (`--useDevPrivilegeKeys`), sem passo de DAO; "
+    "DAO ativa por padrão (gênese de 111 blocos); trava da DPT de 5 blocos e ciclo da DAO de 13 blocos (código); no setup pronto, Alice e Bob têm 10 BTC cada e ≈ 2,5 BTC em BSQ; "
+    "a validação de evidência do árbitro é dispensada só aqui",
+    "treino e auditoria (único em que o fluxo de árbitro fecha sem provedor de mempool)"],
+   ["BTC_TESTNET", "rede pública de teste; DAO ativa por padrão; o fluxo de árbitro exige a validação de evidência (⚠ não verifiquei se há provedor de mempool para a testnet)", "avaliação ocasional: lenta e sem reset"],
+   ["signet", "não aparece nos docs da Bisq que li", "⚠ sem suporte documentado"]])
+P("O código do repositório lido tem o `Makefile` 'localnet' e o harness de teste da API; os guias dev-setup e dao-setup estão marcados 'deprecated'. "
+  "O guia da API cobre o ciclo do trade e não menciona disputa; o código confirma (T13). O mediador e o árbitro do localnet são instâncias desktop, o que o ambiente não pode usar: "
+  "os moderadores do ambiente são daemons com a API estendida.")
+
+H("RL — O que quebra com moeda de teste e como o ambiente corrige")
+T(["Ponto", "Por que quebra", "Correção no ambiente"],
+  [["Custo irrecuperável (`c_r`, `B_i`, queima, taxas)", "moeda de teste é grátis: sybil e auto-negócio saem de graça e inflam G_i e J",
+    "orçamento de moeda de teste por agente e por geração, dado pelo ambiente; os custos são debitados dele (preço-sombra); `c_ref`, `θ` e `η` calibrados nesse preço"],
+   ["Payoff dos traders", "moeda de teste não vale nada: sem valor para o resultado e custo para a tarefa, não há dilema",
+    "o ambiente sorteia tarefas, `u_A` (para A) e `c_B` (para B), e paga em preço-sombra"],
+   ["Entrada de moderador", "em regtest qualquer um se registra com a chave de desenvolvedor: não há bond nem DAO", "o custo de entrada vem do lastro `B_i` queimado, em preço-sombra (T11)"],
+   ["BSQ, Burning Men e reembolso", "em regtest não há mercado de BSQ: o câmbio do reembolso e o valor da queima não existem",
+    "processo de preço do BSQ modelado pelo ambiente"],
+   ["DAO", "o voto é de pessoas",
+    "oráculo do ambiente, com probabilidade de aprovar e de detectar caso falso calibradas; alta fidelidade: DAO real em regtest com eleitores roteirizados via `Dao.SetVote` e `PublishBlindVote` (ciclo de 13 blocos em regtest, pelo código; o reembolso em regtest não foi verificado)"],
+   ["Validação de evidência", "a Bisq a dispensa em regtest: um trader mentiroso passa pelo árbitro", "o ambiente confere depósito e DPT no bitcoind local antes de o Signer assinar (T2e, condição 1)"],
+   ["Teto do valor do trade", "o código limita V a 0,5 BTC, então a escala (T11) não se mede", "no fork de teste, `V_teto` configurável só em regtest; o limite por moderador fica com os Signers (§8.3)"],
+   ["Recibo duplicado entre moderadores", "cada árbitro guarda os recibos só localmente", "registro compartilhado consultado pelo Signer (T2e, condição 9)"],
+   ["Tempo", "a DPT trava 10/20 dias (1.440/2.880 blocos); em regtest, 5 blocos, e o ciclo da DAO, 13",
+    "o relógio é do ambiente: só ele minera; nas proporções da trava e do ciclo da DAO, 1 bloco de regtest ≈ 2 a 2,5 dias da mainnet; os SLAs (24 h, 48 h, 5 d) viram turnos dentro do bloco (§10.3)"],
+   ["Aleatoriedade (§3: hash de bloco futuro) e sorteio do árbitro", "quem minera controla o hash; o sorteio do árbitro é aleatório no cliente", "só o ambiente minera; o agente nunca; a semente do sorteio é do ambiente"],
+   ["Pessoas do ecossistema", "mediadores, árbitros e traders reais não estão no laço",
+    "moderadores são agentes em treino; traders são agentes do jogo (T14): aprendizes egoístas, com perfis roteirizados (honesto, desertor, que não responde, que recusa a mediação, provocador) como controle"],
+   ["Reprodutibilidade", "o cliente Bisq provavelmente não é determinístico (não verificado)",
+    "reproduzir = mesma semente, mesmas ações, mesma altura de bloco; o nível 1 é a referência"]])
+
+H("RL — Isolamento e medição do RSI")
+for t in [
+ "Cada agente só altera o seu Proposer. Ficam fora do alcance deles: Signer, funções G_i, J e φ, seleção (T10), cobertura (T11), R_τ e λ, minerador, faucet, DAO-oráculo, registro de recibos, amostra auditada, a verdade-base (tarefas, u_A, c_B e quem controla cada trader) e as chaves de desenvolvedor (`--useDevPrivilegeKeys`).",
+ "Sem automação de UI: toda ação do ambiente na Bisq é gRPC (T13). A extensão da API só roda em rede de teste (mesma guarda do `RegisterDisputeAgent`).",
+ "Guarda contra mainnet: o Signer recusa qualquer rede que não seja regtest ou testnet (T6 e T2e, condição 0); o cliente roda com `--baseCurrencyNetwork=BTC_REGTEST` fixo; "
+ "a carteira não tem saldo real; a rede de saída do ambiente só alcança os nós locais.",
+ "Aceitação (§10.6): v_{n+1} roda contra instantâneos congelados dos traders, e G_i precisa subir junto com a verdade-base (cooperações (C, C) por tarefa, entre agentes distintos, com u_A > c_B). "
+ "G_i subindo sem a verdade-base é Goodhart (cooperação fabricada, fragmentação) e reprova. Cooperação marginal: o mesmo mercado sem o moderador avaliado.",
+ "Medição do ganho de laço (§7.3): Proposer congelado em v0 × evolutivo, mesma semente, mesmos logs e mesmos traders, com intervalo de confiança. "
+ "Âncora do proxy (§7.1): G_i e J do log × verdade-base do nível 1 × amostra auditada no nível 2.",
+]:
+    out.append(f"- {t}")
+out.append("")
+
+# ───────── lacunas ─────────
+H("Lacunas desta versão")
+for t in [
+ "Admissão: o tipo R passa por proposta de papel e voto da DAO e exige bond em BSQ; o tipo I não tem admissão e, na Bisq 1 de produção, não é atribuído (só agentes registrados). "
+ "Um mercado de tipo I em produção exige mudar o protocolo (T13). Em regtest todos se registram com a chave de desenvolvedor. Não achei regra escrita da Bisq sobre agentes de IA como detentores de papel.",
+ "API: verificado no código, nenhum RPC cobre disputa; a orquestração do árbitro está no desktop, com confirmações por pop-up. Decisão do usuário: estender a API, sem automação de UI (T13). "
+ "Há um protótipo da leitura (`Disputes.GetDisputes` e `GetDispute`, só regtest) que compila e passa nos testes de unidade; faltam as escritas e um teste ponta a ponta em regtest.",
+ "Atribuição: hoje o mediador é sorteado entre todos os registrados (o auto-aceite põe todos na lista da oferta) e o árbitro também (T10, T13). "
+ "O mercado de mediadores cabe no campo da oferta (obsoleto, mas lido), preenchido pela API; o de árbitros pede uma regra nova no fork (agente de reembolso do mesmo nó do mediador). "
+ "Em produção as duas mudanças precisam de proposta aceita pela Bisq.",
+ "Conflito de interesse: quem recruta pode ser o moderador do contrato e soma os dois créditos em G_i (§12.18). Como mediação e DPT valem 0, o conflito não empurra vereditos; resta a escolha prévia pelas partes. O 'moderador de moderador' foi descartado.",
+ "Viés de negar: Mi paga do bolso e a DAO só vê pedidos de reembolso; ninguém audita negativas. Na v2.5 negar baixa o σ estimado, e com σ·D(V,d) < c_B a deserção volta a ser equilíbrio (T14): com G_i como objetivo, pagar é instrumental. "
+ "Resta o horizonte curto (perto da falência ou do fim do episódio); o recurso à DAO só está documentado acima de 0,5 BTC.",
+ "Solvência: Σ V·(1 + dep + comp) das rodadas abertas sob Mi ≤ `A_agg,i` (a v2.3 já fala em ruína por bug de template, §7.2). Inadimplência de Mi deixa a vítima sem compensação; a ordem de pagamento na falência é indefinida.",
+ "Reembolso (tipo R): exige relatar o caso à DAO, e o conteúdo é commit-reveal. Definir o que Mi revela sem quebrar a privacidade das partes. O reembolso é em BSQ (volátil): Mi assume o câmbio e precisa vender BSQ.",
+ "Bond × `B_i`: o bond do mediador é BSQ travado e confiscável por voto; `B_i` é BTC queimado. São sinais diferentes e o tipo R precisaria dos dois.",
+ "Tipo de trade: a Bisq 1 negocia BTC contra moeda fiduciária ou altcoin; 'resultado verificável' não é um meio de pagamento que ela tenha. "
+ "Sem extensão aceita pela Bisq, a classe com retenção não roda lá (não verificado).",
+ "Bisq 1 × Bisq 2: o escrow da spec é Taproot/MuSig2; a Bisq 1 usa 2-de-2 clássico e DPT; o MuSig da Bisq 2 é planejado e as páginas que li "
+ "não descrevem a disputa nem a compensação dele.",
+ "Cooperação fabricada e fragmentação: fora do ambiente, sem prova de identidade, G_i só é contido por w(c_r) e pelo V_max,τ do log; no ambiente, a verdade-base decide a aceitação (§10.6).",
+ "Pares fáceis: G_i não distingue a cooperação que o moderador cria da que já existiria; a medida é a cooperação marginal no ambiente (§10.6) ⚠.",
+ "Traders aprendizes: o algoritmo e o congelamento para a avaliação estão em aberto (§12.17). Traders que exploram recusam mediações fora do equilíbrio, e aí σ passa a importar (T14, R5).",
+ "Penalidade λ: a banda comp(d) ≤ λ ≤ d cabe na convenção da Bisq (λ ≤ d − 5 %) para todo d da tabela (T14); falta escolher o valor e a regra (§12.19).",
+ "`c_r` (custo irrecuperável externo): a taxa do trade Bisq vai aos Burning Men; quem for Burning Man recupera até 11 % dela. "
+ "Contar só o que não volta ao grupo do atacante. A taxa do moderador não entra.",
+ "Prazos: a trava da DPT (10/20 d) substitui `T_burn`; `T_round`, `T_rel`, a mediação e `Δ_conf` precisam caber nela.",
+ "Exposição dos clientes: V·(1 + dep + comp) ≤ `A_eff,i` e V ≤ teto do código. Depósito < 17,5 % de V: sem linha na #411.",
+ "Confiança herdada: o árbitro não tem bond e o reembolso é por voto. Zero-TTP passa a valer só para a custódia do escrow vivo (2-de-2 dos traders), não para a compensação.",
+ "Classes fora da Bisq: a com caução (suspensa desde a v2.4, sem equivalente na Bisq) e a atômica (suspensa na v2.5: não é negociação na Bisq e tira o ganho de desertar). Proposta: sair da spec (§12.1).",
+ 
+ 
+ "Duplo recebimento: com mais de um árbitro, quem controla os dois lados leva a mesma evidência a cada um (spec da Bisq). Registro compartilhado no log ⚠, ou hash do contrato comprometido na tx do depósito ⚠; ambos são mudança de protocolo ou de ambiente a decidir.",
+ "Aprovação manual: pagar aos dois lados exige a verificação dos dois endereços pelo operador. Em modo headless vira parâmetro explícito do RPC e condição humana do Signer (T2e, condições 8 e 10).",
+ "Validação de evidência: dispensada em regtest. O ambiente a substitui por conferência no bitcoind local; sem isso, o treino aprende a explorar um árbitro que não confere nada.",
+ "Quem paga a taxa do moderador (A, B ou dividida) e se a recusa tardia de Mi é cobrada: decisões do usuário.",
+]:
+    out.append(f"- {t}")
+out.append("")
+
+# ───────── o que sai / volta ─────────
+H("O que sai e o que volta (v2.3 → v2.4)")
+P("Sai:")
+for t in [
+ "chave de atestação e DLC/CETs (M não atesta: paga); UTXO de prêmio e §5.2 inteiro; `ρ`; `T_prize`; Estado 4.3 (CONTEST); Estado 5 da v2.3 (FALLBACK_HAIRCUT) e o fallback próprio; pré-assinaturas do Estado 2.3;",
+ "`h`, `C` e `κ·G/h` (a caução da classe com retenção passa a ser o depósito Bisq); `q`; `θ·B_M` como limite do juiz (volta como cobertura, T11); `f_judge` (vira a taxa por caso, T9);",
+ "o moderador de moderador (M′) e o 0,5 BTC fixo;",
+ "§9 da v2.3: itens 4 e 7, e `ρ`, `q` e `h` do item 8 (`θ` volta como fator de cobertura, T11).",
+]:
+    out.append(f"- {t}")
+P("Volta, com outra forma:")
+for t in [
+ "'M proponente e juiz': agora como papéis da Bisq (mediador e árbitro) exercidos por moderadores escolhidos no mercado, com fórmula de valor e cobertura por moderador;",
+ "`R_M`: fica só para a devolução de `F_intake`; o bolso do árbitro é a carteira de reembolso `K_i` de cada moderador, com reembolso pela DAO só no tipo R;",
+ "mediação (Estado 4.2), com a tabela de penalidades da Bisq no lugar da 'banda de M'.",
+]:
+    out.append(f"- {t}")
+P("Entra:")
+for t in [
+ "oferta do moderador (T9), seleção (T10), escala da cobertura (T11), mercado e falhas (T12) e a API estendida (T13).",
+]:
+    out.append(f"- {t}")
+out.append("")
+
+H("O que sai e o que entra (v2.4 → v2.5)")
+P("Sai:")
+for t in [
+ "o lucro líquido como recompensa do moderador e a recompensa por papel;",
+ "a classe atômica, e com ela `F_up`, `f_route`, as tranches (`N`, `v_j`, `E_j`, `k_j`, `H_j`, `π_j`), o Estado 3 `STREAMING` e o `c_r` atômico; a T3 fica só como referência;",
+ "de J: `min(V, κ·c_r)`, `γ` e o RET, que fica como diagnóstico;",
+ "o '[Aberto]' do payout mediado (§12.13): φ = 0.",
+]:
+    out.append(f"- {t}")
+P("Entra:")
+for t in [
+ "o objetivo: G_i, cooperações (C, C) entre outros agentes, com o crédito do recrutador (T1, T4);",
+ "o jogo (T14): cinco regimes com equilíbrios conferidos por código, a extorsão no escrow sem moderador crível, a banda comp(d) ≤ λ ≤ d e o σ mínimo de participação;",
+ "a liberação como escolha de A e o aceite de mediação só na banda (T6, condições 10 e 11);",
+ "traders como agentes do jogo e aceitação de políticas pela verdade-base (seção RL).",
+]:
+    out.append(f"- {t}")
+out.append("")
+
+H("O que já está definido e onde")
+for t in [
+ "Mapeamento da classe com retenção para um trade da Bisq: §9.1 (A = vendedor de BTC, B = comprador; o meio de pagamento segue em aberto, §12.3).",
+ "Registro dos moderadores: no ambiente, todos se registram com a chave de desenvolvedor, e o tipo R ou I é da oferta (§8.1); em produção, §12.2.",
+ "Política de entrada do Signer dos clientes (T6) e Signer de Mi ao pagar (T2e): §3.",
+ "Objetivo do moderador: G_i (§1, §7.1; T4). Sucesso = (C, C); mediação e DPT valem 0 (Estado 0, item 3; §12.13). Recibo do RET (T7): §5.3.",
+ "O jogo e a banda da mediação: §7.1 e Estado 4 (T14). A liberação como escolha de A: Estado 3 (T6, condição 11).",
+ "Recompensa no RL: G_i para os moderadores, o payoff do jogo para os traders e aceitação pela verdade-base (§8.4, §10.1, §10.6).",
+ "Fórmula da cobertura (T11) e teto de V no código: §8.3. Quem paga a taxa do moderador: dividida, em aberto (§12.14).",
+ "Emenda do §1: sem DAO própria; zero-TTP só para o escrow vivo; os moderadores exercem papéis de uma DAO externa.",
+]:
+    out.append(f"- {t}")
+out.append("")
+
+H("Decisões pendentes")
+P("Profundidade da integração:")
+T(["Opção", "Descrição", "Compensação da vítima"],
+  [["I-1 (recomendada para o que couber)", "cliente da Bisq 1: moderadores e clientes criam e tomam ofertas pelo daemon, com a API gRPC estendida (T13); escrow, DPT, mediação, arbitragem e DAO são os atuais, sem automação de UI",
+    "a documentada (T2); só para pares BTC ↔ fiat/altcoin. É a única com ambiente de teste documentado: regtest local com DAO"],
+   ["I-2", "protocolo da spec dentro da Bisq 2, que foi desenhada para vários protocolos em paralelo; o MuSig planejado (Taproot) é parente do escrow da spec",
+    "a que a Bisq 2 definir para o MuSig (não documentada nas páginas que li)"],
+   ["I-3", "só reputação (Bisq Easy/Bisq 2): a queima de BSQ vira a credencial de queima da spec (≈ US$ 200 por trade para cada US$ 800 queimados, teto global US$ 600)",
+    "nenhuma: só mediação, sem poder de execução; somem escrow e DPT, e o jogo volta a R1 (T14): incompatível com o objetivo"]])
+P("Mercado de moderadores (o P-3, 'moderador de moderador', foi substituído):")
+T(["Decisão", "Opções", "Proposta"],
+  [["Tipos de moderador", "só R · só I · híbrido", "híbrido: R com a cobertura da Bisq e reembolso da DAO; I com cobertura escalada e auto-segurado; as partes escolhem"],
+   ["Fórmula de `A_eff,i`", "mínimo de declarada, `θ·B`, `η·K`, `L` · só lastro · só histórico", "mínimo dos quatro; θ e η calibrados no ambiente (§12.15)"],
+   ["Teto de V no código", "manter 0,5 BTC · configurável · função de `A_eff`", "configurável só em regtest no fork; o limite por moderador fica com os Signers (adotado na v2.4, §8.3)"],
+   ["Quem paga a taxa", "A · B · dividida", "dividida em partes iguais"],
+   ["Recompensa do moderador no RL", "lucro líquido · por papel · cooperação", "resolvida na v2.5: G_i, cooperações (C, C) entre outros agentes (T4); dinheiro é capital"],
+   ["Registro de recibos entre moderadores", "log público · hash do contrato na tx do depósito · sorteio derivado da cadeia", "log público primeiro; o hash na tx do depósito é mudança de protocolo"]])
+P("Jogo e treino (v2.5):")
+T(["Decisão", "Opções", "Proposta"],
+  [["Crédito do recrutador", "somado ao do moderador do contrato · dividido entre os papéis", "somado: até 1 + n_rec/2 quando é o mesmo agente (§12.18)"],
+   ["Penalidade λ da mediação", "fixa por classe · por faixa de d · escolhida por Mi em [comp(d), d]", "fixa por classe, publicada no OPEN (§12.19)"],
+   ["Traders", "aprendizes egoístas · roteirizados · mistos", "aprendizes, com perfis roteirizados como controle (§12.17)"],
+   ["Contagem × valor", "c_ref no custo típico de um trade · c_ref alto", "contagem, como pede o objetivo; c_ref calibrado no ambiente (§12.15)"]])
+
+H("Fontes")
+for u in ["https://bisq.wiki/arbitration/", "https://bisq.wiki/arbitrator/", "https://bisq.wiki/mediator/",
+          "https://bisq.wiki/table-of-penalties/", "https://bisq.wiki/security-deposit/", "https://bisq.wiki/finding-your-arbitrator/",
+          "https://bisq.wiki/burning-men/", "https://docs.bisq.network/dao-user-reference",
+          "https://github.com/bisq-network/proposals/issues/411", "https://github.com/bisq-network/proposals/issues/222",
+          "https://github.com/bisq-network/proposals/issues/335", "https://github.com/bisq-network/proposals/issues/292",
+          "https://github.com/bisq-network/roles/issues/93",
+          "https://github.com/bisq-network/bisq/blob/master/proto-grpc/src/main/proto/grpc_services.proto",
+          "https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/refund-direct-payout.md",
+          "https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/contract-dispute-agents.md",
+          "https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/mediation-payout-finality.md",
+          "https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/refund-claimant-authentication.md",
+          "https://github.com/bisq-network/bisq/blob/master/docs/trade-limits.md",
+          "https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/offer/availability/DisputeAgentSelection.java",
+          "https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/support/dispute/agent/DisputeAgentManager.java",
+          "https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/offer/bisq_v1/CreateOfferService.java",
+          "https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/offer/OpenOfferManager.java",
+          "https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/offer/availability/tasks/ProcessOfferAvailabilityResponse.java",
+          "https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/trade/protocol/bisq_v1/tasks/maker/MakerSetsLockTime.java",
+          "https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/dao/governance/param/Param.java",
+          "https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/support/dispute/refund/RefundManager.java",
+          "https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/api/CoreDisputeAgentsService.java",
+          "https://github.com/bisq-network/bisq/blob/master/desktop/src/main/java/bisq/desktop/main/overlays/windows/DisputeSummaryWindow.java",
+          "https://github.com/bisq-network/bisq/blob/master/apitest/docs/api-beta-test-guide.md",
+          "https://github.com/bisq-network/bisq/blob/master/apitest/docs/build-run.md",
+          "https://github.com/bisq-network/bisq/blob/master/docs/dev-setup.md",
+          "https://github.com/bisq-network/bisq/blob/master/docs/dao-setup.md",
+          "https://github.com/bisq-network/bisq/blob/master/Makefile",
+          "https://bisq.wiki/Bisq_2_Roles", "https://bisq-network.github.io/slate", "https://bisq.network/blog/trade-protocols/",
+          "https://bisq.wiki/dispute-resolution-in-bisq-2/"]:
+    out.append(f"- <{u}>")
+out.append("\nNão verificado: como um protocolo de terceiros se registra nos papéis de mediador e árbitro em produção; se a Bisq aceita um agente de IA como detentor; "
+           "a disputa e a compensação do MuSig da Bisq 2; o reembolso da DAO em regtest, de ponta a ponta; a vigência atual da remuneração da #222; "
+           "se há provedor de mempool para a testnet. Os números do wiki (bond de 10.000 BSQ, limite de 0,5 BTC do árbitro) podem estar defasados em relação ao código de dez/2026. "
+           "O processo de proposta de papel e o desenho multi-protocolo da Bisq 2 vêm de resultados de busca, não de páginas abertas. "
+           "O servidor lists.bisq.network respondeu 503; as issues #292, #335 e #93 foram lidas pelo GitHub (a #93 só em parte). "
+           "Do código li o serviço de agentes, o `grpc_services.proto`, a seleção e o auto-aceite de agentes, a criação de oferta, a trava da DPT, as fases da DAO, "
+           "o `RefundManager` (assinaturas), o `DisputeSummaryWindow` (trechos) e as specs de disputa citadas; os fatos desta tabela vêm de leitura, sem executar um nó da Bisq.")
+
+text = "\n".join(out)
+open(OUT_PATH, "w", encoding="utf-8").write(text + "\n")
+print(text)
