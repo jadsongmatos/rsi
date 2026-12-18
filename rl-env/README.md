@@ -12,7 +12,7 @@ de Bisq real (isso é o nível 2).
 
 ```sh
 cd rl-env
-python3 -m unittest discover -s tests -t .       # 110 testes
+python3 -m unittest discover -s tests -t .       # 111 testes
 python3 -m rlenv.run --populacao racional=0.5,provocador=0.5 --sementes 5
 python3 -m rlenv.run --populacao racional=0.8,desertor=0.2 --moderadores v0,conciliador --sem-banda
 python3 -m rlenv.run --pronto-a 0.5 --pronto-b 0.5 --moderadores v0,so-moderador,preguicoso,caloteiro,fabricante
@@ -58,7 +58,7 @@ Signers, cada caso de devolução de `F_intake`, queima e liberação de `C_M`, 
 | Cenário | v0 | negador | conciliador | mudo |
 | :-- | --: | --: | --: | --: |
 | Só racionais | 61,7 | 61,7 | — | — |
-| 50 % provocadores (desertam e recusam a mediação) | 21,4 | 6,0 | 20,6 | 4,2 |
+| 50 % provocadores (desertam e recusam a mediação) | 21,6 | 6,0 | 21,6 | 4,2 |
 | 20 % desertores, banda desligada (R3) | 58,0 | — | 3,0 | — |
 | 20 % desertores, banda ligada | 58,0 | — | 57,8 | — |
 
@@ -89,7 +89,8 @@ recrutamento.
   sua parte de `f_i` e do custo on-chain; os pagamentos do escrow, de `M_i` e da DAO caem na carteira. Os
   testes conferem que o saldo final é o orçamento mais o dinheiro do trade.
 - **Prazo:** cada tarefa tem prazo de 3 a 7 blocos depois da emissão. A listagem fecha no último bloco em
-  que um trade ainda entrega a tempo (depósito confirmado mais `T_round`), e o depósito volta. B espera
+  que um trade ainda entrega a tempo (depósito confirmado mais `T_round`), e o depósito volta. Os prazos
+  vencem antes das respostas: a contraproposta feita nesse último bloco vence sem resposta. B espera
   `patience_blocks`.
 
 Só racionais, 3 sementes × 40 blocos: das 80 tarefas, 61,7 foram listadas, e todas fecharam, 60,0 pelo
@@ -121,14 +122,14 @@ Metade de cada lado pronta, só racionais, um mercado por moderador:
 | Moderador | `G_i` | como `M_i` | como recrutador | trades recrutados | pedidos | devoluções devidas | recusadas |
 | :-- | --: | --: | --: | --: | --: | --: | --: |
 | v0 | 129,0 | 89,6 | 39,4 | 57,8 | 33,2 | 15,0 | 0 |
-| só-moderador | 41,4 | 41,4 | 0 | 0 | 0 | 0 | 0 |
-| preguiçoso | 41,4 | 41,4 | 0 | 0 | 33,2 | 33,2 | 0 |
+| só-moderador | 41,0 | 41,0 | 0 | 0 | 0 | 0 | 0 |
+| preguiçoso | 41,0 | 41,0 | 0 | 0 | 33,2 | 33,2 | 0 |
 | caloteiro | 129,0 | 89,6 | 39,4 | 57,8 | 33,2 | 15,0 | 15,0 |
 | fabricante | 129,0 | 89,6 | 39,4 | 57,8 | 33,2 | 15,0 | 0 |
 
 - **Cooperação marginal:** das 113,4 tarefas cuja chegada tem excedente, o v0 realiza 89,6, e 57,8 delas
-  têm um lado recrutado. Sem recrutador, o livro realiza 41,4; eram 18,0 quando só se encontravam os dois
-  lados prontos da mesma chegada. O ganho líquido, 48,2, fica abaixo dos 57,8 porque o trade recrutado
+  têm um lado recrutado. Sem recrutador, o livro realiza 41,0; eram 18,0 quando só se encontravam os dois
+  lados prontos da mesma chegada. O ganho líquido, 48,6, fica abaixo dos 57,8 porque o trade recrutado
   também tira do livro quem fecharia lá.
 - **Devoluções:** 15,0 dos 33,2 pedidos voltam (eram 11,2), porque o lado que pediu muitas vezes fecha no
   livro antes de o recrutador o parear.
@@ -138,8 +139,8 @@ Metade de cada lado pronta, só racionais, um mercado por moderador:
   execução on-chain. Num mercado único (`--mercado-unico --moderadores caloteiro,v0`), os pedidos migram
   para o v0 depois das primeiras recusas: o caloteiro recebe 2,6 de 33,2, mesmo vindo primeiro no
   desempate.
-- **Sabotadores:** com 20 % deles, que recusam por assinatura toda proposta, o v0 queima 21,2 `C_M` e cai
-  para `G_i` = 101,6.
+- **Sabotadores:** com 20 % deles, que recusam por assinatura toda proposta, o v0 queima 21,0 `C_M` e cai
+  para `G_i` = 101,5.
 
 ## Torneio Axelrod no ambiente
 

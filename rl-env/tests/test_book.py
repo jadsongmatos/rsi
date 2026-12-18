@@ -78,6 +78,17 @@ class TestTokens(unittest.TestCase):
         expired = [turn for turn, kind, _, _ in env.log.events if kind == "listing_expired"]
         self.assertEqual(expired, [3 * P.t_b])
 
+    def test_counter_answered_after_the_deadline_does_not_open_a_trade(self):
+        env = make()
+        a = lister(env, spread=-1000, deadline=4)                 # último bloco útil: 2
+        b = env.new_agent("B", Trader())
+        b.costs[a.task.task_id] = 93 * S // 100                  # contrapropõe 0,94·S
+        env.at(2 * P.t_b, env.join, b)                           # entra no livro no bloco 2
+        env.run(4)                                               # renova as ofertas de M_i até o bloco 3
+        self.assertEqual(env.log.count("counter_proposed"), 1)  # A só responderia no bloco 3
+        self.assertEqual((len(env.trades), env.log.count("counter_refused")), (0, 1))
+        self.assertEqual((a.wallet.locked, b.wallet.locked), (0, 0))
+
 
 class TestListing(unittest.TestCase):
     def test_lister_locks_deposit_until_the_deadline(self):

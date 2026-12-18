@@ -41,10 +41,10 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
 - **O motor segue a spec:** cada caminho do trade reproduz exatamente a célula correspondente do jogo
   (T14).
 - **Pagar sustenta a cooperação:** com metade de provocadores, o moderador que paga quando a regra manda
-  modera 21,4 cooperações, e o que nega, 6,0. Dividir a diferença na mediação recria o dilema, e a banda
+  modera 21,6 cooperações, e o que nega, 6,0. Dividir a diferença na mediação recria o dilema, e a banda
   de `R_τ` no Signer impede isso.
 - **Recrutar cria cooperação:** com metade dos lados prontos, o moderador de linha de base realiza 89,6
-  cooperações, contra 41,4 do livro sem recrutador. Só o livro P2P já mais que dobra os 18,0 de quando se
+  cooperações, contra 41,0 do livro sem recrutador. Só o livro P2P já mais que dobra os 18,0 de quando se
   encontravam apenas os dois lados prontos da mesma chegada.
 - **Exploração só sem mecanismo crível:** no [torneio Axelrod](rl-env/torneio-axelrod.md), estratégias que
   lucram explorando outras só aparecem sem moderador ou com uma mediação que divide a diferença. Com o

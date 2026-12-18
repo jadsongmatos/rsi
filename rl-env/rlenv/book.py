@@ -181,14 +181,15 @@ class P2P:
         return not ag.done and ag.listing is None and ag.proposal is None
 
     def book_step(self):
-        """A responde às contrapropostas do bloco anterior; vencem prazos; os ociosos agem."""
+        """Vencem os prazos; A responde às contrapropostas do bloco anterior; os ociosos agem. Os prazos vêm
+        antes: uma contraproposta feita no último bloco útil não abre trade no bloco seguinte."""
+        for ag in self.active:
+            if not ag.done and self.height > ag.expires:
+                self._leave(ag, "expired")
         for ag in self.active:
             lst = ag.listing
             if not ag.done and lst is not None and lst.open and any(p.open for p in lst.proposals):
                 self.answer(ag)
-        for ag in self.active:
-            if not ag.done and self.height > ag.expires:
-                self._leave(ag, "expired")
         idle = [ag for ag in self.active if self._idle(ag)]
         self.book_rng.shuffle(idle)
         for ag in idle:
