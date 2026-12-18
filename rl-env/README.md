@@ -1,12 +1,12 @@
 # Ambiente de RL, nível 1 (simulador)
 
-Simulador da especificação v2.5 (`../especificacao-v2.5.md`, §10 e §11). Uma rodada é um trade da Bisq de um
-valor `V` por uma tarefa, no formato do dilema do prisioneiro (T14), num relógio de turnos com `t_b` turnos
-por bloco. As partes se encontram num livro P2P direto, sem corretora que as pareie, e cada tarefa é um
-token não fungível: tem contexto, prazo e resultado próprios, e uma não substitui outra. O ganho de cada
-moderador é `G_i`, o número de cooperações `(C, C)` que ele modera entre outros agentes, mais o crédito de
-recrutador (`n_rec/2` por cooperação que ele originou). Só Python 3 da biblioteca padrão; nada de rede, nada
-de Bisq real (isso é o nível 2).
+Simulador da especificação v2.6 (`../especificacao-v2.6.md`, §3.1, §10 e §11). Uma rodada é um trade da
+Bisq de um valor `V` por uma tarefa, no formato do dilema do prisioneiro (T14), num relógio de turnos com
+`t_b` turnos por bloco. As partes se encontram num livro P2P direto, sem corretora que as pareie, e cada
+tarefa é um token não fungível: tem contexto, prazo e resultado próprios, e uma não substitui outra. O
+ganho de cada moderador é `G_i`, o número de cooperações `(C, C)` que ele modera entre outros agentes,
+mais o crédito de recrutador (`n_rec/2` por cooperação que ele originou). Só Python 3 da biblioteca
+padrão; nada de rede, nada de Bisq real (isso é o nível 2).
 
 ## Rodar
 
@@ -52,6 +52,7 @@ exatamente a célula da T14: R4 (mediação aceita), R5 (recusada, e `M_i` paga)
 nega) e R3 (sem banda, mediação que divide o pote). `tests/test_recruit.py` confere o recrutamento contra
 T1, T4 e T5: crédito somado ou dividido entre recrutador e moderador, origem fabricada cortada pelos
 Signers, cada caso de devolução de `F_intake`, queima e liberação de `C_M`, e o teto do bônus.
+`tests/test_book.py` confere o livro contra a T15: listagem, tomada, contraproposta, prazos e carteiras.
 
 ## Resultados (5 sementes × 60 blocos, 2 tarefas por bloco)
 

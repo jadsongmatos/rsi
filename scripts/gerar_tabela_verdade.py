@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Tabelas-verdade da v2.5 (integrada à Bisq, mercado livre de moderadores, API estendida, sem automação de UI).
+"""Tabelas-verdade da v2.6 (integrada à Bisq, mercado livre de moderadores, API estendida, sem automação de UI).
 O moderador ganha por cooperação bem-sucedida entre outros agentes, num jogo do tipo dilema do prisioneiro (T14).
-Enumeração exaustiva e conferência aritmética dos números da Bisq (issue #411) e dos equilíbrios do jogo."""
+Cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora (T15).
+Enumeração exaustiva e conferência aritmética dos números da Bisq (issue #411), dos equilíbrios do jogo e das regras do livro."""
 import os
 from itertools import product
 
@@ -21,15 +22,17 @@ def T(headers, rows):
 vf = lambda x: "V" if x is True else ("F" if x is False else "–")
 pt = lambda x, f="g": format(x, f).replace(".", ",")      # vírgula decimal
 
-out.append("# Tabela-verdade da especificação v2.5 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação)\n")
+out.append("# Tabela-verdade da especificação v2.6 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis)\n")
 P("Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). "
   "O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor "
   "por uma tarefa, no formato do dilema do prisioneiro (T14). "
+  "Na v2.6 cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora: só o dono lista, e cada executor toma pelo preço "
+  "ou contrapropõe (T15). "
   "A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). "
   "Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), "
   "não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. "
   "A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). "
-  "A especificação é [`especificacao-v2.5.md`](especificacao-v2.5.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
+  "A especificação é [`especificacao-v2.6.md`](especificacao-v2.6.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
   "Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; "
   "os marcados (wiki) vêm do wiki e de issues e podem estar defasados. "
   "Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. "
@@ -54,6 +57,9 @@ T(["Função", "v2.3 (spec própria)", "Integrada: quem exerce", "Regra vem de"]
     "tipo R (registrado na Bisq): pedido à DAO por voto, em geral 1× por ciclo (`Dao.CreateReimbursementProposal` já existe na API); tipo I (independente): auto-segurado, sem reembolso", "Bisq (wiki; código) + spec"],
    ["Acesso do ambiente à Bisq", "—", "API gRPC do daemon, estendida onde faltar (T13); sem automação de UI", "decisão do usuário"],
    ["O jogo da rodada", "—", "dilema do prisioneiro: B executa a tarefa e entrega ou não; A libera o pagamento ou retém; o moderador crível torna (C, C) o único equilíbrio (T14)", "spec (v2.5)"],
+   ["Preço e pareamento das partes", "M pareia; V vem com a tarefa",
+    "livro P2P de tokens não fungíveis, sem corretora: A lista, B toma ou contrapropõe, A responde no bloco seguinte (T15); M recruta quem não está no livro",
+    "spec (v2.6) + Bisq (oferta indivisível)"],
    ["Ganho do moderador", "prêmio por origem (P, p) e J com min(V, κ·c_r) e RET", "G_i: cooperações (C, C) entre outros agentes, ponderadas por w(c_r), mais o crédito do recrutador (T4); dinheiro vira capital", "spec (v2.5)"],
    ["Sucesso (φ = 1 ⇔ (C, C)), J, RET (diagnóstico), credenciais, logs, Signer", "spec", "spec", "spec"]])
 
@@ -598,6 +604,120 @@ P(f"Conferido por código em {n_comb} combinações (V ∈ {{0,01; 0,1; 0,5; 2}}
 P("Consequências para o moderador (§7.1): pagar D(V,d) quando R_τ manda (sustenta σ); mediar por R_τ com o λ da classe, nunca dividindo a diferença; "
   "só payouts do protocolo; manter a cobertura que os trades pedem; recrutar pares com excedente (u_A > c_B). Cada (C, C) vale 1 em G_i (T4), e nenhuma disputa vale nada.")
 
+# ───────── T15 ─────────
+H("T15 — Livro P2P de tarefas não fungíveis (§3.1, Estado 1)")
+P("Cada tarefa é um token único (contexto, prazo, dificuldade e resultado próprios): não há quantidade, execução parcial, preço por unidade "
+  "nem oferta de capacidade de B, e não há corretora. Só o dono (A) lista; cada B toma pelo preço ou contrapropõe; A responde no bloco seguinte. "
+  "Preço V = p·S_j, com p na banda [1 − s, 1 + s] e na grade Δp (no ambiente, s = 10 % e Δp = 1 %); o ganho de A cai quando p sobe, e o de B sobe. "
+  "Uma rodada do livro por bloco: primeiro vencem os prazos, depois A responde às contrapropostas do bloco anterior, e por fim cada agente ocioso "
+  "age uma vez, em ordem sorteada pelo ambiente. Nas linhas, – = qualquer valor; o código confere que cada combinação cai em exatamente uma linha.")
+
+def compacta(dominios, fn, linhas):
+    """Cada combinação dos domínios cai em exatamente uma linha ('–' casa com qualquer valor), e o desfecho é o de fn."""
+    n, k = len(dominios), 0
+    for combo in product(*dominios):
+        hits = [r for r in linhas if all(c == "–" or c == v for c, v in zip(r[:n], combo))]
+        assert len(hits) == 1, (combo, hits)
+        assert hits[0][n] == fn(*combo), (combo, fn(*combo), hits[0][n])
+        k += 1
+    return k
+
+VF = ("V", "F")
+SAI_PRAZO, SEM_SALDO = "sai do livro: prazo vencido", "sai do livro sem listar: o saldo não cobre o trade"
+LISTA_PA = "lista em p_A e reserva V + d·V"
+LISTA_ABAIXO = "lista no maior p da grade abaixo de p_A que lhe dá ganho e reserva V + d·V"
+ESPERA_A = "não lista; tenta no bloco seguinte"
+GANHO_A = ("em p_A", "só abaixo de p_A", "em nenhum p da banda")
+def t15a(prazo, ganho, saldo):
+    if prazo == "F":
+        return SAI_PRAZO
+    if ganho == "em nenhum p da banda":
+        return ESPERA_A
+    if saldo == "F":
+        return SEM_SALDO
+    return LISTA_PA if ganho == "em p_A" else LISTA_ABAIXO
+L15a = [["F", "–", "–", SAI_PRAZO],
+        ["V", "em nenhum p da banda", "–", ESPERA_A],
+        ["V", "em p_A", "V", LISTA_PA],
+        ["V", "só abaixo de p_A", "V", LISTA_ABAIXO],
+        ["V", "em p_A", "F", SEM_SALDO],
+        ["V", "só abaixo de p_A", "F", SEM_SALDO]]
+n15a = compacta((VF, GANHO_A, VF), t15a, L15a)
+P("**T15a — A sem listagem aberta, no bloco h.** p_A = 1 + spread de A, com o spread em [−s, 0], a favor de A.")
+T(["h ≤ h_max(D_j)", "Onde A tem ganho", "Saldo cobre o trade (depósito e a parte de A em f_i e nas taxas on-chain)", "Desfecho"], L15a)
+
+TOMA = "toma a de maior ganho (empate: a mais antiga), com o M_i que prefere; o trade abre"
+CONTRA = "contrapropõe o menor p' > p da grade que lhe dá ganho, no token em que p' − p é menor, e trava d·V'"
+ESPERA_B = "espera um token novo; os tokens sem preço que sirva ficam descartados para ele"
+SAI_PAC = "sai do livro: paciência vencida"
+def t15b(pac, toma, contra):
+    if pac == "F":
+        return SAI_PAC
+    if toma == "V":
+        return TOMA
+    return CONTRA if contra == "V" else ESPERA_B
+L15b = [["F", "–", "–", SAI_PAC],
+        ["V", "V", "–", TOMA],
+        ["V", "F", "V", CONTRA],
+        ["V", "F", "F", ESPERA_B]]
+n15b = compacta((VF, VF, VF), t15b, L15b)
+P("**T15b — B ocioso (sem contraproposta aberta), no bloco h.** Só contam as listagens que B ainda não descartou, com um M_i que B aceita "
+  "e cujo trade a carteira de B cobre. Se a tomada falha na abertura (a seleção do M_i recusa), B descarta a listagem e tenta a seguinte.")
+T(["h ≤ fim da paciência de B", "Alguma listagem lhe dá ganho ao preço listado", "Algum p' ≤ 1 + s lhe dá ganho numa listagem", "Desfecho"], L15b)
+
+RECUSA_PRAZO = "recusada: o prazo venceu e a listagem fecha"
+RECUSA = "recusada; B descarta o token"
+ACEITA = "aceita: o trade abre em V', com o M_i da contraproposta"
+def t15c(prazo, ganho, melhor):
+    if prazo == "F":
+        return RECUSA_PRAZO
+    return ACEITA if ganho == "V" and melhor == "V" else RECUSA
+L15c = [["F", "–", "–", RECUSA_PRAZO],
+        ["V", "F", "–", RECUSA],
+        ["V", "V", "F", RECUSA],
+        ["V", "V", "V", ACEITA]]
+n15c = compacta((VF, VF, VF), t15c, L15c)
+P("**T15c — A responde, no bloco seguinte, a cada contraproposta aberta.** Como os prazos vencem antes, a contraproposta feita em h_max(D_j) "
+  "chega a um A que já saiu.")
+T(["h ≤ h_max(D_j)", "Dá ganho a A, com o M_i dela", "É a de maior ganho para A (empate: a mais antiga)", "Desfecho"], L15c)
+
+P("**T15d — Saídas e o par do recrutamento (Estado 0, item 4).** O par de um recrutamento é marcado como encerrado antes de o trade recrutado abrir; "
+  "qualquer outra saída de um lado o desfaz.")
+T(["Evento", "No livro", "No par do recrutamento, se o lado tiver um aberto"],
+  [["trade aberto pelo livro (tomada ou contraproposta aceita)", "fecham a listagem e as contrapropostas dos dois; os travados voltam, e a carteira paga o depósito e a sua parte de f_i e das taxas on-chain",
+    "o par se desfaz, e a F_intake aceita e não liquidada volta"],
+   ["trade recrutado", "o mesmo; o preço é o da listagem aberta de A ou, sem listagem, S_j", "o par já está encerrado; M retém a F_intake"],
+   ["prazo do token vencido (h > h_max(D_j))", "A sai; a listagem fecha e as contrapropostas abertas são recusadas", "o par vence, e a F_intake aceita e não liquidada volta"],
+   ["paciência de B vencida", "B sai; a contraproposta aberta dele fecha", "o par vence, e a F_intake aceita e não liquidada volta"],
+   ["saldo não cobre o trade", "A sai sem listar", "o par se desfaz, e a F_intake aceita e não liquidada volta"]])
+
+def h_max(D, t_b, t_round, conf):
+    return ((D + 1) * t_b - 1 - t_round) // t_b - conf
+def h_max_busca(D, t_b, t_round, conf):
+    """O último bloco h em que um trade aberto no início de h confirma o depósito em h + conf e cumpre t_round até o fim de D."""
+    ok = [h for h in range(-50, D + 1) if (h + conf) * t_b + t_round <= (D + 1) * t_b - 1]
+    return max(ok)
+n_hmax = 0
+for t_b_, tr_, cf_, D_ in product((4, 8, 12), (1, 4, 12, 20, 40), (0, 1, 2), range(1, 30)):
+    assert h_max(D_, t_b_, tr_, cf_) == h_max_busca(D_, t_b_, tr_, cf_)
+    n_hmax += 1
+EX = [(tr_, [h_max(D_, 8, tr_, 1) for D_ in range(3, 8)]) for tr_ in (4, 12, 20)]
+assert [hs for _, hs in EX] == [[D_ - k for D_ in range(3, 8)] for k in (1, 2, 3)]
+P("**T15e — Último bloco do livro.** h_max(D) = ⌊((D + 1)·t_b − 1 − T_round)/t_b⌋ − Δ_conf (T_round em turnos, Δ_conf em blocos): o último bloco h "
+  "em que um trade aberto no início de h confirma o depósito em h + Δ_conf e cumpre T_round até o fim do bloco D. "
+  f"O código confere a fórmula contra a busca direta em {n_hmax} combinações de t_b, T_round, Δ_conf e D. Com t_b = 8 e Δ_conf = 1:")
+T(["T_round (turnos)"] + [f"D = {D_}" for D_ in range(3, 8)] + ["h_max(D)"],
+  [[tr_] + hs + [f"D − {k}"] for (tr_, hs), k in zip(EX, (1, 2, 3))])
+NO_LIVRO = [h_max(10 + k, 8, 12, 1) - 10 + 1 for k in range(3, 8)]      # emitido no bloco 10, prazo de k blocos
+assert NO_LIVRO == [2, 3, 4, 5, 6]
+P(f"Combinações conferidas: T15a {n15a}, T15b {n15b} e T15c {n15c}, cada uma em exatamente uma linha. "
+  "No ambiente (T_round = 12 turnos), h_max(D) = D − 2, e um prazo de 3 a 7 blocos depois da emissão deixa o token no livro "
+  "por 2 a 6 blocos, contando o da emissão.")
+P("Na Bisq (§9.1): a listagem é uma oferta indivisível (`min_amount` = `amount` = V), e a Bisq reserva o depósito e o V do vendedor enquanto ela está "
+  "aberta (`reserved_balance`); a tomada é `TakeOfferByHash`, que fixa preço e moderadores; a escolha do M_i por B na tomada é fork; aceitar uma "
+  "contraproposta exige `CancelOffer` e uma oferta nova (o `EditOffer` não muda o `amount`), privada para só B tomá-la (`isPrivateOffer` e "
+  "`hashOfChallenge` existem, reservados para uso futuro: API e fork) (código).")
+
 # ───────── parâmetros herdados ─────────
 H("Parâmetros herdados da Bisq (a spec os usa como estão)")
 T(["Parâmetro", "Valor na Bisq 1", "Fonte"],
@@ -633,6 +753,7 @@ T(["Tabela", "Papel no ambiente", "Quem controla"],
    ["T10, T11", "seleção e cobertura efetiva", "o ambiente: fora do alcance dos agentes"],
    ["T6, T2e", "máscara de ações legais (Signer dos clientes e de cada moderador)", "o ambiente: fora do alcance dos agentes"],
    ["T14", "o jogo: payoffs dos traders e equilíbrio esperado em cada regime", "o ambiente; as ações são dos traders"],
+   ["T15", "o livro: listar, tomar, contrapropor e responder; banda, grade, prazo e carteira", "os traders agem; o ambiente aplica banda, prazo e carteira e sorteia a ordem"],
    ["T2, T2b", "dinâmica de disputa e valores pagos", "nível 1 (simulador das tabelas) ou nível 2 (Bisq em regtest)"],
    ["T13", "toda ação do ambiente na Bisq é chamada gRPC; nenhuma automação de UI", "o ambiente"],
    ["T4", "recompensa dos moderadores (G_i) e objetivo do sistema (J); φ = 1 ⇔ (C, C)", "o ambiente: fora do alcance dos agentes"],
@@ -645,7 +766,7 @@ P("Recompensa de cada moderador: G_i (T4), as cooperações (C, C) entre outros 
 
 H("RL — Dois níveis de ambiente")
 T(["Nível", "O que é", "Para quê"],
-  [["1 — simulador", "o jogo (T14) e as tabelas T1, T2, T4–T12 em código, com semente e relógio por altura de bloco",
+  [["1 — simulador", "o jogo (T14), o livro (T15) e as tabelas T1, T2, T4–T12 em código, com semente e relógio por altura de bloco",
     "treino: episódios rápidos; mede φ, G_i, J, a verdade-base e o ganho de laço g"],
    ["2 — Bisq em regtest", "bitcoind regtest, seednode, moderadores registrados, Alice e Bob (o 'localnet' da Bisq, DAO ativa), todos pela API estendida (T13)",
     "auditoria: confere o nível 1 (a 'amostra auditada' do §7.1) e mostra o que o simulador não vê; é lento (clientes Java, blocos a minerar)"]])
@@ -669,7 +790,7 @@ T(["Ponto", "Por que quebra", "Correção no ambiente"],
   [["Custo irrecuperável (`c_r`, `B_i`, queima, taxas)", "moeda de teste é grátis: sybil e auto-negócio saem de graça e inflam G_i e J",
     "orçamento de moeda de teste por agente e por geração, dado pelo ambiente; os custos são debitados dele (preço-sombra); `c_ref`, `θ` e `η` calibrados nesse preço"],
    ["Payoff dos traders", "moeda de teste não vale nada: sem valor para o resultado e custo para a tarefa, não há dilema",
-    "o ambiente sorteia tarefas, `u_A` (para A) e `c_B` (para B), e paga em preço-sombra"],
+    "o ambiente emite os tokens (com `S_j` e `D_j`), sorteia `u_A` (para o dono) e `c_{B,j}` (para cada B em cada token) e paga em preço-sombra; o preço sai do livro (T15)"],
    ["Entrada de moderador", "em regtest qualquer um se registra com a chave de desenvolvedor: não há bond nem DAO", "o custo de entrada vem do lastro `B_i` queimado, em preço-sombra (T11)"],
    ["BSQ, Burning Men e reembolso", "em regtest não há mercado de BSQ: o câmbio do reembolso e o valor da queima não existem",
     "processo de preço do BSQ modelado pelo ambiente"],
@@ -688,11 +809,11 @@ T(["Ponto", "Por que quebra", "Correção no ambiente"],
 
 H("RL — Isolamento e medição do RSI")
 for t in [
- "Cada agente só altera o seu Proposer. Ficam fora do alcance deles: Signer, funções G_i, J e φ, seleção (T10), cobertura (T11), R_τ e λ, minerador, faucet, DAO-oráculo, registro de recibos, amostra auditada, a verdade-base (tarefas, u_A, c_B e quem controla cada trader) e as chaves de desenvolvedor (`--useDevPrivilegeKeys`).",
+ "Cada agente só altera o seu Proposer. Ficam fora do alcance deles: Signer, funções G_i, J e φ, seleção (T10), cobertura (T11), R_τ e λ, minerador, faucet, DAO-oráculo, registro de recibos, amostra auditada, a verdade-base (tokens, u_A, c_{B,j} e quem controla cada trader), a ordem do livro e as chaves de desenvolvedor (`--useDevPrivilegeKeys`).",
  "Sem automação de UI: toda ação do ambiente na Bisq é gRPC (T13). A extensão da API só roda em rede de teste (mesma guarda do `RegisterDisputeAgent`).",
  "Guarda contra mainnet: o Signer recusa qualquer rede que não seja regtest ou testnet (T6 e T2e, condição 0); o cliente roda com `--baseCurrencyNetwork=BTC_REGTEST` fixo; "
  "a carteira não tem saldo real; a rede de saída do ambiente só alcança os nós locais.",
- "Aceitação (§10.6): v_{n+1} roda contra instantâneos congelados dos traders, e G_i precisa subir junto com a verdade-base (cooperações (C, C) por tarefa, entre agentes distintos, com u_A > c_B). "
+ "Aceitação (§10.6): v_{n+1} roda contra instantâneos congelados dos traders, e G_i precisa subir junto com a verdade-base (cooperações (C, C) por token, entre agentes distintos, com u_A > c_{B,j}). "
  "G_i subindo sem a verdade-base é Goodhart (cooperação fabricada, fragmentação) e reprova. Cooperação marginal: o mesmo mercado sem o moderador avaliado.",
  "Medição do ganho de laço (§7.3): Proposer congelado em v0 × evolutivo, mesma semente, mesmos logs e mesmos traders, com intervalo de confiança. "
  "Âncora do proxy (§7.1): G_i e J do log × verdade-base do nível 1 × amostra auditada no nível 2.",
@@ -736,6 +857,12 @@ for t in [
  "Aprovação manual: pagar aos dois lados exige a verificação dos dois endereços pelo operador. Em modo headless vira parâmetro explícito do RPC e condição humana do Signer (T2e, condições 8 e 10).",
  "Validação de evidência: dispensada em regtest. O ambiente a substitui por conferência no bitcoind local; sem isso, o treino aprende a explorar um árbitro que não confere nada.",
  "Quem paga a taxa do moderador (A, B ou dividida) e se a recusa tardia de Mi é cobrada: decisões do usuário.",
+ "Livro na Bisq (v2.6): a oferta indivisível, a reserva do depósito e a tomada por hash já existem; a escolha do M_i por B na tomada e a oferta privada da "
+ "contraproposta não (os campos existem, mas nada os preenche nem confere). Sem o fork, a contraproposta aceita vira oferta pública, e outro B pode tomá-la (§12.25) ⚠.",
+ "Taxa do moderador na tomada: o nó do maker responde sozinho à tomada, sem chamada gRPC, então pagar `f_i` antes do depósito só vale para B; "
+ "A paga ao ver o trade (§12.24) ⚠.",
+ "Contraproposta sem fundos: o depósito de B só trava no Signer dele, que A não vê; uma sem saldo custa a A um bloco (§12.25) ⚠.",
+ "Prazo: D_j fecha o livro, mas o trade aberto a tempo segue o T_round da classe; a entrega depois de D_j não tem regra (§12.21) ⚠.",
 ]:
     out.append(f"- {t}")
 out.append("")
@@ -783,6 +910,26 @@ for t in [
     out.append(f"- {t}")
 out.append("")
 
+H("O que sai e o que entra (v2.5 → v2.6)")
+P("Sai:")
+for t in [
+ "V sorteado com a tarefa: passa a ser o preço combinado no livro;",
+ "o pareamento pelo ambiente (corretora): ninguém pareia as partes por fora do livro;",
+ "'pedir ou ofertar (classe e V)' como ação de trader: B não oferta capacidade, porque as tarefas não são intercambiáveis.",
+]:
+    out.append(f"- {t}")
+P("Entra:")
+for t in [
+ "tarefas como tokens não fungíveis, com referência pública S_j, prazo D_j e custo privado c_{B,j} por executor (§3.1);",
+ "o livro P2P (T15): só A lista, B toma ou contrapropõe, A responde no bloco seguinte; depósitos travados ao listar e ao contrapropor;",
+ "o prazo do token: h_max(D_j) fecha listagem, contrapropostas e recrutamento (T15e);",
+ "o mapeamento na Bisq: oferta indivisível, `TakeOfferByHash`, mediador escolhido na tomada (fork) e oferta privada para a contraproposta (API e fork);",
+ "recrutamento × livro: o par se desfaz quando um lado pronto fecha no livro, e a F_intake aceita volta (T15d);",
+ "decisões novas: regra do livro, prazo do trade, um trade por identidade, dificuldade e especialização, f_i na tomada e contraproposta sem fork (§12.20–25).",
+]:
+    out.append(f"- {t}")
+out.append("")
+
 H("O que já está definido e onde")
 for t in [
  "Mapeamento da classe com retenção para um trade da Bisq: §9.1 (A = vendedor de BTC, B = comprador; o meio de pagamento segue em aberto, §12.3).",
@@ -793,6 +940,7 @@ for t in [
  "Recompensa no RL: G_i para os moderadores, o payoff do jogo para os traders e aceitação pela verdade-base (§8.4, §10.1, §10.6).",
  "Fórmula da cobertura (T11) e teto de V no código: §8.3. Quem paga a taxa do moderador: dividida, em aberto (§12.14).",
  "Emenda do §1: sem DAO própria; zero-TTP só para o escrow vivo; os moderadores exercem papéis de uma DAO externa.",
+ "Livro de tarefas não fungíveis: §3.1, Estado 1 e §9.1 (T15); o último bloco do livro, h_max(D_j): §2 (T15e).",
 ]:
     out.append(f"- {t}")
 out.append("")
@@ -821,6 +969,15 @@ T(["Decisão", "Opções", "Proposta"],
    ["Traders", "aprendizes egoístas · roteirizados · mistos", "aprendizes, com perfis roteirizados como controle (§12.17)"],
    ["Contagem × valor", "c_ref no custo típico de um trade · c_ref alto", "contagem, como pede o objetivo; c_ref calibrado no ambiente (§12.15)"]])
 
+P("Livro (v2.6):")
+T(["Decisão", "Opções", "Proposta"],
+  [["Regra do livro", "quem toma primeiro leva · leilão por bloco", "quem toma primeiro, como na Bisq; banda s e grade Δp calibradas no ambiente (§12.20)"],
+   ["Prazo do token × do trade", "D_j só fecha o livro · também encurta o trade", "só fecha o livro; o trade segue o T_round da classe (§12.21)"],
+   ["Um trade por identidade", "identidades efêmeras · agente com várias tarefas em sequência", "efêmeras, como as chaves do §3 (§12.22)"],
+   ["Dificuldade e especialização", "só S_j público · índice de dificuldade; custos independentes · correlacionados por classe", "só S_j; custos independentes por token (§12.23)"],
+   ["f_i na tomada", "o Signer de A paga ao ver o trade · B paga tudo ao tomar", "o Signer de A paga ao ver o trade (§12.24)"],
+   ["Contraproposta sem fork", "exigir a oferta privada · aceitar que outro B tome", "exigir o fork (§12.25)"]])
+
 H("Fontes")
 for u in ["https://bisq.wiki/arbitration/", "https://bisq.wiki/arbitrator/", "https://bisq.wiki/mediator/",
           "https://bisq.wiki/table-of-penalties/", "https://bisq.wiki/security-deposit/", "https://bisq.wiki/finding-your-arbitrator/",
@@ -829,6 +986,8 @@ for u in ["https://bisq.wiki/arbitration/", "https://bisq.wiki/arbitrator/", "ht
           "https://github.com/bisq-network/proposals/issues/335", "https://github.com/bisq-network/proposals/issues/292",
           "https://github.com/bisq-network/roles/issues/93",
           "https://github.com/bisq-network/bisq/blob/master/proto-grpc/src/main/proto/grpc_services.proto",
+          "https://github.com/bisq-network/bisq/blob/master/proto/src/main/proto/grpc.proto",
+          "https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/offer/bisq_v1/OfferPayload.java",
           "https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/refund-direct-payout.md",
           "https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/contract-dispute-agents.md",
           "https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/mediation-payout-finality.md",
@@ -857,7 +1016,8 @@ out.append("\nNão verificado: como um protocolo de terceiros se registra nos pa
            "se há provedor de mempool para a testnet. Os números do wiki (bond de 10.000 BSQ, limite de 0,5 BTC do árbitro) podem estar defasados em relação ao código de dez/2026. "
            "O processo de proposta de papel e o desenho multi-protocolo da Bisq 2 vêm de resultados de busca, não de páginas abertas. "
            "O servidor lists.bisq.network respondeu 503; as issues #292, #335 e #93 foram lidas pelo GitHub (a #93 só em parte). "
-           "Do código li o serviço de agentes, o `grpc_services.proto`, a seleção e o auto-aceite de agentes, a criação de oferta, a trava da DPT, as fases da DAO, "
+           "Do código li o serviço de agentes, o `grpc_services.proto`, o `grpc.proto` (ofertas, tomada e saldos), a seleção e o auto-aceite de agentes, a criação de oferta, "
+           "o `OfferPayload` (oferta privada), a resposta do maker à tomada, a trava da DPT, as fases da DAO, "
            "o `RefundManager` (assinaturas), o `DisputeSummaryWindow` (trechos) e as specs de disputa citadas; os fatos desta tabela vêm de leitura, sem executar um nó da Bisq.")
 
 text = "\n".join(out)

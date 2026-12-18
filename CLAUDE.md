@@ -8,11 +8,11 @@ Especificação de um protocolo de moderação de trades integrado à Bisq (Bitc
 Recursive Self-Improvement derivado dela. O usuário escreve em português do Brasil: responda, documente e
 escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
 
-- `especificacao-v2.5.md` é a especificação vigente. Cada versão é um arquivo próprio, e
+- `especificacao-v2.6.md` é a especificação vigente. Cada versão é um arquivo próprio, e
   `especificacao-v2.3.md` é o original do usuário: fica sem alterações.
-- `tabela-verdade-sem-contestacao.md` (tabelas T0–T14 da v2.5) é gerada por
+- `tabela-verdade-sem-contestacao.md` (tabelas T0–T15 da v2.6) é gerada por
   `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
-  confere por `assert` os números da Bisq (proposta #411) e os equilíbrios da T14.
+  confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14 e as regras do livro (T15).
 - `rl-env/` é o simulador de nível 1 (§10 e §11 da spec): só biblioteca padrão do Python, 3.10 ou mais
   nova. Não há build, linter nem dependências; a biblioteca `axelrod` foi portada de propósito, não a
   adicione.
@@ -46,8 +46,8 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
   (`BP = 10_000`, `frac(v, bp)`). Os parâmetros ficam em `params.Params`, um dataclass congelado; o
   `rl-env/README.md` registra qual padrão foi escolhido para cada decisão em aberto do §12.
 - **A spec é o oráculo dos testes:** `game.py` tem os payoffs de R1–R5 (T14), e os testes conferem que cada
-  caminho de trade do motor dá exatamente a célula da T14, e o recrutamento contra T1, T4 e T5. Para
-  mudar a economia, mude juntos a spec, o gerador da tabela-verdade, `game.py` e o motor.
+  caminho de trade do motor dá exatamente a célula da T14, o recrutamento contra T1, T4 e T5, e o livro
+  contra a T15. Para mudar a economia, mude juntos a spec, o gerador da tabela-verdade, `game.py` e o motor.
 - **O que um agente em treino pode mudar (§10.5):** só o Proposer, ou seja, a política do moderador em
   `moderators.py`. A interface é a de `V0`: `make_offer`, `accept_case`, `mediate`, `arbitrate`, `pay` e
   `reimburse` no papel de `M_i`; `intake`, `scan`, `claim`, `suggest` e `refund_intake` no de recrutador.

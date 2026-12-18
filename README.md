@@ -16,10 +16,11 @@ gRPC, estendida onde faltar, e treina só em regtest ou testnet, nunca com dinhe
 
 | Caminho | O que é |
 | :-- | :-- |
-| [`especificacao-v2.5.md`](especificacao-v2.5.md) | Especificação vigente: o objetivo do moderador, a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
-| [`especificacao-v2.4.md`](especificacao-v2.4.md) | Versão anterior: disputa pelo mecanismo da Bisq, moderador como mediador e árbitro, mercado livre de moderadores e extensão da API gRPC |
+| [`especificacao-v2.6.md`](especificacao-v2.6.md) | Especificação vigente: tarefas como tokens não fungíveis num livro P2P direto (§3.1), o objetivo do moderador, a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
+| [`especificacao-v2.5.md`](especificacao-v2.5.md) | Versão anterior: o moderador ganha por cooperação `(C, C)` entre outros agentes, no jogo do dilema do prisioneiro (T14), com a mediação ancorada em `R_τ` |
+| [`especificacao-v2.4.md`](especificacao-v2.4.md) | Versão 2.4: disputa pelo mecanismo da Bisq, moderador como mediador e árbitro, mercado livre de moderadores e extensão da API gRPC |
 | [`especificacao-v2.3.md`](especificacao-v2.3.md) | Versão original, mantida sem alterações |
-| [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T14 da v2.5, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq e os equilíbrios do jogo |
+| [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T15 da v2.6, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq, os equilíbrios do jogo e as regras do livro |
 | [`rl-env/`](rl-env/README.md) | Simulador de nível 1 em Python puro: Signer, trade da Bisq, livro P2P de tarefas não fungíveis, mercado de moderadores, recrutamento e um torneio Axelrod dentro do ambiente |
 | [`CLAUDE.md`](CLAUDE.md) | Guia para o Claude Code trabalhar neste repositório |
 
