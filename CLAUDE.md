@@ -54,14 +54,22 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
   O Signer (`signer.py`, que recusa levantando `Refused`, inclusive endereços fora de `bcrt1`/`tb1`),
   `G_i`, J e φ, o mercado, a DAO e a verdade-base são do ambiente, e nenhuma política os contorna.
 - **Motor:** `env.Env` é um relógio de turnos (`t_b` por bloco) sobre uma fila de eventos (`at(turn, fn)`).
-  `run(blocks)` faz chegadas e recrutamento a cada bloco e, com `drain=True`, esvazia os trades e o ciclo
-  da DAO antes de `report()`. Os Estados 2 a 5 da spec estão em `env.py`; os Estados 0, 0A e 0B, no mixin
-  `recruit.Recruiting`.
+  `run(blocks)` faz chegadas, a rodada do livro e o recrutamento a cada bloco e, com `drain=True`, esvazia
+  os trades, o livro e o ciclo da DAO antes de `report()`. Os Estados 2 a 5 da spec estão em `env.py`; os
+  Estados 0, 0A e 0B, no mixin `recruit.Recruiting`; o livro, no mixin `book.P2P`.
+- **Livro P2P de tarefas não fungíveis:** não há corretora, e o ambiente não pareia ninguém. Cada tarefa é
+  um token único (`Task.token`, com referência pública `S` e prazo; `V` é o preço negociado). Só o dono (A)
+  lista; B toma pelo preço ou contrapropõe, com custo próprio em cada token (`Env.cost`). Diretriz do
+  usuário: tarefas não são fungíveis, então não reintroduza quantidade, execução parcial, preço por unidade
+  nem oferta de capacidade de B. Cada agente tem carteira (`book.Wallet`) e faz um trade só.
 - **Aleatoriedade:** `task_rng` sorteia tarefas e traders, iguais para qualquer moderador, e `rng` cuida da
-  DAO e dos sais. Comparar políticas nas mesmas sementes (§10.6) depende disso: um sorteio novo em
-  `task_rng` muda todos os números do README (por isso `Env._draw` não sorteia com 100 %).
+  DAO e dos sais. Spreads, prazos e custos por (B, token) vêm de geradores próprios semeados pelo id, e
+  `book_rng` sorteia a ordem dos agentes ociosos; nenhum deles mexe em `task_rng`. Comparar políticas nas
+  mesmas sementes (§10.6) depende disso: um sorteio novo em `task_rng` muda todos os números do README (por
+  isso `Env._draw` não sorteia com 100 %).
 - **Traders:** `traders.py` decide só com o log público (`log.PublicLog` e estimativas como `sigma_hat` e
-  `refund_hat`). `Forced` fixa os lances nos testes e no torneio.
+  `refund_hat`). Todos entram pelo `score`, o ganho ao preço do livro já sem a taxa. `Forced` fixa os lances
+  nos testes e no torneio.
 - **Torneio Axelrod:** `strategies.py` porta as estratégias, e `axl_params.py` tem os parâmetros extraídos
   da biblioteca Axelrod (MIT), cujo aviso de licença precisa ficar no arquivo. Em `tournament.py`, R1 é
   analítico e R2–R5 vêm de trades reais do motor (`calibrate`), conferidos trade a trade por `replay`.

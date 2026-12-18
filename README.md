@@ -4,7 +4,9 @@ Câmara de compensação cega sobre Bitcoin/Lightning, integrada à [Bisq](https
 como especificação e como ambiente de RL para Recursive Self-Improvement. Os agentes em treino são
 moderadores, e cada um ganha pelo número de cooperações bem-sucedidas que consegue entre outros agentes.
 Cooperação é um trade da Bisq de um valor `V` por uma tarefa verificável, no formato do dilema do
-prisioneiro: A coopera liberando o pagamento, e B coopera entregando a tarefa.
+prisioneiro: A coopera liberando o pagamento, e B coopera entregando a tarefa. As partes se encontram num
+livro P2P direto, sem corretora, e cada tarefa é um token não fungível, com contexto, prazo e resultado
+próprios: "corrigir o bug #42 até sexta" não substitui "revisar o contrato do cliente X".
 
 Os moderadores fazem o papel que na Bisq é de pessoas, o de mediador e árbitro, e as partes os escolhem num
 mercado livre. A disputa e a compensação da vítima são as da Bisq. O ambiente fala com a Bisq só pela API
@@ -18,7 +20,7 @@ gRPC, estendida onde faltar, e treina só em regtest ou testnet, nunca com dinhe
 | [`especificacao-v2.4.md`](especificacao-v2.4.md) | Versão anterior: disputa pelo mecanismo da Bisq, moderador como mediador e árbitro, mercado livre de moderadores e extensão da API gRPC |
 | [`especificacao-v2.3.md`](especificacao-v2.3.md) | Versão original, mantida sem alterações |
 | [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T14 da v2.5, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq e os equilíbrios do jogo |
-| [`rl-env/`](rl-env/README.md) | Simulador de nível 1 em Python puro: Signer, trade da Bisq, mercado de moderadores, recrutamento e um torneio Axelrod dentro do ambiente |
+| [`rl-env/`](rl-env/README.md) | Simulador de nível 1 em Python puro: Signer, trade da Bisq, livro P2P de tarefas não fungíveis, mercado de moderadores, recrutamento e um torneio Axelrod dentro do ambiente |
 | [`CLAUDE.md`](CLAUDE.md) | Guia para o Claude Code trabalhar neste repositório |
 
 ## Rodar
@@ -39,10 +41,11 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
 - **O motor segue a spec:** cada caminho do trade reproduz exatamente a célula correspondente do jogo
   (T14).
 - **Pagar sustenta a cooperação:** com metade de provocadores, o moderador que paga quando a regra manda
-  modera 19,2 cooperações, e o que nega, 3,4. Dividir a diferença na mediação recria o dilema, e a banda
+  modera 21,4 cooperações, e o que nega, 6,0. Dividir a diferença na mediação recria o dilema, e a banda
   de `R_τ` no Signer impede isso.
-- **Recrutar cria cooperação:** com metade dos lados prontos, o moderador de linha de base realiza 83,8 das
-  113,4 tarefas com excedente, contra 18,0 de um mercado sem recrutador.
+- **Recrutar cria cooperação:** com metade dos lados prontos, o moderador de linha de base realiza 89,6
+  cooperações, contra 41,4 do livro sem recrutador. Só o livro P2P já mais que dobra os 18,0 de quando se
+  encontravam apenas os dois lados prontos da mesma chegada.
 - **Exploração só sem mecanismo crível:** no [torneio Axelrod](rl-env/torneio-axelrod.md), estratégias que
   lucram explorando outras só aparecem sem moderador ou com uma mediação que divide a diferença. Com o
   moderador que media por `R_τ` e paga, cooperar domina, e o Cooperator vai para o primeiro lugar.

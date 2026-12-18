@@ -1,14 +1,16 @@
 """Nível 1 (§10.2): o trade da Bisq com o jogo (Estados 2–5) num relógio de turnos, o mercado e a DAO.
 
 Só o ambiente minera, sorteia e conhece a verdade-base (tarefas, u_A, c_B, quem está pronto). O papel
-de M (Estados 0, 0A e 0B) está em recruit.py.
+de M (Estados 0, 0A e 0B) está em recruit.py, e o livro P2P em que as partes se encontram, em book.py.
 """
+import hashlib
 import heapq
 import itertools
 import random
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from .book import P2P
 from .log import PublicLog
 from .market import eligible
 from .params import BP, BTC, Params, due, frac, mediated_split, pot, weight
@@ -21,7 +23,8 @@ from .traders import PROFILES, TView
 
 @dataclass(frozen=True)
 class Task:
-    """Verdade-base de uma tarefa: só o ambiente vê u_A, c_B e a solução plantada."""
+    """Uma tarefa, não fungível: token, contexto (a instância), referência S e prazo são públicos;
+    u_A, c_B e a solução plantada, só o ambiente vê. V é o preço do trade (S, se ninguém negociou)."""
     task_id: int
     tau: str
     V: int
@@ -29,6 +32,14 @@ class Task:
     c_B: int
     instance: tuple
     planted: tuple
+    S: int = 0                   # valor de referência público da tarefa
+    deadline: int = 10**9        # bloco até o fim do qual o resultado tem de ser entregue
+
+    @property
+    def token(self):
+        """Identificador público: hash do conteúdo e do número de emissão; o preço não entra."""
+        content = repr((self.tau, self.task_id, self.instance, self.S, self.deadline)).encode()
+        return hashlib.sha256(content).hexdigest()[:12]
 
 
 @dataclass
@@ -74,26 +85,35 @@ class Trade:
     latent: bool = False            # verdade-base: algum lado não estava pronto
     intake: object = None
     bonus: dict = field(default_factory=dict)
+    agents: dict = field(default_factory=dict)   # os agentes do livro, com carteira, se houver
 
-    def payoff(self, role, p):
-        """Payoff a preço-sombra (T14), menos taxas de M_i e o custo on-chain dividido ao meio."""
+    def money(self, role, p):
+        """O que passa pela carteira do lado: recebimentos menos depósito, taxas de M_i, custo on-chain e extras."""
         V, dv = self.task.V, frac(self.task.V, p.d_bp)
         costs = 2 * p.mining_fee + frac(V, p.trade_fee_bp)
         extra = self.bonus.get(role, 0)
         if self.intake and self.intake.role == role and not self.intake.refunded:
             extra += self.intake.fee
         if role == "A":
-            return self.flow_a - V - dv + (self.task.u_A if self.delivered else 0) - self.fee_a - costs // 2 - extra
-        return self.flow_b - dv - (self.task.c_B if self.delivered else 0) - self.fee_b - (costs - costs // 2) - extra
+            return self.flow_a - V - dv - self.fee_a - costs // 2 - extra
+        return self.flow_b - dv - self.fee_b - (costs - costs // 2) - extra
+
+    def payoff(self, role, p):
+        """Payoff a preço-sombra (T14): o dinheiro mais u_A, ou menos c_B, se B entregou."""
+        if not self.delivered:
+            return self.money(role, p)
+        return self.money(role, p) + (self.task.u_A if role == "A" else -self.task.c_B)
 
 
-class Env(Recruiting):
+class Env(Recruiting, P2P):
     def __init__(self, params=None, mods=(), population=(("racional", 1.0),), seed=0, tasks_per_block=2.0,
                  v_choices=(BTC // 100, BTC // 50, BTC // 20, BTC // 10, BTC // 5),
                  u_range=(0.8, 2.0), c_range=(0.1, 1.1), task_class=None):
         self.p = params or Params()
+        self.seed = seed
         self.task_rng = random.Random(seed)            # tarefas e traders: iguais entre políticas
         self.rng = random.Random(f"{seed}:dinamica")    # DAO e sal dos commits
+        self.book_rng = random.Random(f"{seed}:livro")  # ordem em que os agentes ociosos agem
         self.cls = task_class or SubsetSum()
         self.tau = self.cls.tau
         self.mods = list(mods)                       # [(política, ModAccount)]
@@ -108,6 +128,8 @@ class Env(Recruiting):
         self.G, self.J, self.gt = defaultdict(float), 0.0, 0
         self.G_rec, self.gt_marginal = defaultdict(float), 0
         self.pairs, self.pool = [], []
+        self.agents, self.active, self.book = [], [], []   # todos os agentes; os do livro; ofertas abertas
+        self.n_listings = self.n_props = 0
 
     # ── relógio ──
     def at(self, turn, fn, *args):
@@ -130,10 +152,12 @@ class Env(Recruiting):
             if t % self.p.t_b == 0 and t < end:
                 self._renew_offers()
                 self._arrivals()
+            if t % self.p.t_b == 0 and self.active:
+                self.book_step()
             if t % self.p.t_b == 0 and self.pool:
                 self.recruit_step()
             self.turn += 1
-            if t >= end and (not drain or (not self.q and not self.dao and not self.pool)):
+            if t >= end and (not drain or (not self.q and not self.dao and not self.pool and not self.active)):
                 return self.report()
 
     # ── chegada, mercado e abertura ──
@@ -148,26 +172,32 @@ class Env(Recruiting):
             task = self.new_task()
             a, b = self._trader(), self._trader()
             ra, rb = self._draw(self.p.ready_a_bp), self._draw(self.p.ready_b_bp)
-            if ra and rb:
-                self.match(task, a, b)                         # origem direta
-                continue
-            pair = self.add_pair(task, a, b, ra, rb)
-            if ra != rb and self._draw(self.p.intake_bp):
+            pair = self.spawn(task, a, b, ra, rb)["A"].pair   # os prontos vão ao livro: ninguém os pareia
+            if pair and ra != rb and self._draw(self.p.intake_bp):
                 self.send_intake(pair, "A" if ra else "B")
 
     def _draw(self, bp):
         """Bernoulli das tarefas; com 100 % não consome o gerador (mesmo fluxo de antes)."""
         return bp >= BP or self.task_rng.randrange(BP) < bp
 
-    def new_task(self, V=None, u_A=None, c_B=None):
+    def new_task(self, V=None, u_A=None, c_B=None, deadline=None):
+        """Emite um token. O prazo vem de um gerador da própria tarefa, que não mexe no das tarefas."""
         r = self.task_rng
         V = V if V is not None else r.choice(self.v_choices)
         u_A = u_A if u_A is not None else int(V * r.uniform(*self.u_range))
         c_B = c_B if c_B is not None else int(V * r.uniform(*self.c_range))
         inst, planted = self.cls.generate(r)
-        task = Task(len(self.tasks), self.tau, V, u_A, c_B, inst, planted)
+        tid = len(self.tasks)
+        if deadline is None:
+            deadline = self.height + random.Random(f"{self.seed}:prazo:{tid}").randint(*self.p.deadline_blocks)
+        task = Task(tid, self.tau, V, u_A, c_B, inst, planted, V, deadline)
         self.tasks.append(task)
         return task
+
+    def last_height(self, task):
+        """Último bloco em que um trade aberto ainda entrega no prazo: depósito confirmado e T_round."""
+        t_b = self.p.t_b
+        return ((task.deadline + 1) * t_b - 1 - self.p.t_round) // t_b - self.p.conf_blocks
 
     def _trader(self):
         return PROFILES[self.task_rng.choices(self.names, self.weights)[0]]()
@@ -184,8 +214,11 @@ class Env(Recruiting):
         return Case(tr.tid if tr else -1, task.tau, task.V, self.p.d_bp, self.p.lam_bp,
                     bool(tr and tr.delivered), task.instance, tr.result if tr else None, self.cls.validate)
 
-    def match(self, task, a, b, rec=None, recruited=frozenset(), suggestion=None):
+    def match(self, task, a, b, rec=None, recruited=frozenset(), suggestion=None, only=None, agents=None):
+        """Escolhe M_i e abre o trade. only: os M_i aceitos na oferta; agents: os agentes, com carteira."""
         elig = eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height)
+        if only is not None:
+            elig = [acc for acc in elig if acc.mod_id in only]
         ranked = a.rank([(acc, self.tview("A", task, acc)) for acc in elig])
         ranked.sort(key=lambda acc: acc.mod_id != suggestion)     # a sugestão de M vem primeiro, se A a aceita
         for acc in ranked:
@@ -195,19 +228,30 @@ class Env(Recruiting):
             if not pol.accept_case(self._case(task)):        # condição 6: silêncio vale recusa
                 self.log.emit(self.turn, "case_refused", acc.mod_id, task=task.task_id)
                 continue
-            tr = self.open(task, a, b, acc, pol)
+            fee = acc.offer.fee(task.V)
+            short = [ag.handle for r, ag in (agents or {}).items() if ag.wallet.balance < self.need(r, task, fee)]
+            if short:                                        # a própria trava volta ao abrir: conta o saldo
+                self.log.emit(self.turn, "book_refused", None, agents=short, rule="saldo")
+                continue
+            tr = self.open(task, a, b, acc, pol, agents)
             tr.rec, tr.recruited = rec, recruited
             return tr
         self.log.emit(self.turn, "no_match", None, task=task.task_id)
         return None
 
-    def open(self, task, a, b, acc, pol):
+    def open(self, task, a, b, acc, pol, agents=None):
         """FUNDED (Estado 2): f_i paga antes do depósito; o depósito confirma no bloco seguinte."""
         tid = len(self.trades)
         for role in "AB":
             check_terms(self.p, task.V, self.p.d_bp, self.addr(role, tid))
         fee = acc.offer.fee(task.V)
         tr = Trade(tid, task, a, b, acc, pol, fee // 2, fee - fee // 2, acc.offer.kind)
+        if agents:
+            for ag in agents.values():
+                self._leave(ag, "traded")                      # destrava oferta e contraproposta
+            for role, ag in agents.items():
+                ag.wallet.debit(self.need(role, task, fee))
+            tr.agents = dict(agents)
         acc.k_i += fee
         acc.open_due += due(task.V, self.p.d_bp)
         self.trades.append(tr)
@@ -277,7 +321,9 @@ class Env(Recruiting):
         self.at(tr.t_conf + self.p.t_lock, self._on_lock, tr)
 
     def _on_payout(self, tr, kind, a_amt, b_amt):
-        tr.flow_a, tr.flow_b, tr.outcome = tr.flow_a + a_amt, tr.flow_b + b_amt, kind
+        self._credit(tr, "A", a_amt)
+        self._credit(tr, "B", b_amt)
+        tr.outcome = kind
         if kind == "CC" and self.turn <= tr.t_conf + self.p.t_lock - self.p.delta_conf:
             tr.phi = 1                                            # (C, C) confirmado a tempo
             c_r = 2 * self.p.mining_fee + frac(tr.task.V, self.p.trade_fee_bp)
@@ -345,6 +391,8 @@ class Env(Recruiting):
             tr.flow_a += amount
         else:
             tr.flow_b += amount
+        if role in tr.agents:
+            tr.agents[role].wallet.credit(amount)
 
     def _dao_cycle(self):
         """Oráculo da DAO (§10.4): aprova com probabilidade; paga em BSQ ao preço modelado."""
@@ -387,4 +435,4 @@ class Env(Recruiting):
                     surplus=sum(t.u_A > t.c_B for t in self.tasks), trades=len(self.trades),
                     open=len(self.trades) - len(done),
                     payoff_A=sum(t.payoff("A", self.p) for t in done),
-                    payoff_B=sum(t.payoff("B", self.p) for t in done))
+                    payoff_B=sum(t.payoff("B", self.p) for t in done), book=self.book_report())

@@ -1,14 +1,14 @@
 """Recrutamento (Estados 0, 0A e 0B): pedido com F_intake, proposta proativa com C_M e regra de origem.
 
-Modelo do nível 1: cada tarefa sorteada é um par em potencial (A, B), e cada lado está pronto (tem pedido
-ou oferta compatível aberta) ou não (só é alcançável pelo perfil pk_disc, opt-in). Pares com os dois lados
-prontos se encontram sozinhos (origem direta). Os outros só viram trade se um recrutador os realizar;
-esperam `patience_blocks` e expiram.
+Modelo do nível 1: cada chegada traz uma tarefa, o seu A e um B, e cada lado está pronto (negocia no livro
+P2P de book.py) ou não (só é alcançável pelo perfil pk_disc, opt-in). Uma chegada com algum lado não pronto
+é também um par, que só um recrutador realiza; espera `patience_blocks`, no máximo até o prazo da tarefa, e
+expira. Se o lado pronto fecha no livro com outro agente, o par se desfaz.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .market import eligible
-from .params import frac
+from .params import BP, frac
 from .signer import Refused, check_bonus, verify_origin
 
 
@@ -34,6 +34,7 @@ class Pair:
     intake: Intake | None = None
     tried: set = field(default_factory=set)
     done: bool = False
+    agents: dict = field(default_factory=dict)   # os agentes da chegada, com carteira, se houver
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,7 @@ class Recruiting:
 
     def add_pair(self, task, a, b, ready_a, ready_b):
         pair = Pair(len(self.pairs), task, a, b, {"A": ready_a, "B": ready_b},
-                    self.height + self.p.patience_blocks)
+                    min(self.height + self.p.patience_blocks, self.last_height(task)))
         self.pairs.append(pair)
         self.pool.append(pair)
         self.log.emit(self.turn, "dormant", None, pid=pair.pid)
@@ -72,6 +73,13 @@ class Recruiting:
             return None
         trader = pair.a if role == "A" else pair.b
         acc = trader.choose_recruiter([(acc, self.log.stats[acc.mod_id]) for _, acc in options])
+        ag = pair.agents.get(role)
+        if ag is not None:
+            try:
+                ag.wallet.debit(acc.offer.f_intake)
+            except Refused as e:
+                self.log.emit(self.turn, "book_refused", None, agent=ag.handle, rule=e.rule)
+                return None
         it = pair.intake = Intake(acc.mod_id, role, acc.offer.f_intake, self.turn + self.p.t_accept)
         acc.k_i += it.fee
         self.log.emit(self.turn, "intakes", acc.mod_id, pid=pair.pid)
@@ -94,6 +102,8 @@ class Recruiting:
         if self.pol_of[it.rec].refund_intake(self.info(pair)) and acc.k_i >= it.fee:
             acc.k_i -= it.fee
             it.refunded = True
+            if it.role in pair.agents:
+                pair.agents[it.role].wallet.credit(it.fee)
             self.log.emit(self.turn, "refund_honored", it.rec, pid=pair.pid)
         else:
             self.log.emit(self.turn, "refund_refused", it.rec, pid=pair.pid)
@@ -101,6 +111,8 @@ class Recruiting:
     def recruit_step(self):
         """A cada bloco: vencem prazos e expiram pares; depois cada recrutador, em ordem sorteada, aborda pares."""
         for pair in self.pool:
+            if pair.done:                             # o lado pronto fechou no livro
+                continue
             it = pair.intake
             if it and it.accepted and not it.settled and self.turn > it.deadline:
                 self.refund(pair)
@@ -129,6 +141,7 @@ class Recruiting:
         pair.tried.add(acc.mod_id)
         latent = [r for r in "AB" if not pair.ready[r]]
         cm = frac(pair.task.V, self.p.c_m_bp)
+        task = self.pair_task(pair)
         if acc.cm_locked + cm * len(latent) > frac(acc.k_i, self.p.c_m_cap_bp):
             self.log.emit(self.turn, "cm_cap", acc.mod_id, pid=pair.pid)
             return
@@ -136,7 +149,7 @@ class Recruiting:
         for r in latent:
             acc.cm_locked += cm
             self.log.emit(self.turn, "proposals", acc.mod_id, pid=pair.pid, to=r)
-            answers[r] = (pair.a if r == "A" else pair.b).respond_proposal(r, self.viable(pair, r))
+            answers[r] = (pair.a if r == "A" else pair.b).respond_proposal(r, self.viable(pair, r, task))
             if answers[r] == "recusa":                  # recusa assinada em T_prop: queimada
                 acc.cm_locked -= cm
                 acc.k_i -= cm
@@ -152,8 +165,8 @@ class Recruiting:
         if recruited != claimed:
             self.log.emit(self.turn, "signer_refused", acc.mod_id, pid=pair.pid, rule="origem")
         pair.done = True
-        tr = self.match(pair.task, pair.a, pair.b, rec=acc.mod_id, recruited=recruited,
-                        suggestion=pol.suggest(acc.mod_id))
+        tr = self.match(task, pair.a, pair.b, rec=acc.mod_id, recruited=recruited,
+                        suggestion=pol.suggest(acc.mod_id), agents=pair.agents or None)
         if tr is None:
             if pair.intake and pair.intake.accepted:
                 self.refund(pair)
@@ -167,12 +180,19 @@ class Recruiting:
     def release_cm(self, acc, cm):
         acc.cm_locked -= cm
 
-    def viable(self, pair, role):
+    def pair_task(self, pair):
+        """O token do par ao preço da listagem de A, se A está no livro; senão à referência S."""
+        ag = pair.agents.get("A")
+        lst = ag.listing if ag is not None else None
+        rate = lst.rate_bp if lst is not None and lst.open else BP
+        return pair.task if rate == BP else replace(pair.task, V=frac(pair.task.S, rate))
+
+    def viable(self, pair, role, task=None):
         """Se o lado vê algum M_i do mercado com que lhe valha entrar (decisão do próprio trader)."""
-        elig = eligible(self.p, [acc for _, acc in self.mods], pair.task.tau, pair.task.V, self.height)
-        if role == "A":
-            return bool(pair.a.rank([(acc, self.tview("A", pair.task, acc)) for acc in elig]))
-        return any(pair.b.accept_moderator(self.tview("B", pair.task, acc)) for acc in elig)
+        task = task or self.pair_task(pair)
+        trader = pair.a if role == "A" else pair.b
+        elig = eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height)
+        return any(trader.score(self.tview(role, task, acc)) > 0 for acc in elig)
 
     def pay_bonus(self, tr):
         """Depois do (C, C): cada lado recrutado paga, se quiser, até p (P = 2p na proativa)."""
@@ -181,6 +201,8 @@ class Recruiting:
             amount = (tr.a if r == "A" else tr.b).bonus(cap)
             try:
                 check_bonus(amount, cap)
+                if amount and r in tr.agents:
+                    tr.agents[r].wallet.debit(amount)
             except Refused as e:
                 self.log.emit(self.turn, "signer_refused", tr.rec, tid=tr.tid, rule=e.rule)
                 continue

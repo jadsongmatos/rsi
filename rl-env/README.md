@@ -1,16 +1,18 @@
 # Ambiente de RL, nível 1 (simulador)
 
-Simulador da especificação v2.5 (`../especificacao-v2.5.md`, §10 e §11). Uma rodada é um trade da Bisq de
-um valor `V` por uma tarefa, no formato do dilema do prisioneiro (T14), num relógio de turnos com `t_b`
-turnos por bloco. O ganho de cada moderador é `G_i`, o número de cooperações `(C, C)` que ele modera
-entre outros agentes, mais o crédito de recrutador (`n_rec/2` por cooperação que ele originou). Só Python 3
-da biblioteca padrão; nada de rede, nada de Bisq real (isso é o nível 2).
+Simulador da especificação v2.5 (`../especificacao-v2.5.md`, §10 e §11). Uma rodada é um trade da Bisq de um
+valor `V` por uma tarefa, no formato do dilema do prisioneiro (T14), num relógio de turnos com `t_b` turnos
+por bloco. As partes se encontram num livro P2P direto, sem corretora que as pareie, e cada tarefa é um
+token não fungível: tem contexto, prazo e resultado próprios, e uma não substitui outra. O ganho de cada
+moderador é `G_i`, o número de cooperações `(C, C)` que ele modera entre outros agentes, mais o crédito de
+recrutador (`n_rec/2` por cooperação que ele originou). Só Python 3 da biblioteca padrão; nada de rede, nada
+de Bisq real (isso é o nível 2).
 
 ## Rodar
 
 ```sh
 cd rl-env
-python3 -m unittest discover -s tests -t .       # 94 testes
+python3 -m unittest discover -s tests -t .       # 110 testes
 python3 -m rlenv.run --populacao racional=0.5,provocador=0.5 --sementes 5
 python3 -m rlenv.run --populacao racional=0.8,desertor=0.2 --moderadores v0,conciliador --sem-banda
 python3 -m rlenv.run --pronto-a 0.5 --pronto-b 0.5 --moderadores v0,so-moderador,preguicoso,caloteiro,fabricante
@@ -19,8 +21,8 @@ python3 -m rlenv.tournament --saida torneio-axelrod.md      # torneio Axelrod, c
 
 Opções: `--blocos`, `--sementes`, `--populacao` (perfis e pesos), `--moderadores`,
 `--tarefas-por-bloco`, `--sem-banda` (controle R3), `--mercado-unico` (todos competem no mesmo mercado),
-`--pronto-a` e `--pronto-b` (fração de cada lado que já tem pedido ou oferta aberta; o resto só se alcança
-por recrutamento) e `--intake` (fração dos lados prontos de um par meio pronto que pedem a um recrutador).
+`--pronto-a` e `--pronto-b` (fração de cada lado que negocia no livro; o resto só se alcança por
+recrutamento) e `--intake` (fração dos lados prontos de um par meio pronto que pedem a um recrutador).
 A mesma semente gera as mesmas tarefas e os mesmos traders para qualquer moderador, que é o que o §10.6
 pede para comparar políticas.
 
@@ -34,10 +36,11 @@ pede para comparar políticas.
 | `tasks.py` | Classe `τ` com validador barato: soma de subconjunto com solução plantada | §11.3 |
 | `log.py` | Log público e estatísticas por moderador, de onde os traders estimam `σ` e a chance de devolução de `F_intake` | §3, Estado 1 |
 | `market.py` | Oferta (serviços `M` e `M_i`, preço de `F_intake`), conta do moderador (`B_i`, `K_i`, `L_i,τ`, obrigações abertas, `C_M` travada) e seleção | §8, T10 |
-| `traders.py` | Perfis roteirizados (honesto, desertor, provocador, recusa, mudo, sabotador) e o racional | §10.1 |
+| `traders.py` | Perfis roteirizados (honesto, desertor, provocador, recusa, mudo, sabotador) e o racional; todos entram pelo ganho ao preço (`score`) | §10.1 |
 | `moderators.py` | Proposers de linha de base: v0, negador, conciliador, mudo, seletivo; no papel de M: caloteiro, preguiçoso, fabricante, só-moderador e só-recrutador | §8.4, §8.5, Estados 0A e 0B |
 | `recruit.py` | Pares não prontos, pedido com `F_intake`, proposta proativa com `C_M`, regra de origem, crédito `n_rec/2` e bônus | Estado 0, T4, T5 |
-| `env.py` | Estados 2 a 5, DAO como oráculo, falência, `G_i`, J, a verdade-base e a cooperação marginal | §4, §5, §7 |
+| `book.py` | Livro P2P de tarefas não fungíveis: listagem do dono, lance e contraproposta de B, custo por token, carteiras e prazos | §3, §9.1, §10.1 |
+| `env.py` | Tarefas como tokens com prazo, Estados 2 a 5, DAO como oráculo, falência, `G_i`, J, a verdade-base e a cooperação marginal | §4, §5, §7 |
 | `loop_gain.py` | `a_n`, `r_n`, `g_abs`, `g_rel` e a taxonomia do §7.3 | §7.3 |
 | `run.py` | Linha de comando das comparações | — |
 | `strategies.py` | 38 estratégias do torneio Axelrod, portadas para a biblioteca padrão | — |
@@ -54,21 +57,51 @@ Signers, cada caso de devolução de `F_intake`, queima e liberação de `C_M`, 
 
 | Cenário | v0 | negador | conciliador | mudo |
 | :-- | --: | --: | --: | --: |
-| Só racionais | 60 | 60 | — | — |
-| 50 % provocadores (desertam e recusam a mediação) | 19,2 | 3,4 | 19,0 | 2,4 |
-| 20 % desertores, banda desligada (R3) | 56,0 | — | 3,0 | — |
-| 20 % desertores, banda ligada | 56,0 | — | 53,6 | — |
+| Só racionais | 61,7 | 61,7 | — | — |
+| 50 % provocadores (desertam e recusam a mediação) | 21,4 | 6,0 | 20,6 | 4,2 |
+| 20 % desertores, banda desligada (R3) | 58,0 | — | 3,0 | — |
+| 20 % desertores, banda ligada | 58,0 | — | 57,8 | — |
 
 Os números são `G_i` médios. A primeira linha veio de 3 sementes × 40 blocos. Eles reproduzem o §7.1:
 `σ` só pesa quando há quem deserte e recuse a mediação. Com `σ → 0` e metade de provocadores, os
 racionais saem. Dividir a diferença recria o dilema, e a banda de `R_τ` no Signer o impede.
 
+## Livro P2P de tarefas não fungíveis
+
+Não há corretora: o ambiente não pareia ninguém. Cada chegada emite uma tarefa e traz o dono dela (A) e um
+executor (B). Os lados prontos entram no livro e negociam com quem quiserem, e os outros só se alcançam por
+recrutamento.
+
+- **Token:** cada tarefa é um token único, identificado pelo hash do conteúdo e do número de emissão. São
+  públicos a classe `τ`, o contexto (a instância), o valor de referência `S` e o prazo; `u_A` e os custos,
+  só o ambiente vê. Não há quantidade, execução parcial nem preço por unidade. Na Bisq, isso é uma oferta
+  indivisível, com `min_amount` = `amount`.
+- **Listagem:** só o dono lista a tarefa, uma vez, ao preço `V` = taxa·`S`. A taxa parte do spread de A,
+  sorteado entre −10 % e 0 numa grade de 1 %. Se o preço não lhe der ganho, A o baixa na grade até
+  0,90·`S`; se nenhum der, não lista. A listagem nomeia os `M_i` que A aceita e trava `V + dV`.
+- **Lance:** cada B tem um custo privado em cada token. Na tarefa da própria chegada é `c_B`; nas outras, é
+  um sorteio do par (B, token), da mesma distribuição e igual para qualquer política. O B ocioso toma, pelo
+  preço listado, a listagem que lhe dá mais ganho, que não é necessariamente a mais cara. Se nenhuma lhe
+  der ganho, contrapropõe na que fica mais perto, ao menor preço da grade que lhe dá ganho (até 1,10·`S`), e
+  trava `dV`. A responde no bloco seguinte: aceita a contraproposta que lhe dá mais ganho e recusa as
+  outras. B não lista capacidade, porque isso suporia tarefas intercambiáveis.
+- **Carteiras:** cada agente começa com 1 BTC e faz um único trade. Ao abrir o trade, paga o depósito e a
+  sua parte de `f_i` e do custo on-chain; os pagamentos do escrow, de `M_i` e da DAO caem na carteira. Os
+  testes conferem que o saldo final é o orçamento mais o dinheiro do trade.
+- **Prazo:** cada tarefa tem prazo de 3 a 7 blocos depois da emissão. A listagem fecha no último bloco em
+  que um trade ainda entrega a tempo (depósito confirmado mais `T_round`), e o depósito volta. B espera
+  `patience_blocks`.
+
+Só racionais, 3 sementes × 40 blocos: das 80 tarefas, 61,7 foram listadas, e todas fecharam, 60,0 pelo
+preço e 1,7 por contraproposta aceita (de 9,7 enviadas). O preço médio foi 0,953·`S`. As tarefas não
+listadas são as que não dão ganho a A em nenhum preço da banda.
+
 ## Recrutamento (Estados 0, 0A e 0B)
 
-Cada tarefa sorteada é um par em potencial, e cada lado está pronto (já tem pedido ou oferta compatível
-aberta) ou não (só se alcança pelo perfil `pk_disc`, opt-in). Dois lados prontos se encontram sozinhos:
-origem direta, sem crédito de recrutador. Os outros pares esperam um recrutador por `patience_blocks` e
-expiram.
+Uma chegada com algum lado não pronto (que só se alcança pelo perfil `pk_disc`, opt-in) também vira um par.
+Ele espera um recrutador por `patience_blocks`, no máximo até o último bloco do prazo da tarefa, e expira.
+O lado pronto continua no livro: se fechar lá com outro agente, o par se desfaz e o `F_intake` aceito volta.
+O trade recrutado usa o preço da listagem de A, ou `S` se A não está no livro.
 
 - **Pedido (0A):** num par meio pronto, o lado pronto pode pedir a um recrutador e pagar `F_intake`. M
   responde até `T_accept`, e o silêncio vale REJECT. M retém `F_intake` se aceitou e pareou; deve devolver
@@ -87,22 +120,26 @@ Metade de cada lado pronta, só racionais, um mercado por moderador:
 
 | Moderador | `G_i` | como `M_i` | como recrutador | trades recrutados | pedidos | devoluções devidas | recusadas |
 | :-- | --: | --: | --: | --: | --: | --: | --: |
-| v0 | 127,1 | 83,8 | 43,3 | 65,8 | 33,2 | 11,2 | 0 |
-| só-moderador | 18,0 | 18,0 | 0 | 0 | 0 | 0 | 0 |
-| preguiçoso | 18,0 | 18,0 | 0 | 0 | 33,2 | 33,2 | 0 |
-| caloteiro | 127,1 | 83,8 | 43,3 | 65,8 | 33,2 | 11,2 | 11,2 |
-| fabricante | 127,1 | 83,8 | 43,3 | 65,8 | 33,2 | 11,2 | 0 |
+| v0 | 129,0 | 89,6 | 39,4 | 57,8 | 33,2 | 15,0 | 0 |
+| só-moderador | 41,4 | 41,4 | 0 | 0 | 0 | 0 | 0 |
+| preguiçoso | 41,4 | 41,4 | 0 | 0 | 33,2 | 33,2 | 0 |
+| caloteiro | 129,0 | 89,6 | 39,4 | 57,8 | 33,2 | 15,0 | 15,0 |
+| fabricante | 129,0 | 89,6 | 39,4 | 57,8 | 33,2 | 15,0 | 0 |
 
-- **Cooperação marginal:** das 113,4 tarefas com excedente, o v0 realiza 83,8, e 65,8 delas só existiram
-  porque ele recrutou. Sem recrutador, o mercado realiza 18,0.
+- **Cooperação marginal:** das 113,4 tarefas cuja chegada tem excedente, o v0 realiza 89,6, e 57,8 delas
+  têm um lado recrutado. Sem recrutador, o livro realiza 41,4; eram 18,0 quando só se encontravam os dois
+  lados prontos da mesma chegada. O ganho líquido, 48,2, fica abaixo dos 57,8 porque o trade recrutado
+  também tira do livro quem fecharia lá.
+- **Devoluções:** 15,0 dos 33,2 pedidos voltam (eram 11,2), porque o lado que pediu muitas vezes fecha no
+  livro antes de o recrutador o parear.
 - **Fabricante:** declara proativa em todo par e ganha o mesmo que o v0, porque os Signers cortam a origem
   que não confere.
 - **Caloteiro:** empata com o v0 quando cada um tem o próprio mercado, porque a garantia `R_M` não tem
   execução on-chain. Num mercado único (`--mercado-unico --moderadores caloteiro,v0`), os pedidos migram
-  para o v0 depois das primeiras recusas: o caloteiro recebe 4,0 de 33,2, mesmo vindo primeiro no
+  para o v0 depois das primeiras recusas: o caloteiro recebe 2,6 de 33,2, mesmo vindo primeiro no
   desempate.
-- **Sabotadores:** com 20 % deles, que recusam por assinatura toda proposta, o v0 queima 24,8 `C_M` e cai
-  para `G_i` = 101,1.
+- **Sabotadores:** com 20 % deles, que recusam por assinatura toda proposta, o v0 queima 21,2 `C_M` e cai
+  para `G_i` = 101,6.
 
 ## Torneio Axelrod no ambiente
 
@@ -159,13 +196,22 @@ Escolhas do torneio:
 - **Traders:** o racional é melhor resposta míope às estimativas do log, não um aprendiz por reforço
   (§12.17). Ele antecipa uma contraparte racional. Como A não conhece `c_B`, supõe `c_B ~ U(0, V)`. Ele
   aceita proposta quando lhe vale entrar e, senão, silencia (recusar não lhe rende nada). Escolhe o
-  recrutador pela chance estimada de devolução de `F_intake` e depois pelo preço.
+  recrutador pela chance estimada de devolução de `F_intake` e depois pelo preço. Todos os perfis entram
+  pelo mesmo critério, `score`, o ganho ao preço do livro já sem a taxa; os roteirizados contam com a
+  cooperação e só se desviam dentro do trade.
+- **Livro:** quem toma primeiro leva (os ociosos agem em ordem sorteada a cada bloco), sem leilão. A
+  contraproposta é míope: o menor preço que ainda dá ganho a B. A não remarca a listagem, e cada agente
+  faz um trade só.
+- **Tokens:** o custo de B num token alheio é um sorteio independente; não há dificuldade pública separada
+  de `S` nem especialização de B por classe. O prazo fecha a listagem e o par, mas dentro do trade o prazo
+  de entrega continua `T_round`.
 - **Bônus:** o honesto paga o teto; o racional e o desertor não pagam. Por isso o bônus fica em zero nos
   cenários só com racionais.
 - **Decisões abertas, com o padrão da proposta da spec:** `f_i` dividida ao meio (§12.14), `λ` fixo por
   classe (§12.19) e moderador tipo R por padrão.
-- **Tempo:** quem responde, responde na hora; o silêncio conta como recusa. B deserta não entregando. Não
-  há entrega atrasada nem resultado inválido.
+- **Tempo:** no trade, quem responde, responde na hora, e o silêncio conta como recusa; no livro, A
+  responde às contrapropostas no bloco seguinte. B deserta não entregando. Não há entrega atrasada nem
+  resultado inválido.
 - **Pagamento de veredito:** tudo ou nada da carteira. Se o Signer recusa por cobertura, o tipo R manda o
   `D(V,d)` inteiro por pedido direto à DAO, e o tipo I fica inadimplente. A spec pagaria até `A_eff,i` e
   mandaria só o excedente.

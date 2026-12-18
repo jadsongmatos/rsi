@@ -1,5 +1,8 @@
 """Linha de comando do nível 1: compara moderadores de linha de base nas mesmas sementes.
 
+As partes se encontram no livro P2P de tarefas não fungíveis (book.py); a tabela do livro mostra as
+listagens, o que foi tomado pelo preço, as contrapropostas e o preço médio dos trades sobre S.
+
 Exemplo: python3 -m rlenv.run --populacao racional=0.5,provocador=0.5 --sementes 5
 """
 import argparse
@@ -78,6 +81,18 @@ def main(argv=None):
             col = lambda k: fmt([r[k] for r in rows])
             print(f"| {m} | {col('G_rec')} | {col('recruited')} | {col('rec_cc')} | {col('intakes')} | "
                   f"{col('refund_owed')} | {col('refund_refused')} | {col('cm_burned')} | {col('bonus_paid')} |")
+    books = [("mercado único", res[mods[0]])] if a.mercado_unico else [(m, res[m]) for m in mods]
+    print("\n| mercado | agentes | listagens | tomadas pelo preço | contrapropostas | aceitas | recusadas | "
+          "listagens vencidas | sem saldo | preço médio / S |")
+    print("| :-- |" + " --: |" * 9)
+    for name, rows in books:
+        bk = [rep["book"] for _, rep in rows]
+        col = lambda k: fmt([b[k] for b in bk])
+        rates = [b["rate"] for b in bk if b["rate"] is not None]
+        rate = f"{statistics.mean(rates):.3f}" if rates else "—"
+        print(f"| {name} | {col('agents')} | {col('listed')} | {col('taken')} | {col('counters')} | "
+              f"{col('counters_accepted')} | {col('counters_refused')} | {col('listings_expired')} | "
+              f"{col('refused')} | {rate} |")
     if not a.mercado_unico:
         print("\n| moderador | J | verdade-base | marginal | tarefas com excedente |")
         print("| :-- | --: | --: | --: | --: |")

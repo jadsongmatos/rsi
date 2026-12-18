@@ -176,8 +176,8 @@ class TestMarginalCooperation(unittest.TestCase):
             base, rec = run(SoModerador(), seed), run(V0(), seed)
             self.assertEqual(base["gt_marginal"], 0)
             self.assertGreater(rec["gt_marginal"], 0)
-            self.assertGreater(rec["J"], base["J"])
-            self.assertEqual(rec["J"] - base["J"], rec["gt_marginal"])   # todo o ganho vem dos pares não prontos
+            self.assertGreater(rec["J"], base["J"])     # o recrutado também disputa com quem fecharia no
+            self.assertGreater(rec["mods"]["m"]["G_rec"], 0)   # livro: J sobe, mas menos que a contagem marginal
 
 
 if __name__ == "__main__":

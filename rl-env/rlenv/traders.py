@@ -23,15 +23,26 @@ class TView:
 
 
 class Trader:
-    """Honesto: entra, coopera, libera e aceita a mediação."""
+    """Honesto: entra quando o preço lhe dá ganho, coopera, libera e aceita a mediação.
+
+    Os perfis roteirizados entram pela mesma regra e só se desviam dentro do trade.
+    """
     profile = "honesto"
 
+    def score(self, v):
+        """Ganho de entrar neste trade com este M_i, já sem a taxa; entra se for positivo.
+
+        O honesto conta com a cooperação: A ganha u_A − V e B ganha V − c_B.
+        """
+        return (v.value - v.V if v.role == "A" else v.V - v.value) - v.fee
+
     def rank(self, options):
-        """A (maker) ordena os moderadores elegíveis: o honesto prefere o mais barato."""
-        return [acc for acc, v in sorted(options, key=lambda o: o[1].fee)]
+        """A ordena os moderadores elegíveis pelo ganho e deixa de fora os que não lhe dão ganho."""
+        scored = [(self.score(v), acc) for acc, v in options]
+        return [acc for s, acc in sorted(scored, key=lambda x: -x[0]) if s > 0]
 
     def accept_moderator(self, v):
-        return True
+        return self.score(v) > 0
 
     def deliver(self, v):
         return True
@@ -43,8 +54,11 @@ class Trader:
         return True
 
     def respond_proposal(self, role, viable):
-        """Proposta de um recrutador (Estado 0B): \"aceita\", \"recusa\" (assinada) ou None (silêncio)."""
-        return "aceita"
+        """Proposta de um recrutador (Estado 0B): \"aceita\", \"recusa\" (assinada) ou None (silêncio).
+
+        Aceita se o trade lhe vale; senão fica em silêncio, porque recusar não lhe rende nada.
+        """
+        return "aceita" if viable else None
 
     def bonus(self, cap):
         """Bônus voluntário ao recrutador depois do (C, C); o honesto paga o teto."""
@@ -142,13 +156,10 @@ class Racional(Trader):
             out["a_enter"] = (1 - dB) * (v.value + max(a_release, a_retain)) + dB * a_def
         return out
 
-    def rank(self, options):
-        scored = [(self.values(v)["a_enter"] - v.fee, acc) for acc, v in options]
-        return [acc for s, acc in sorted(scored, key=lambda x: -x[0]) if s > 0]
-
-    def accept_moderator(self, v):
+    def score(self, v):
+        """Valor esperado de entrar, com as deserções e a credibilidade de M_i estimadas do log."""
         x = self.values(v)
-        return max(x["b_coop"], x["b_def"]) - v.fee > 0
+        return (x["a_enter"] if v.role == "A" else max(x["b_coop"], x["b_def"])) - v.fee
 
     def deliver(self, v):
         x = self.values(v)
@@ -157,9 +168,6 @@ class Racional(Trader):
     def release(self, v, valid):
         x = self.values(v)
         return valid and x["a_release"] >= x["a_retain"]
-
-    def respond_proposal(self, role, viable):
-        return "aceita" if viable else None       # recusar não lhe rende nada: silêncio
 
     def bonus(self, cap):
         return 0                                   # bônus voluntário: o egoísta não paga

@@ -74,7 +74,8 @@ class Params:
     t_accept: int = 4              # resposta de M ao INTAKE (silêncio vale REJECT)
     t_match: int = 16              # pareamento depois do ACCEPT, senão F_intake volta
     t_prop: int = 8                # resposta à proposta proativa
-    patience_blocks: int = 3       # quanto um par não pronto espera um recrutador
+    patience_blocks: int = 3       # quanto um par não pronto espera um recrutador e B fica no livro
+    deadline_blocks: tuple = (3, 7)   # prazo de cada tarefa, em blocos depois da emissão (sorteado)
     ready_a_bp: int = BP           # chance de A já ter pedido ou oferta aberta (pronto)
     ready_b_bp: int = BP
     intake_bp: int = 5000          # chance de o lado pronto de um par meio pronto pedir a um M
@@ -94,6 +95,9 @@ class Params:
     dao_approve_bp: int = 9500
     dao_detect_fake_bp: int = 5000
     bsq_price_bp: int = BP         # preço do BSQ modelado: 10.000 = sem risco de câmbio
+    trader_budget: int = BTC       # carteira de cada agente do livro
+    spread_max_bp: int = 1000      # banda de preço do livro: S·(1 ± 10 %), como o simulador P2P
+    price_step_bp: int = 100       # grade de preços das ofertas e contrapropostas
 
     @property
     def t_lock(self):
@@ -113,3 +117,7 @@ class Params:
             raise ValueError("a mediação não cabe antes de T_lock − Δ_conf")
         if not (0 < self.theta_bp < BP and 0 < self.eta_bp < BP):
             raise ValueError("θ e η precisam estar em (0, 1)")
+        if not 1 <= self.deadline_blocks[0] <= self.deadline_blocks[1]:
+            raise ValueError("exige 1 <= prazo mínimo <= prazo máximo")
+        if not (0 < self.price_step_bp and 0 <= self.spread_max_bp < BP):
+            raise ValueError("exige passo de preço > 0 e banda em [0, 100 %)")
