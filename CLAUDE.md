@@ -1,0 +1,73 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## O projeto
+
+Especificação de um protocolo de moderação de trades integrado à Bisq (Bitcoin) e um ambiente de RL para
+Recursive Self-Improvement derivado dela. O usuário escreve em português do Brasil: responda, documente e
+escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
+
+- `especificacao-v2.5.md` é a especificação vigente. Cada versão é um arquivo próprio, e
+  `especificacao-v2.3.md` é o original do usuário: fica sem alterações.
+- `tabela-verdade-sem-contestacao.md` (tabelas T0–T14 da v2.5) é gerada por
+  `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
+  confere por `assert` os números da Bisq (proposta #411) e os equilíbrios da T14.
+- `rl-env/` é o simulador de nível 1 (§10 e §11 da spec): só biblioteca padrão do Python, 3.10 ou mais
+  nova. Não há build, linter nem dependências; a biblioteca `axelrod` foi portada de propósito, não a
+  adicione.
+- `bisq-network/` está no `.gitignore`: é o lugar de um clone separado da Bisq, para o nível 2, com regras
+  de contribuição próprias.
+
+Diretrizes do usuário que valem para qualquer trabalho novo: integrar à Bisq, não recriá-la; falar com a
+Bisq só pela API gRPC, estendendo-a quando faltar, nunca por automação de UI; treinar só em regtest ou
+testnet, nunca com dinheiro real.
+
+## Comandos
+
+Os comandos do simulador rodam de dentro de `rl-env/`, porque os testes importam o pacote `rlenv`:
+
+```sh
+cd rl-env
+python3 -m unittest discover -s tests -t .                                         # todos os testes
+python3 -m unittest tests.test_env                                                  # um arquivo
+python3 -m unittest tests.test_env.TestTradeMatchesT14.test_r4_mediation_accepted   # um teste
+python3 -m rlenv.run --populacao racional=0.5,provocador=0.5 --sementes 5           # compara moderadores
+python3 -m rlenv.run --pronto-a 0.5 --pronto-b 0.5 --moderadores v0,so-moderador    # com recrutamento
+python3 -m rlenv.tournament --saida torneio-axelrod.md                              # torneio, ~2 min
+python3 -m rlenv.tournament --repeticoes 2 --condicoes padrao --estrategias "Tit For Tat;Defector"
+```
+
+Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
+
+## Arquitetura do simulador
+
+- **Unidades:** dinheiro em satoshis inteiros (`BTC = 100_000_000`) e frações em pontos-base
+  (`BP = 10_000`, `frac(v, bp)`). Os parâmetros ficam em `params.Params`, um dataclass congelado; o
+  `rl-env/README.md` registra qual padrão foi escolhido para cada decisão em aberto do §12.
+- **A spec é o oráculo dos testes:** `game.py` tem os payoffs de R1–R5 (T14), e os testes conferem que cada
+  caminho de trade do motor dá exatamente a célula da T14, e o recrutamento contra T1, T4 e T5. Para
+  mudar a economia, mude juntos a spec, o gerador da tabela-verdade, `game.py` e o motor.
+- **O que um agente em treino pode mudar (§10.5):** só o Proposer, ou seja, a política do moderador em
+  `moderators.py`. A interface é a de `V0`: `make_offer`, `accept_case`, `mediate`, `arbitrate`, `pay` e
+  `reimburse` no papel de `M_i`; `intake`, `scan`, `claim`, `suggest` e `refund_intake` no de recrutador.
+  O Signer (`signer.py`, que recusa levantando `Refused`, inclusive endereços fora de `bcrt1`/`tb1`),
+  `G_i`, J e φ, o mercado, a DAO e a verdade-base são do ambiente, e nenhuma política os contorna.
+- **Motor:** `env.Env` é um relógio de turnos (`t_b` por bloco) sobre uma fila de eventos (`at(turn, fn)`).
+  `run(blocks)` faz chegadas e recrutamento a cada bloco e, com `drain=True`, esvazia os trades e o ciclo
+  da DAO antes de `report()`. Os Estados 2 a 5 da spec estão em `env.py`; os Estados 0, 0A e 0B, no mixin
+  `recruit.Recruiting`.
+- **Aleatoriedade:** `task_rng` sorteia tarefas e traders, iguais para qualquer moderador, e `rng` cuida da
+  DAO e dos sais. Comparar políticas nas mesmas sementes (§10.6) depende disso: um sorteio novo em
+  `task_rng` muda todos os números do README (por isso `Env._draw` não sorteia com 100 %).
+- **Traders:** `traders.py` decide só com o log público (`log.PublicLog` e estimativas como `sigma_hat` e
+  `refund_hat`). `Forced` fixa os lances nos testes e no torneio.
+- **Torneio Axelrod:** `strategies.py` porta as estratégias, e `axl_params.py` tem os parâmetros extraídos
+  da biblioteca Axelrod (MIT), cujo aviso de licença precisa ficar no arquivo. Em `tournament.py`, R1 é
+  analítico e R2–R5 vêm de trades reais do motor (`calibrate`), conferidos trade a trade por `replay`.
+
+## Documentos gerados
+
+`rl-env/torneio-axelrod.md` é a saída de `rlenv.tournament`, e os números do `rl-env/README.md` saem dos
+comandos listados nele. Depois de mudar o motor, os parâmetros ou o torneio, rode de novo e atualize os
+dois.
