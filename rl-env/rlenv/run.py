@@ -49,13 +49,17 @@ def main(argv=None):
     ap.add_argument("--tarefas-por-bloco", type=float, default=2.0)
     ap.add_argument("--sem-banda", action="store_true", help="controle R3: o Signer não exige a banda de R_τ")
     ap.add_argument("--mercado-unico", action="store_true", help="todos competem no mesmo mercado")
+    ap.add_argument("--pronto-a", type=float, default=1.0, help="fração de A com pedido ou oferta aberta")
+    ap.add_argument("--pronto-b", type=float, default=1.0)
+    ap.add_argument("--intake", type=float, default=0.5, help="fração dos lados prontos que pedem a um M")
     a = ap.parse_args(argv)
     mods, pop = a.moderadores.split(","), parse_pop(a.populacao)
-    params = Params(band_enforced=not a.sem_banda)
+    params = Params(band_enforced=not a.sem_banda, ready_a_bp=round(a.pronto_a * 10_000),
+                    ready_b_bp=round(a.pronto_b * 10_000), intake_bp=round(a.intake * 10_000))
     res = run(mods, pop, a.sementes, a.blocos, a.tarefas_por_bloco, params, a.mercado_unico)
     modo = "mercado único" if a.mercado_unico else "um mercado por moderador"
     print(f"população {a.populacao} · {a.sementes} sementes × {a.blocos} blocos · {modo}"
-          f" · banda {'desligada' if a.sem_banda else 'ligada'}\n")
+          f" · banda {'desligada' if a.sem_banda else 'ligada'} · prontos A {a.pronto_a:g}, B {a.pronto_b:g}\n")
     cols = ("moderador", "G_i", "trades", "(C, C)", "mediações", "arbitragens", "pagos", "negados",
             "inadimpl.", "falências")
     print("| " + " | ".join(cols) + " |")
@@ -65,13 +69,22 @@ def main(argv=None):
         col = lambda k: fmt([r[k] for r in rows])
         print(f"| {m} | {col('G')} | {col('trades')} | {col('cc')} | {col('med')} | {col('arb')} | "
               f"{col('paid')} | {col('denied')} | {col('defaulted')} | {sum(r['bankrupt'] for r in rows)} |")
+    if any(r["recruited"] or r["intakes"] for m in mods for r, _ in res[m]):
+        print("\n| moderador | G de recrutador | recrutados | (C, C) recrutados | pedidos | devoluções devidas | "
+              "recusadas | C_M queimadas | bônus |")
+        print("| :-- |" + " --: |" * 8)
+        for m in mods:
+            rows = [r for r, _ in res[m]]
+            col = lambda k: fmt([r[k] for r in rows])
+            print(f"| {m} | {col('G_rec')} | {col('recruited')} | {col('rec_cc')} | {col('intakes')} | "
+                  f"{col('refund_owed')} | {col('refund_refused')} | {col('cm_burned')} | {col('bonus_paid')} |")
     if not a.mercado_unico:
-        print("\n| moderador | J | verdade-base | tarefas com excedente |")
-        print("| :-- | --: | --: | --: |")
+        print("\n| moderador | J | verdade-base | marginal | tarefas com excedente |")
+        print("| :-- | --: | --: | --: | --: |")
         for m in mods:
             reps = [rep for _, rep in res[m]]
             print(f"| {m} | {fmt([r['J'] for r in reps])} | {fmt([r['gt'] for r in reps])} | "
-                  f"{fmt([r['surplus'] for r in reps])} |")
+                  f"{fmt([r['gt_marginal'] for r in reps])} | {fmt([r['surplus'] for r in reps])} |")
 
 
 if __name__ == "__main__":

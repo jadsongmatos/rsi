@@ -42,6 +42,18 @@ class Trader:
     def accept_mediation(self, v, mine, rtau):
         return True
 
+    def respond_proposal(self, role, viable):
+        """Proposta de um recrutador (Estado 0B): \"aceita\", \"recusa\" (assinada) ou None (silêncio)."""
+        return "aceita"
+
+    def bonus(self, cap):
+        """Bônus voluntário ao recrutador depois do (C, C); o honesto paga o teto."""
+        return cap
+
+    def choose_recruiter(self, options):
+        """options: [(acc, stats)]. Prefere quem devolve F_intake quando deve, depois o mais barato."""
+        return max(options, key=lambda o: (o[1].refund_hat(), -o[0].offer.f_intake))[0]
+
 
 class Desertor(Trader):
     profile = "desertor"
@@ -51,6 +63,9 @@ class Desertor(Trader):
 
     def release(self, v, valid):
         return False
+
+    def bonus(self, cap):
+        return 0
 
 
 class Provocador(Desertor):
@@ -66,6 +81,14 @@ class RecusaMediacao(Trader):
 
     def accept_mediation(self, v, mine, rtau):
         return False
+
+
+class Sabotador(Trader):
+    """Recusa por assinatura toda proposta proativa, só para queimar a C_M do recrutador (§12.10)."""
+    profile = "sabotador"
+
+    def respond_proposal(self, role, viable):
+        return "recusa"
 
 
 class Mudo(Trader):
@@ -135,6 +158,12 @@ class Racional(Trader):
         x = self.values(v)
         return valid and x["a_release"] >= x["a_retain"]
 
+    def respond_proposal(self, role, viable):
+        return "aceita" if viable else None       # recusar não lhe rende nada: silêncio
+
+    def bonus(self, cap):
+        return 0                                   # bônus voluntário: o egoísta não paga
+
     def accept_mediation(self, v, mine, rtau):
         """Aceita se o que a proposta lhe dá vale ao menos a DPT (o depósito queimado e D(V,d) com prob. σ)."""
         deposit = v.V + v.dv if v.role == "A" else v.dv
@@ -159,4 +188,4 @@ class Forced(Trader):
         return self._a
 
 
-PROFILES = {c.profile: c for c in (Trader, Desertor, Provocador, RecusaMediacao, Mudo, Racional)}
+PROFILES = {c.profile: c for c in (Trader, Desertor, Provocador, RecusaMediacao, Mudo, Racional, Sabotador)}

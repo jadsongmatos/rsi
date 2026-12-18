@@ -24,10 +24,25 @@ class ModStats:
     denied: int = 0          # negou ou silenciou
     defaulted: int = 0       # sem fundos ou sem cobertura
     bankrupt: int = 0
+    # papel de M (recrutar e parear)
+    intakes: int = 0
+    intake_accepted: int = 0
+    refund_owed: int = 0         # F_intake que M tinha de devolver
+    refund_honored: int = 0
+    refund_refused: int = 0      # reclamação contra R_M recusada
+    proposals: int = 0           # propostas a destinatários não prontos
+    cm_burned: int = 0
+    recruited: int = 0           # trades abertos por M
+    rec_cc: int = 0
+    bonus_paid: int = 0
 
     def sigma_hat(self, a=1, b=1):
         """σ estimada: Beta(a, b) sobre pagos / devidos."""
         return (self.paid + a) / (self.owed + a + b)
+
+    def refund_hat(self, a=1, b=1):
+        """Chance estimada de M devolver F_intake quando deve (garantia R_M)."""
+        return (self.refund_honored + a) / (self.refund_owed + a + b)
 
     def m_hat(self, a=1, b=1):
         return (self.med_proposed + a) / (self.med_opened + a + b)

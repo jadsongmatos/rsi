@@ -70,6 +70,18 @@ def check_mediation_accept(p, V, d_bp, winner, win_amount, rtau_winner):
         raise Refused("banda", "vencedor diferente de R_τ")
 
 
+def verify_origin(claimed, ready):
+    """Estado 0, item 2: cada lado confere o próprio status; quem já tinha pedido ou oferta compatível
+    aberta não conta como recrutado, diga o recrutador o que disser. Devolve os lados recrutados."""
+    return frozenset(r for r in claimed if r in ("A", "B") and not ready[r])
+
+
+def check_bonus(amount, cap):
+    """O Signer de quem paga recusa bônus acima do teto da própria origem (Estado 0)."""
+    if not 0 <= amount <= cap:
+        raise Refused("bonus", "bônus fora do teto da origem")
+
+
 # ── Signer de M_i ao pagar um veredito (T2e: 11 condições) ────────────────
 
 @dataclass

@@ -71,7 +71,16 @@ class Params:
     sla_mediator: int = 4
     sla_parties: int = 8
     sla_arbitrator: int = 20
-    t_match: int = 8               # o depósito precisa confirmar até aqui, senão f_i volta
+    t_accept: int = 4              # resposta de M ao INTAKE (silêncio vale REJECT)
+    t_match: int = 16              # pareamento depois do ACCEPT, senão F_intake volta
+    t_prop: int = 8                # resposta à proposta proativa
+    patience_blocks: int = 3       # quanto um par não pronto espera um recrutador
+    ready_a_bp: int = BP           # chance de A já ter pedido ou oferta aberta (pronto)
+    ready_b_bp: int = BP
+    intake_bp: int = 5000          # chance de o lado pronto de um par meio pronto pedir a um M
+    bonus_p_bp: int = 50           # p: teto do bônus por lado recrutado (P = 2p na proativa)
+    c_m_bp: int = 20               # C_M por destinatário, em bp de V
+    c_m_cap_bp: int = 1000         # C_M travada no total <= esta fração da carteira de M
     d_bp: int = 2000
     lam_bp: int = 1000
     loser_floor: bool = True

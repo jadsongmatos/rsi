@@ -16,6 +16,8 @@ class Offer:
     a_decl: int                 # A_i,τ declarada
     kind: str = "R"             # R: reembolso da DAO da Bisq; I: auto-segurado
     valid_until: int = 10**9    # altura de bloco
+    services: frozenset = frozenset({"M", "Mi"})   # recrutar e parear (M), mediar e arbitrar (M_i)
+    f_intake: int = 20_000      # F_intake cobrada no INTAKE, preço livre
 
     def fee(self, V):
         return frac(V, self.fee_bp)
@@ -34,6 +36,7 @@ class ModAccount:
     offer: Offer | None = None
     bankrupt: bool = False
     registry: set = field(default_factory=set)   # recibos pagos (condição 10)
+    cm_locked: int = 0                            # C_M travada em propostas abertas
 
     def l_i(self, tau):
         return self.l_base + self.l_step * self.coop.get(tau, 0)
@@ -52,7 +55,7 @@ def eligible(p, accounts, tau, V, height):
     """Moderadores que passam nas condições 1, 2 e 5 da seleção, como o Signer as confere no log."""
     out = []
     for acc in accounts:
-        if not acc.active(height):
+        if not acc.active(height) or "Mi" not in acc.offer.services:
             continue
         try:
             check_selection(acc.offer, tau, V, p.d_bp, acc.eff_cov(p, tau), acc.open_due,

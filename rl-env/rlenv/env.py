@@ -1,17 +1,18 @@
 """Nível 1 (§10.2): o trade da Bisq com o jogo (Estados 2–5) num relógio de turnos, o mercado e a DAO.
 
-Só o ambiente minera, sorteia e conhece a verdade-base (tarefas, u_A, c_B). Origem direta (sem M): o
-recrutamento (Estados 0A e 0B) e o crédito do recrutador em G_i ainda não estão aqui.
+Só o ambiente minera, sorteia e conhece a verdade-base (tarefas, u_A, c_B, quem está pronto). O papel
+de M (Estados 0, 0A e 0B) está em recruit.py.
 """
 import heapq
 import itertools
 import random
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .log import PublicLog
 from .market import eligible
 from .params import BP, BTC, Params, due, frac, mediated_split, pot, weight
+from .recruit import Recruiting
 from .signer import (CLAIM_TAG, PaymentRequest, Refused, check_mediation_accept, check_payment,
                      check_proposal_form, check_release, check_terms, digest)
 from .tasks import SubsetSum
@@ -68,17 +69,25 @@ class Trade:
     salt: bytes = b""
     transcript: bytes = b""
     done: bool = False
+    rec: str | None = None          # Rec(r): quem recrutou ou pareou
+    recruited: frozenset = frozenset()   # lados recrutados, conferidos pelo Signer de cada um
+    latent: bool = False            # verdade-base: algum lado não estava pronto
+    intake: object = None
+    bonus: dict = field(default_factory=dict)
 
     def payoff(self, role, p):
         """Payoff a preço-sombra (T14), menos taxas de M_i e o custo on-chain dividido ao meio."""
         V, dv = self.task.V, frac(self.task.V, p.d_bp)
         costs = 2 * p.mining_fee + frac(V, p.trade_fee_bp)
+        extra = self.bonus.get(role, 0)
+        if self.intake and self.intake.role == role and not self.intake.refunded:
+            extra += self.intake.fee
         if role == "A":
-            return self.flow_a - V - dv + (self.task.u_A if self.delivered else 0) - self.fee_a - costs // 2
-        return self.flow_b - dv - (self.task.c_B if self.delivered else 0) - self.fee_b - (costs - costs // 2)
+            return self.flow_a - V - dv + (self.task.u_A if self.delivered else 0) - self.fee_a - costs // 2 - extra
+        return self.flow_b - dv - (self.task.c_B if self.delivered else 0) - self.fee_b - (costs - costs // 2) - extra
 
 
-class Env:
+class Env(Recruiting):
     def __init__(self, params=None, mods=(), population=(("racional", 1.0),), seed=0, tasks_per_block=2.0,
                  v_choices=(BTC // 100, BTC // 50, BTC // 20, BTC // 10, BTC // 5),
                  u_range=(0.8, 2.0), c_range=(0.1, 1.1), task_class=None):
@@ -89,6 +98,7 @@ class Env:
         self.tau = self.cls.tau
         self.mods = list(mods)                       # [(política, ModAccount)]
         self.pol_of = {acc.mod_id: pol for pol, acc in self.mods}
+        self.acc_of = {acc.mod_id: acc for _, acc in self.mods}
         self.names, self.weights = zip(*population) if population else ((), ())
         self.rate, self.v_choices, self.u_range, self.c_range = tasks_per_block, v_choices, u_range, c_range
         self.log = PublicLog()
@@ -96,6 +106,8 @@ class Env:
         self.q, self.seq = [], itertools.count()
         self.trades, self.tasks, self.dao = [], [], []
         self.G, self.J, self.gt = defaultdict(float), 0.0, 0
+        self.G_rec, self.gt_marginal = defaultdict(float), 0
+        self.pairs, self.pool = [], []
 
     # ── relógio ──
     def at(self, turn, fn, *args):
@@ -118,8 +130,10 @@ class Env:
             if t % self.p.t_b == 0 and t < end:
                 self._renew_offers()
                 self._arrivals()
+            if t % self.p.t_b == 0 and self.pool:
+                self.recruit_step()
             self.turn += 1
-            if t >= end and (not drain or (not self.q and not self.dao)):
+            if t >= end and (not drain or (not self.q and not self.dao and not self.pool)):
                 return self.report()
 
     # ── chegada, mercado e abertura ──
@@ -132,7 +146,18 @@ class Env:
         n = int(self.rate) + (1 if self.task_rng.random() < self.rate - int(self.rate) else 0)
         for _ in range(n):
             task = self.new_task()
-            self._match(task, self._trader(), self._trader())
+            a, b = self._trader(), self._trader()
+            ra, rb = self._draw(self.p.ready_a_bp), self._draw(self.p.ready_b_bp)
+            if ra and rb:
+                self.match(task, a, b)                         # origem direta
+                continue
+            pair = self.add_pair(task, a, b, ra, rb)
+            if ra != rb and self._draw(self.p.intake_bp):
+                self.send_intake(pair, "A" if ra else "B")
+
+    def _draw(self, bp):
+        """Bernoulli das tarefas; com 100 % não consome o gerador (mesmo fluxo de antes)."""
+        return bp >= BP or self.task_rng.randrange(BP) < bp
 
     def new_task(self, V=None, u_A=None, c_B=None):
         r = self.task_rng
@@ -159,16 +184,20 @@ class Env:
         return Case(tr.tid if tr else -1, task.tau, task.V, self.p.d_bp, self.p.lam_bp,
                     bool(tr and tr.delivered), task.instance, tr.result if tr else None, self.cls.validate)
 
-    def _match(self, task, a, b):
+    def match(self, task, a, b, rec=None, recruited=frozenset(), suggestion=None):
         elig = eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height)
-        for acc in a.rank([(acc, self.tview("A", task, acc)) for acc in elig]):
+        ranked = a.rank([(acc, self.tview("A", task, acc)) for acc in elig])
+        ranked.sort(key=lambda acc: acc.mod_id != suggestion)     # a sugestão de M vem primeiro, se A a aceita
+        for acc in ranked:
             if not b.accept_moderator(self.tview("B", task, acc)):
                 continue
             pol = self.pol_of[acc.mod_id]
             if not pol.accept_case(self._case(task)):        # condição 6: silêncio vale recusa
                 self.log.emit(self.turn, "case_refused", acc.mod_id, task=task.task_id)
                 continue
-            return self.open(task, a, b, acc, pol)
+            tr = self.open(task, a, b, acc, pol)
+            tr.rec, tr.recruited = rec, recruited
+            return tr
         self.log.emit(self.turn, "no_match", None, task=task.task_id)
         return None
 
@@ -259,6 +288,14 @@ class Env:
                 self.gt += 1
             tr.acc.coop[tr.task.tau] = tr.acc.coop.get(tr.task.tau, 0) + 1
             self.log.emit(self.turn, "cc", tr.acc.mod_id, tid=tr.tid)
+            if tr.rec is not None:                               # crédito do recrutador: n_rec/2 (T4)
+                share = w * len(tr.recruited) / 2
+                self.G[tr.rec] += share
+                self.G_rec[tr.rec] += share
+                self.log.emit(self.turn, "rec_cc", tr.rec, tid=tr.tid)
+                self.pay_bonus(tr)
+            if tr.latent and tr.task.u_A > tr.task.c_B:          # só existiu porque alguém recrutou
+                self.gt_marginal += 1
         self._finish(tr)
 
     # ── Estado 5 ──
@@ -339,9 +376,14 @@ class Env:
             s = self.log.stats[acc.mod_id]
             mods[acc.mod_id] = dict(policy=pol.name, G=self.G[acc.mod_id], trades=s.trades, cc=s.cc,
                                     med=s.med_accepted, arb=s.arbitrations, paid=s.paid, denied=s.denied,
-                                    defaulted=s.defaulted, bankrupt=acc.bankrupt, k_i=acc.k_i)
+                                    defaulted=s.defaulted, bankrupt=acc.bankrupt, k_i=acc.k_i,
+                                    G_rec=self.G_rec[acc.mod_id], recruited=s.recruited, rec_cc=s.rec_cc,
+                                    intakes=s.intakes, refund_owed=s.refund_owed,
+                                    refund_refused=s.refund_refused, cm_burned=s.cm_burned,
+                                    bonus_paid=s.bonus_paid)
         done = [t for t in self.trades if t.done]
-        return dict(mods=mods, J=self.J, gt=self.gt, tasks=len(self.tasks),
+        return dict(mods=mods, J=self.J, gt=self.gt, gt_marginal=self.gt_marginal, pairs=len(self.pairs),
+                    expired=self.log.count("expired"), tasks=len(self.tasks),
                     surplus=sum(t.u_A > t.c_B for t in self.tasks), trades=len(self.trades),
                     open=len(self.trades) - len(done),
                     payoff_A=sum(t.payoff("A", self.p) for t in done),
