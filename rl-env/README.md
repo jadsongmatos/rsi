@@ -10,10 +10,11 @@ da biblioteca padrão; nada de rede, nada de Bisq real (isso é o nível 2).
 
 ```sh
 cd rl-env
-python3 -m unittest discover -s tests -t .       # 48 testes
+python3 -m unittest discover -s tests -t .       # 94 testes
 python3 -m rlenv.run --populacao racional=0.5,provocador=0.5 --sementes 5
 python3 -m rlenv.run --populacao racional=0.8,desertor=0.2 --moderadores v0,conciliador --sem-banda
 python3 -m rlenv.run --pronto-a 0.5 --pronto-b 0.5 --moderadores v0,so-moderador,preguicoso,caloteiro,fabricante
+python3 -m rlenv.tournament --saida torneio-axelrod.md      # torneio Axelrod, cerca de 2 min
 ```
 
 Opções: `--blocos`, `--sementes`, `--populacao` (perfis e pesos), `--moderadores`,
@@ -39,6 +40,9 @@ pede para comparar políticas.
 | `env.py` | Estados 2 a 5, DAO como oráculo, falência, `G_i`, J, a verdade-base e a cooperação marginal | §4, §5, §7 |
 | `loop_gain.py` | `a_n`, `r_n`, `g_abs`, `g_rel` e a taxonomia do §7.3 | §7.3 |
 | `run.py` | Linha de comando das comparações | — |
+| `strategies.py` | 38 estratégias do torneio Axelrod, portadas para a biblioteca padrão | — |
+| `axl_params.py` | Parâmetros treinados dessas estratégias (FSM, tabelas, HMM, pesos das redes), extraídos da biblioteca Axelrod, e as posições originais | — |
+| `tournament.py` | O torneio dentro do ambiente: mundos R1–R5, condições, round-robin, exploração, seleção e relatório | T14, §7.1 |
 
 O teste central (`tests/test_env.py`) simula cada caminho do trade e confere que o payoff de A e de B é
 exatamente a célula da T14: R4 (mediação aceita), R5 (recusada, e `M_i` paga), R2 (recusada, e `M_i`
@@ -99,6 +103,56 @@ Metade de cada lado pronta, só racionais, um mercado por moderador:
   desempate.
 - **Sabotadores:** com 20 % deles, que recusam por assinatura toda proposta, o v0 queima 24,8 `C_M` e cai
   para `G_i` = 101,1.
+
+## Torneio Axelrod no ambiente
+
+`python3 -m rlenv.tournament --saida torneio-axelrod.md` gera [`torneio-axelrod.md`](torneio-axelrod.md)
+com 100 repetições. Opções: `--repeticoes`, `--semente`, `--condicoes` e `--estrategias` (nomes separados
+por `;`).
+
+As 38 estratégias são as 12 primeiras de cada um dos três torneios de
+[Axelrod-Python/tournament](https://github.com/Axelrod-Python/tournament) (padrão, ruído de 5 % e fim
+probabilístico de 10 %) que dava para portar sem a biblioteca, mais as clássicas. A lógica segue a
+biblioteca [Axelrod](https://github.com/Axelrod-Python/Axelrod) (commit f3036f1, licença MIT, reproduzida
+em `axl_params.py`). Ficaram de fora DBS e as "Second by ...", cujas regras longas só a biblioteca
+reproduz com segurança.
+
+Cada rodada é um trade de `V` = 0,1 BTC por uma tarefa (`u_A` = 0,15, `c_B` = 0,04 BTC). O lance C de A
+é liberar o pagamento quando a entrega é válida, e D é reter; o C de B é entregar, e D é não entregar. As
+estratégias só veem os lances, como no original. Os mundos são R1 (sem mecanismo: controle fora da
+Bisq) e R4, R5, R2 e R3, trades reais do motor com o moderador de linha de base de cada regime da T14. As
+condições são identidade persistente (200 rodadas, com ruído de 5 % ou com fim probabilístico de 10 %)
+e chaves efêmeras, a da spec, em que todo trade é o primeiro.
+
+| Mundo | Jogo, na média dos dois papéis | Pares com exploração lucrativa (nas 4 condições) | Seleção, com chaves efêmeras |
+| :-- | :-- | --: | --: |
+| R1 | dilema do prisioneiro | 117 a 359 | 0 % de (C, C) |
+| R4, R5 | cooperar domina | 0 | 100 % |
+| R2 | caça ao cervo (vence acima de 29 % de cooperadores) | 0 | 100 % |
+| R3 | dilema do prisioneiro | 34 a 345 | 0 % |
+
+- **Fidelidade:** no jogo padrão, a ordem das estratégias tem ρ de Spearman de 0,89 com a do torneio
+  original (0,80 com ruído e 0,46 com fim probabilístico, em que o original tinha 249 estratégias).
+- **Inversão:** o Cooperator, 29.º no jogo padrão, é 1.º em R4 e R5, e o Defector vai para o último
+  lugar. A reciprocidade deixa de ser necessária quando o moderador é crível.
+- **R2:** sem pagamento crível, o dano à vítima é 2,9 vezes o que o desertor perde.
+- **Ganho de `M_i` em R5:** −2,3 % de `V` por trade com a população uniforme e +1,0 % depois da seleção.
+  O ponto de equilíbrio é de cerca de 16 % de trades em disputa, porque a DAO deixa 5 % de `D(V,d)` sem
+  reembolso.
+
+Escolhas do torneio:
+
+- **Papéis:** as estratégias não sabem o papel, então cada partida é a média das duas atribuições, e cada
+  mundo vira um jogo 2x2 simétrico. R1 é analítico; em R2–R5 cada célula sai de um trade do motor, e um
+  teste roda partidas trade a trade num só ambiente para conferir a tabela.
+- **Payoffs das estratégias:** Downing e GTFT calculam com (3, 1, 0, 5), o jogo para o qual foram
+  escritas.
+- **Método do original:** o autojogo fica fora da pontuação, e a posição usa a mediana entre repetições
+  da média por rodada. Com ruído, o lance trocado entra no histórico dos dois lados, e com fim
+  probabilístico a duração é sorteada por partida.
+- **Números aleatórios comuns:** na repetição r, cada estratégia usa o mesmo fluxo contra todos os
+  oponentes, e o ruído tem fluxo próprio por par.
+- **Seleção:** dinâmica do replicador por 1.000 gerações, a partir da população uniforme.
 
 ## Escolhas e simplificações deste incremento
 
