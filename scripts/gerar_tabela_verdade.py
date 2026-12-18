@@ -29,7 +29,7 @@ P("Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um 
   "Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), "
   "não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. "
   "A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). "
-  "A especificação é /home/user/especificacao-v2.5.md: estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
+  "A especificação é [`especificacao-v2.5.md`](especificacao-v2.5.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
   "Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; "
   "os marcados (wiki) vêm do wiki e de issues e podem estar defasados. "
   "Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. "

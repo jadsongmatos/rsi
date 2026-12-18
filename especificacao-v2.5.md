@@ -4,7 +4,7 @@
 
 Marcadores: **\[Núcleo\]** implementável com primitivas existentes; **\[Preliminar\]** exige protótipo e revisão criptográfica; **\[Aberto\]** decisão pendente (§12); **\[API\]** estende a API gRPC da Bisq sem mudar o protocolo de trade; **\[Fork\]** muda uma regra da Bisq no fork de teste e, para valer em produção, precisa de proposta aceita pela Bisq.
 
-Tabelas-verdade (enumeração de cada ponto de decisão, contas e fontes): `/home/user/tabela-verdade-sem-contestacao.md`, citadas aqui como T0–T14; a T14 é o jogo (§7.1). Os fatos da Bisq vêm do código e das specs do repositório bisq-network/bisq (commit c277a8a, 11/12/2026), salvo os marcados (wiki). A v2.4 continua em `/home/user/especificacao-v2.4.md`.
+Tabelas-verdade (enumeração de cada ponto de decisão, contas e fontes): [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md), citadas aqui como T0–T14; a T14 é o jogo (§7.1). Os fatos da Bisq vêm do código e das specs do repositório bisq-network/bisq (commit c277a8a, 11/12/2026), salvo os marcados (wiki). A v2.4 continua em [`especificacao-v2.4.md`](especificacao-v2.4.md).
 
 ## 0. Mudanças em relação à v2.4
 
@@ -459,7 +459,7 @@ Em regtest a trava e o ciclo mantêm aproximadamente as proporções da mainnet:
 
 ## Fontes da Bisq
 
-A lista completa está na seção Fontes de `/home/user/tabela-verdade-sem-contestacao.md`. As principais:
+A lista completa está na seção Fontes de [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md). As principais:
 
 - [grpc_services.proto](https://github.com/bisq-network/bisq/blob/master/proto-grpc/src/main/proto/grpc_services.proto): serviços e RPCs da API.
 - [refund-direct-payout.md](https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/refund-direct-payout.md), [contract-dispute-agents.md](https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/contract-dispute-agents.md), [mediation-payout-finality.md](https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/mediation-payout-finality.md) e [refund-claimant-authentication.md](https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/refund-claimant-authentication.md): pagamento do árbitro, agentes no contrato, finalidade da mediação e autenticação da reclamação.
