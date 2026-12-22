@@ -91,12 +91,19 @@ class Params:
     theta_bp: int = 8000
     eta_bp: int = 5000
     mining_fee: int = 5_000        # por transação, a preço-sombra
-    trade_fee_bp: int = 50
+    maker_fee_bp: int = 25         # taxas de negociação da Bisq, em BTC: de A, que lista,
+    taker_fee_bp: int = 25         # e de B, que toma
+    maker_txs: int = 1             # transações que cada lado paga por trade
+    taker_txs: int = 1
+    op_cost: int = 0               # nó e inferência do moderador, em sats por bloco
     c_ref: int = 10_000            # satura w: com o padrão, cada trade pesa 1 (contagem)
+    dao: bool = False              # DAO da Bisq (e BSQ) no laço: só com ela existe o tipo R
     dao_approve_bp: int = 9500
     dao_detect_fake_bp: int = 5000
     bsq_price_bp: int = BP         # preço do BSQ modelado: 10.000 = sem risco de câmbio
-    trader_budget: int = BTC       # carteira de cada agente do livro
+    trader_budget: int = BTC       # carteira de cada agente do livro, se wallet_x não a sorteia
+    wallet_x: tuple | None = None  # carteira desigual: S vezes um fator log-uniforme nesta faixa
+    taste_bp: int = 50             # dispersão do gosto dos traders por M_i, em bp de V (demanda logit)
     spread_max_bp: int = 1000      # banda de preço do livro: S·(1 ± 10 %), como o simulador P2P
     price_step_bp: int = 100       # grade de preços das ofertas e contrapropostas
 
@@ -107,6 +114,12 @@ class Params:
     @property
     def delta_conf(self):
         return self.conf_blocks * self.t_b
+
+    def onchain(self, role, V):
+        """O que o lado gasta fora do escrow para abrir um trade: mineração e taxa de negociação."""
+        if role == "A":
+            return self.maker_txs * self.mining_fee + frac(V, self.maker_fee_bp)
+        return self.taker_txs * self.mining_fee + frac(V, self.taker_fee_bp)
 
     def __post_init__(self):
         lo, hi = lam_band(self.d_bp, self.loser_floor)
@@ -122,3 +135,7 @@ class Params:
             raise ValueError("exige 1 <= prazo mínimo <= prazo máximo")
         if not (0 < self.price_step_bp and 0 <= self.spread_max_bp < BP):
             raise ValueError("exige passo de preço > 0 e banda em [0, 100 %)")
+        if min(self.mining_fee, self.maker_fee_bp, self.taker_fee_bp, self.op_cost, self.taste_bp) < 0:
+            raise ValueError("custos e gosto não são negativos")
+        if self.wallet_x and not 0 < self.wallet_x[0] <= self.wallet_x[1]:
+            raise ValueError("exige 0 < menor carteira <= maior carteira")

@@ -11,7 +11,7 @@ from rlenv.tournament import (AXELROD, CELLS, GAME, WORLDS, Condition, calibrate
 
 S = dict(STRATEGIES)
 W = {w.key: w for w in WORLDS}
-P0 = Params(mining_fee=0, trade_fee_bp=0)
+P0 = Params(mining_fee=0, maker_fee_bp=0, taker_fee_bp=0)
 G0 = dataclasses.replace(GAME, fee_bp=0)
 SMALL = ["Cooperator", "Defector", "Tit For Tat", "Alternator", "Prober 3", "Grudger"]
 
@@ -33,7 +33,7 @@ class TestCalibration(unittest.TestCase):
         """Com taxas, cada lado paga a mesma taxa em toda célula: o mundo só muda de nível."""
         p = Params()
         fee = GAME.V * GAME.fee_bp // BP
-        costs = 2 * p.mining_fee + frac(GAME.V, p.trade_fee_bp)
+        costs = p.onchain("A", GAME.V) + p.onchain("B", GAME.V)
         side_a, side_b = fee // 2 + costs // 2, fee - fee // 2 + costs - costs // 2
         for key in ("R4", "R5", "R2", "R3"):
             free, paid = calibrate(W[key], G0, P0), calibrate(W[key], GAME, p)
@@ -206,13 +206,16 @@ class TestEcologyAndModerator(unittest.TestCase):
         self.assertGreater(ecology(M, 5000, x0=[star + 0.02, 1 - star - 0.02])[0], 1 - 1e-6)
 
     def test_moderator_net_in_r5(self):
-        """R5: cada disputa custa a M_i o que a DAO não reembolsa; R4 não custa nada."""
-        p, freq = Params(), {(C, C): 0.5, (C, D): 0.2, (D, C): 0.2, (D, D): 0.1}
+        """R5: cada disputa custa a M_i o D(V,d) inteiro e a transação; com a DAO, só o que ela não
+        reembolsa. R4 não custa nada."""
+        freq = {(C, C): 0.5, (C, D): 0.2, (D, C): 0.2, (D, D): 0.1}
         fee = GAME.V * GAME.fee_bp // BP
-        D_ = GAME.V + frac(GAME.V, p.d_bp) + GAME.V * 300 // BP
-        lost = D_ * (1 - p.dao_approve_bp / BP * p.bsq_price_bp / BP)
-        self.assertAlmostEqual(moderator_net(calibrate(W["R5"]), freq, p), fee - 0.5 * lost)
-        self.assertAlmostEqual(moderator_net(calibrate(W["R4"]), freq, p), fee)
+        for p, unpaid in ((Params(), 1), (Params(dao=True), 0.05), (Params(dao=True, bsq_price_bp=9000), 0.145)):
+            with self.subTest(dao=p.dao, bsq=p.bsq_price_bp):
+                D_ = GAME.V + frac(GAME.V, p.d_bp) + GAME.V * 300 // BP
+                lost = D_ * unpaid + p.mining_fee
+                self.assertAlmostEqual(moderator_net(calibrate(W["R5"], params=p), freq, p), fee - 0.5 * lost)
+                self.assertAlmostEqual(moderator_net(calibrate(W["R4"], params=p), freq, p), fee)
 
     def test_spearman(self):
         self.assertAlmostEqual(spearman([1, 2, 3, 4], [10, 20, 30, 40]), 1.0)

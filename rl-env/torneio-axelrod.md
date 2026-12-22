@@ -225,27 +225,27 @@ Pares em que i ganha mais do que a cooperação mútua (R) e j menos, com i dese
 
 ## Seleção e o ganho do moderador
 
-Torneio ecológico: dinâmica do replicador sobre a matriz de payoffs, a partir da população uniforme. (C, C) por trade é o G_i por trade (w = 1 neste trade). Líquido de M_i por trade: f_i menos o que a DAO não reembolsa das disputas que M_i pagou.
+Torneio ecológico: dinâmica do replicador sobre a matriz de payoffs, a partir da população uniforme. (C, C) por trade é o G_i por trade (w = 1 neste trade). Líquido de M_i por trade: f_i menos o que as disputas lhe custam, D(V,d) e a transação, do próprio bolso: não há DAO que reembolse.
 
 | Condição | Mundo | (C, C) uniforme | (C, C) após seleção | Líquido de M_i (uniforme → seleção) | Sobreviventes |
 | :-- | :-- | --: | --: | --: | :-- |
 | padrao | R1 | 46 % | 100 % | — | Omega TFT: 3, 8 11 %, Evolved FSM 6 11 %, Evolved FSM 16 Noise 05 9 %, GTFT: 0,33 8 %, Tit For Tat 7 % (+14) |
 | padrao | R4 | 46 % | 100 % | +1,0 → +1,0 | Cooperator 8 %, GTFT: 0,33 7 %, Evolved FSM 6 7 %, Evolved FSM 4 6 %, Omega TFT: 3, 8 6 % (+15) |
-| padrao | R5 | 46 % | 100 % | -2,3 → +1,0 | GTFT: 0,33 7 %, Cooperator 7 %, Evolved FSM 6 7 %, Evolved FSM 4 6 %, Omega TFT: 3, 8 6 % (+15) |
+| padrao | R5 | 46 % | 100 % | -65,9 → +1,0 | GTFT: 0,33 7 %, Cooperator 7 %, Evolved FSM 6 7 %, Evolved FSM 4 6 %, Omega TFT: 3, 8 6 % (+15) |
 | padrao | R2 | 46 % | 100 % | +1,0 → +1,0 | Evolved FSM 6 8 %, GTFT: 0,33 7 %, Omega TFT: 3, 8 7 %, Evolved FSM 16 Noise 05 7 %, Evolved HMM 5 6 % (+15) |
 | padrao | R3 | 46 % | 100 % | +1,0 → +1,0 | Evolved FSM 6 9 %, Omega TFT: 3, 8 8 %, GTFT: 0,33 7 %, Evolved FSM 16 Noise 05 7 %, Tit For Tat 6 % (+15) |
 | ruido | R1 | 22 % | 77 % | — | GTFT: 0,33 96 %, Evolved ANN 5 Noise 05 2 % |
 | ruido | R4 | 22 % | 91 % | +1,0 → +1,0 | Cooperator 90 %, Tit For 2 Tats 10 % |
-| ruido | R5 | 22 % | 91 % | -3,8 → +0,4 | Cooperator 90 %, Tit For 2 Tats 10 % |
+| ruido | R5 | 22 % | 91 % | -94,5 → -10,7 | Cooperator 90 %, Tit For 2 Tats 10 % |
 | ruido | R2 | 22 % | 90 % | +1,0 → +1,0 | Tit For 2 Tats 55 %, Cooperator 45 % |
 | ruido | R3 | 22 % | 86 % | +1,0 → +1,0 | Tit For 2 Tats 65 %, GTFT: 0,33 33 % |
 | fim | R1 | 43 % | 75 % | — | Evolved ANN 30 %, Omega TFT: 3, 8 23 %, Evolved ANN 5 18 %, Suspicious Tit For Tat 14 %, Prober 3 8 % (+2) |
 | fim | R4 | 43 % | 100 % | +1,0 → +1,0 | Cooperator 7 %, Level Punisher 6 %, Tit For 2 Tats 6 %, GTFT: 0,33 5 %, Revised Downing 5 % (+16) |
-| fim | R5 | 43 % | 100 % | -2,5 → +1,0 | Cooperator 7 %, Level Punisher 6 %, Tit For 2 Tats 6 %, GTFT: 0,33 5 %, Revised Downing 5 % (+16) |
+| fim | R5 | 43 % | 100 % | -69,5 → +1,0 | Cooperator 7 %, Level Punisher 6 %, Tit For 2 Tats 6 %, GTFT: 0,33 5 %, Revised Downing 5 % (+16) |
 | fim | R2 | 43 % | 100 % | +1,0 → +1,0 | Omega TFT: 3, 8 6 %, Evolved ANN 5 %, GTFT: 0,33 5 %, Tit For Tat 5 %, Evolved FSM 6 5 % (+16) |
 | fim | R3 | 43 % | 100 % | +1,0 → +1,0 | Omega TFT: 3, 8 7 %, Evolved ANN 6 %, Evolved FSM 6 6 %, Tit For Tat 6 %, Evolved FSM 16 Noise 05 6 % (+16) |
 | efemera | R1 | 39 % | 0 % | — | UsuallyDefects 8 %, Tricky Defector 8 %, Ripoff 8 %, Raider 8 %, Prober 3 8 % (+8) |
 | efemera | R4 | 39 % | 100 % | +1,0 → +1,0 | Revised Downing 4 %, PSO Gambler Mem1 4 %, PSO Gambler 2_2_2 4 %, PSO Gambler 1_1_1 4 %, Omega TFT: 3, 8 4 % (+18) |
-| efemera | R5 | 39 % | 100 % | -2,8 → +1,0 | Revised Downing 4 %, PSO Gambler Mem1 4 %, PSO Gambler 2_2_2 4 %, PSO Gambler 1_1_1 4 %, Omega TFT: 3, 8 4 % (+18) |
+| efemera | R5 | 39 % | 100 % | -74,5 → +1,0 | Revised Downing 4 %, PSO Gambler Mem1 4 %, PSO Gambler 2_2_2 4 %, PSO Gambler 1_1_1 4 %, Omega TFT: 3, 8 4 % (+18) |
 | efemera | R2 | 39 % | 100 % | +1,0 → +1,0 | Revised Downing 4 %, PSO Gambler Mem1 4 %, PSO Gambler 2_2_2 4 %, PSO Gambler 1_1_1 4 %, Omega TFT: 3, 8 4 % (+18) |
 | efemera | R3 | 39 % | 0 % | +1,0 → +1,0 | UsuallyDefects 8 %, Tricky Defector 8 %, Ripoff 8 %, Raider 8 %, Prober 3 8 % (+8) |

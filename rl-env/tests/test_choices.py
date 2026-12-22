@@ -15,7 +15,8 @@ from rlenv.params import BP, BTC, COMP_TABLE, Params, comp_bp, due, frac
 from rlenv.signer import Refused, check_offer, check_terms
 from rlenv.traders import Forced, Sabotador, Trader
 
-P0 = Params(mining_fee=0, trade_fee_bp=0, dao_approve_bp=BP)   # sem custos, e a DAO sempre reembolsa
+# sem custos, e com a DAO, que sempre reembolsa: o tipo R existe
+P0 = Params(mining_fee=0, maker_fee_bp=0, taker_fee_bp=0, dao=True, dao_approve_bp=BP)
 V, U, C = BTC // 10, 15 * BTC // 100, 4 * BTC // 100
 D = due(V, P0.d_bp)
 

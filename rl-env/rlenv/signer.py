@@ -53,7 +53,7 @@ def check_offer(p, mod_id, taus, o):
     lam = p.lam_bp if o.lam_bp is None else o.lam_bp
     if any(type(x) is not int for x in (*rates, *amounts, lam)):
         raise Refused("oferta", "valores são inteiros, em satoshis e pontos-base")
-    if o.mod_id != mod_id or o.kind not in ("R", "I"):
+    if o.mod_id != mod_id or o.kind not in (("R", "I") if p.dao else ("I",)):
         raise Refused("oferta", "autor ou tipo inválido")
     if not (o.classes <= frozenset(taus) and o.services <= frozenset({"M", "Mi"})):
         raise Refused("oferta", "classe ou serviço inexistente")
@@ -63,6 +63,14 @@ def check_offer(p, mod_id, taus, o):
     if not lo <= lam <= hi:
         raise Refused("oferta", f"λ fora da banda [{lo}, {hi}] bp")
     return replace(o, lam_bp=lam)
+
+
+def check_burn(amount, k_i, owed, fee):
+    """Queimar lastro é escolha de M_i, mas nunca com o dinheiro que ele deve nos trades abertos (§8.3)."""
+    if type(amount) is not int or amount < 0:
+        raise Refused("lastro", "o valor é um inteiro de satoshis, zero ou mais")
+    if amount + fee > k_i - owed:
+        raise Refused("lastro", "acima do que sobra na carteira depois do que ele deve")
 
 
 def check_selection(offer, tau, V, d_bp, eff_cov, open_due, agg_cap, fee_charged):

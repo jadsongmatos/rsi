@@ -15,11 +15,12 @@ class TView:
     dv: int            # d·V
     lv: int            # λ·V
     due: int           # D(V,d)
-    fee: int           # parte da taxa f_i que cabe a este lado
+    fee: int           # o que entrar custa a este lado: a sua parte de f_i, a mineração e a taxa da Bisq
     value: int         # u_A (se A) ou c_B (se B): privado
     band: bool         # o Signer exige a banda de R_τ
     stats: ModStats    # estatísticas públicas de M_i
     pop: ModStats      # agregado do log
+    taste: float = 0   # gosto pessoal por este M_i, em sats: só ordena os moderadores
 
 
 class Trader:
@@ -30,7 +31,7 @@ class Trader:
     profile = "honesto"
 
     def score(self, v):
-        """Ganho de entrar neste trade com este M_i, já sem a taxa; entra se for positivo.
+        """Ganho de entrar neste trade com este M_i, já sem as taxas e o custo on-chain; entra se for positivo.
 
         O honesto conta com a cooperação: A ganha u_A − V e B ganha V − c_B.
         """
@@ -38,8 +39,8 @@ class Trader:
 
     def rank(self, options):
         """A ordena os moderadores elegíveis pelo ganho e deixa de fora os que não lhe dão ganho."""
-        scored = [(self.score(v), acc) for acc, v in options]
-        return [acc for s, acc in sorted(scored, key=lambda x: -x[0]) if s > 0]
+        scored = [(self.score(v), v.taste, acc) for acc, v in options]
+        return [acc for s, t, acc in sorted(scored, key=lambda x: -(x[0] + x[1])) if s > 0]
 
     def accept_moderator(self, v):
         return self.score(v) > 0

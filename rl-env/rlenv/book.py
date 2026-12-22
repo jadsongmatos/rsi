@@ -56,6 +56,7 @@ class Agent:
     wallet: Wallet
     expires: int          # último bloco no livro: A, o prazo da tarefa; B, a paciência
     handle: str           # pseudônimo público, como "#4C91"
+    budget: int           # o que trouxe na carteira
     pair: object = None   # o par da chegada, se algum lado dela não estava pronto
     listing: object = None
     proposal: object = None
@@ -102,8 +103,12 @@ class P2P:
                 spread_bp = -random.Random(f"{self.seed}:spread:{aid}").randint(0, steps) * self.p.price_step_bp
         expires = self.last_height(task) if role == "A" else self.height + self.p.patience_blocks
         handle = "#" + hashlib.sha256(f"{self.seed}:{aid}".encode()).hexdigest()[:4].upper()
-        ag = Agent(aid, role, trader, task, spread_bp,
-                   Wallet(self.p.trader_budget if budget is None else budget), expires, handle)
+        if budget is None:
+            budget = self.p.trader_budget
+            if self.p.wallet_x and task is not None:      # carteira desigual, de um gerador próprio
+                lo, hi = self.p.wallet_x
+                budget = int(task.S * lo * (hi / lo) ** random.Random(f"{self.seed}:carteira:{aid}").random())
+        ag = Agent(aid, role, trader, task, spread_bp, Wallet(budget), expires, handle, budget)
         self.agents.append(ag)
         return ag
 
@@ -156,22 +161,23 @@ class P2P:
 
     def need(self, role, task, share):
         """O que o lado paga ao abrir o trade: depósito, a sua parte de f_i (share) e do custo on-chain."""
-        costs = 2 * self.p.mining_fee + frac(task.V, self.p.trade_fee_bp)
-        return self.deposit(role, task) + share + (costs // 2 if role == "A" else costs - costs // 2)
+        return self.deposit(role, task) + share + self.p.onchain(role, task.V)
 
     def options(self, ag, task, only=None, wallet=True):
-        """[(ganho, M_i)] que ag aceita nesta tarefa, do maior ganho ao menor, e que a carteira cobre."""
+        """[(ganho, M_i)] que ag aceita nesta tarefa e que a carteira cobre, na ordem de preferência dele: o
+        ganho mais o gosto por M_i."""
         out = []
         for acc in eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height):
             if only is not None and acc.mod_id not in only:
                 continue
             if wallet and ag.wallet.balance < self.need(ag.role, task, acc.offer.fee_share(ag.role, task.V)):
                 continue
-            s = ag.trader.score(self.tview(ag.role, task, acc))
+            v = self.tview(ag.role, task, acc, who=ag.aid)
+            s = ag.trader.score(v)
             if s > 0:
-                out.append((s, acc.mod_id))
-        out.sort(key=lambda x: (-x[0], x[1]))
-        return out
+                out.append((s + v.taste, s, acc.mod_id))
+        out.sort(key=lambda x: (-x[0], x[2]))
+        return [(s, m) for _, s, m in out]
 
     # ── a rodada do livro, uma por bloco ──
     @staticmethod

@@ -1,4 +1,5 @@
 """Mercado de moderadores (§8): ofertas, contas, cobertura e seleção (T10)."""
+from collections import Counter
 from dataclasses import dataclass, field
 
 from .params import agg_cap, coverage, frac
@@ -15,7 +16,7 @@ class Offer:
     v_max: int
     fee_bp: int                 # f_i(τ,V), em bp de V
     a_decl: int                 # A_i,τ declarada
-    kind: str = "R"             # R: reembolso da DAO da Bisq; I: auto-segurado
+    kind: str = "I"             # I: auto-segurado, só em BTC; R: reembolso em BSQ, só com a DAO no laço
     valid_until: int = 10**9    # altura de bloco
     services: frozenset = frozenset({"M", "Mi"})   # recrutar e parear (M), mediar e arbitrar (M_i)
     f_intake: int = 20_000      # F_intake cobrada no INTAKE, preço livre
@@ -41,8 +42,8 @@ class Offer:
 class ModAccount:
     """Estado do moderador, mantido pelo ambiente; o agente só age por mensagens ao Signer (§10.5)."""
     mod_id: str
-    b_i: int                    # lastro queimado na entrada (custo afundado)
-    k_i: int                    # carteira de reembolso: recebe f_i e reembolsos, paga D(V,d)
+    b_i: int                    # lastro queimado (custo afundado): quanto e quando é escolha dele
+    k_i: int                    # a carteira, única: recebe taxas; paga D(V,d), lastro, C_M e custos
     l_base: int                 # L_i,τ inicial: novos entrantes começam pequenos
     l_step: int                 # quanto cada (C, C) moderado em τ soma a L_i,τ
     coop: dict = field(default_factory=dict)
@@ -53,6 +54,12 @@ class ModAccount:
     failed_at: int | None = None                  # bloco em que falhou
     registry: set = field(default_factory=set)   # recibos pagos (condição 10)
     cm_locked: int = 0                            # C_M travada em propostas abertas
+    flows: Counter = field(default_factory=Counter)   # extrato: soma de cada tipo de movimento
+
+    def move(self, reason, amount):
+        """Todo satoshi que entra ou sai da carteira passa por aqui, com o motivo."""
+        self.k_i += amount
+        self.flows[reason] += amount
 
     def l_i(self, tau):
         return self.l_base + self.l_step * self.coop.get(tau, 0)

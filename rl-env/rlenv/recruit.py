@@ -71,9 +71,10 @@ class Recruiting:
         options = self.recruiters()
         if not options:
             return None
-        trader = pair.a if role == "A" else pair.b
+        trader, ag = pair.a if role == "A" else pair.b, pair.agents.get(role)
+        who = f"p{pair.pid}{role}" if ag is None else ag.aid
+        options.sort(key=lambda o: -self.taste(who, o[1].mod_id, 1))     # o empate não é ordem de entrada
         acc = trader.choose_recruiter([(acc, self.log.stats[acc.mod_id]) for _, acc in options])
-        ag = pair.agents.get(role)
         if ag is not None:
             try:
                 ag.wallet.debit(acc.offer.f_intake)
@@ -81,7 +82,7 @@ class Recruiting:
                 self.log.emit(self.turn, "book_refused", None, agent=ag.handle, rule=e.rule)
                 return None
         it = pair.intake = Intake(acc.mod_id, role, acc.offer.f_intake, self.turn + self.p.t_accept)
-        acc.k_i += it.fee
+        acc.move("F_intake", it.fee)
         self.log.emit(self.turn, "intakes", acc.mod_id, pid=pair.pid)
         answer = self.pol_of[acc.mod_id].intake(self.me(acc), self.info(pair))
         if answer:
@@ -101,7 +102,7 @@ class Recruiting:
         self.log.emit(self.turn, "refund_owed", it.rec, pid=pair.pid)
         honors = not acc.bankrupt and self.pol_of[it.rec].refund_intake(self.me(acc), self.info(pair))
         if honors and acc.k_i >= it.fee:
-            acc.k_i -= it.fee
+            acc.move("F_intake", -it.fee)
             it.refunded = True
             if it.role in pair.agents:
                 pair.agents[it.role].wallet.credit(it.fee)
@@ -124,7 +125,7 @@ class Recruiting:
                 if it and it.accepted:
                     self.refund(pair)
         self.pool = [p for p in self.pool if not p.done]
-        recs = self.recruiters()
+        recs = sorted(self.recruiters(), key=lambda r: r[1].mod_id)     # sem isto, a ordem de entrada pesaria
         self.rng.shuffle(recs)
         for pol, acc in recs:
             def visible(p):
@@ -154,7 +155,7 @@ class Recruiting:
             answers[r] = (pair.a if r == "A" else pair.b).respond_proposal(r, self.viable(pair, r, task))
             if answers[r] == "recusa":                  # recusa assinada em T_prop: queimada
                 acc.cm_locked -= cm
-                acc.k_i -= cm
+                acc.move("C_M", -cm)
                 self.log.emit(self.turn, "cm_burned", acc.mod_id, pid=pair.pid, to=r)
                 self.check_money(acc)
             elif answers[r] == "aceita":                # liberada no aceite
@@ -210,6 +211,6 @@ class Recruiting:
                 self.log.emit(self.turn, "signer_refused", tr.rec, tid=tr.tid, rule=e.rule)
                 continue
             if amount:
-                acc.k_i += amount
+                acc.move("bônus", amount)
                 tr.bonus[r] = amount
                 self.log.emit(self.turn, "bonus_paid", tr.rec, tid=tr.tid, by=r)

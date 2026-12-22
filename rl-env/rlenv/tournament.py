@@ -305,10 +305,12 @@ def ecology(M, generations=1000, tol=1e-13, x0=None):
 
 
 def moderator_net(table, freq, params=None):
-    """Líquido esperado de M_i por trade: f_i menos o que a DAO não reembolsa das disputas que M_i pagou."""
+    """Líquido esperado de M_i por trade: f_i menos o que as disputas lhe custam, D(V,d) e a transação do
+    pagamento. Só com a DAO no laço uma parte de D(V,d) volta."""
     p = params or Params()
-    unpaid = 1 - p.dao_approve_bp / BP * p.bsq_price_bp / BP
-    return sum(freq[xy] * (table[xy].fee - table[xy].paid * unpaid) for xy in CELLS)
+    unpaid = 1 - (p.dao_approve_bp / BP * p.bsq_price_bp / BP if p.dao else 0)
+    return sum(freq[xy] * (table[xy].fee - (table[xy].paid * unpaid + p.mining_fee if table[xy].paid else 0))
+               for xy in CELLS)
 
 
 def spearman(xs, ys):
@@ -428,8 +430,8 @@ def report(results, game=GAME, params=None):
         out.append(f"| {res.cond.key} | " + " | ".join(cells) + " |")
     out += ["", "## Seleção e o ganho do moderador", "",
             "Torneio ecológico: dinâmica do replicador sobre a matriz de payoffs, a partir da população uniforme. "
-            "(C, C) por trade é o G_i por trade (w = 1 neste trade). Líquido de M_i por trade: f_i menos o que a "
-            "DAO não reembolsa das disputas que M_i pagou.", "",
+            "(C, C) por trade é o G_i por trade (w = 1 neste trade). Líquido de M_i por trade: f_i menos o que as "
+            "disputas lhe custam, D(V,d) e a transação, do próprio bolso: não há DAO que reembolse.", "",
             "| Condição | Mundo | (C, C) uniforme | (C, C) após seleção | Líquido de M_i (uniforme → seleção) "
             "| Sobreviventes |", "| :-- | :-- | --: | --: | --: | :-- |"]
     for key, res in results.items():

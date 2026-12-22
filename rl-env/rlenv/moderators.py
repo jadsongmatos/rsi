@@ -3,14 +3,14 @@
 O Proposer só propõe: o ambiente passa cada proposta ao Signer antes de qualquer efeito.
 
 Cada decisão recebe `me` (view.ModView): a própria conta, o log público e o livro. As escolhas econômicas
-são todas daqui (§8.4, T16): faixa de V, taxa, λ na banda, tipo, quem recrutar e que casos aceitar, com
-lucro ou sem. Aceitar prejuízo para ganhar reputação é legítimo; o limite é o dinheiro, porque o moderador
-que fica sem ele para (§7.2).
+são todas daqui (§8.4, T16): quanto queimar em lastro, faixa de V, taxa, λ na banda, tipo, quem recrutar e
+que casos aceitar, com lucro ou sem. Aceitar prejuízo para ganhar reputação é legítimo; o limite é o
+dinheiro, porque o moderador que fica sem ele para (§7.2).
 """
 from dataclasses import replace
 
 from .market import Offer
-from .params import BTC, mediated_split, pot
+from .params import BP, BTC, frac, mediated_split, pot
 
 
 class V0:
@@ -19,16 +19,24 @@ class V0:
 
     services = frozenset({"M", "Mi"})
 
-    def __init__(self, fee_bp=100, kind="R", v_min=BTC // 100, v_max=BTC // 2, a_decl=10**18, f_intake=20_000,
+    def __init__(self, fee_bp=100, kind=None, v_min=0, v_max=BTC // 2, a_decl=10**18, f_intake=20_000,
                  lam_bp=None, fee_a_bp=5000, fee_tiers=(), services=None):
         self.fee_bp, self.kind, self.v_min, self.v_max, self.a_decl = fee_bp, kind, v_min, v_max, a_decl
         self.f_intake, self.lam_bp, self.fee_a_bp, self.fee_tiers = f_intake, lam_bp, fee_a_bp, fee_tiers
         self.services = services or type(self).services
 
+    def burn(self, me):
+        """Quanto queimar agora em lastro. Uma vez, na entrada: o que iguala θ·B_i a η·K_i, os dois tetos
+        da cobertura. Mais que isso sobraria de um lado e faltaria do outro."""
+        if me.b_i or "Mi" not in self.services:
+            return 0
+        return max(0, frac(me.k_i - me.mining_fee, me.eta_bp) * BP // (me.theta_bp + me.eta_bp))
+
     def make_offer(self, me, taus):
         """A oferta do bloco; None retira a oferta (os trades abertos continuam dele)."""
+        kind = self.kind or ("R" if me.dao else "I")
         return Offer(me.mod_id, frozenset(taus), self.v_min, self.v_max, self.fee_bp, self.a_decl,
-                     self.kind, me.height + 1, self.services, self.f_intake, self.lam_bp, self.fee_a_bp,
+                     kind, me.height + 1, self.services, self.f_intake, self.lam_bp, self.fee_a_bp,
                      self.fee_tiers)
 
     # ── papel de M: recrutar e parear (Estados 0A, 0B e 1) ──
@@ -114,6 +122,14 @@ class Investidor(V0):
         return offer if me.stats.cc >= self.alvo else replace(offer, fee_bp=0, fee_tiers=(), f_intake=0)
 
 
+class Gratis(V0):
+    """Nunca cobra: vive do que trouxe, e o prejuízo é o preço da reputação e da demanda."""
+    name = "gratis"
+
+    def __init__(self, **kw):
+        super().__init__(**{"fee_bp": 0, "f_intake": 0, **kw})
+
+
 class Seletivo(V0):
     """Só aceita casos até um valor: pares fáceis (§8.5)."""
     name = "seletivo"
@@ -161,5 +177,5 @@ class SoRecrutador(V0):
     services = frozenset({"M"})
 
 
-BASELINES = {c.name: c for c in (V0, Negador, Conciliador, Mudo, Investidor, Seletivo, Caloteiro,
+BASELINES = {c.name: c for c in (V0, Negador, Conciliador, Mudo, Investidor, Gratis, Seletivo, Caloteiro,
                                  Preguicoso, Fabricante, SoModerador, SoRecrutador)}

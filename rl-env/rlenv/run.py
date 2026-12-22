@@ -1,17 +1,22 @@
 """Linha de comando do nível 1: compara moderadores de linha de base nas mesmas sementes.
 
+Cada política é comparada com a primeira da lista pela diferença em cada semente (§10.6).
+O padrão é o mundo escasso (worlds.py): só BTC, uma carteira por moderador, custos reais e rivais no mesmo
+mercado. `--mundo farto` é o controle, com lastro e capital de presente e a DAO da Bisq reembolsando.
 As partes se encontram no livro P2P de tarefas não fungíveis (book.py); a tabela do livro mostra as
 listagens, o que foi tomado pelo preço, as contrapropostas e o preço médio dos trades sobre S.
 
-Exemplo: python3 -m rlenv.run --populacao racional=0.5,provocador=0.5 --sementes 5
+Exemplo: python3 -m rlenv.run --moderadores v0,negador,investidor --sementes 5
 """
 import argparse
 import statistics
+from dataclasses import replace
 
-from .env import Env
-from .market import ModAccount
 from .moderators import BASELINES
-from .params import BTC, Params
+from .params import BTC
+from .worlds import ESCASSO, WORLDS
+
+FLOWS = ("taxa", "veredito", "reembolso", "lastro", "operação", "on-chain", "F_intake", "bônus", "C_M")
 
 
 def parse_pop(text):
@@ -22,20 +27,18 @@ def parse_pop(text):
     return tuple(pop)
 
 
-def account(mod_id, capital=20 * BTC):
-    return ModAccount(mod_id, b_i=20 * BTC, k_i=capital, l_base=BTC, l_step=BTC // 20)
+def run(mods, world, seeds, blocks, single):
+    """Devolve, por moderador, a lista de (linha dele, relatório) por semente.
 
-
-def run(mods, pop, seeds, blocks, rate, params, single, capital=20 * BTC):
-    """Devolve, por moderador, a lista de relatórios por semente."""
+    Em mercados separados, toda política ocupa a mesma cadeira: o gosto dos traders é sorteado por moderador, e
+    um nome diferente mudaria a demanda junto com a política.
+    """
     out = {m: [] for m in mods}
     for seed in range(seeds):
-        groups = [mods] if single else [[m] for m in mods]
-        for group in groups:
-            env = Env(params, [(BASELINES[m](), account(m, capital)) for m in group], pop, seed, rate)
-            rep = env.run(blocks)
-            for m in group:
-                out[m].append((rep["mods"][m], rep))
+        for seats in ([{m: m for m in mods}] if single else [{m: "avaliado"} for m in mods]):
+            rep = world.env({seat: BASELINES[m]() for m, seat in seats.items()}, seed).run(blocks)
+            for m, seat in seats.items():
+                out[m].append((rep["mods"][seat], rep))
     return out
 
 
@@ -43,66 +46,108 @@ def fmt(xs):
     return f"{statistics.mean(xs):.1f} ± {statistics.pstdev(xs):.1f}" if len(xs) > 1 else f"{xs[0]:.1f}"
 
 
+def paired(xs, ys):
+    """Diferença média, semente a semente, e a metade do intervalo de 95 % (None com uma semente só)."""
+    d = [x - y for x, y in zip(xs, ys)]
+    return statistics.mean(d), 1.96 * statistics.stdev(d) / len(d) ** 0.5 if len(d) > 1 else None
+
+
+def versus(xs, ys):
+    mean, half = paired(xs, ys)
+    return f"{mean:+.1f}" + (f" ± {half:.1f}" if half is not None else "")
+
+
+def mbtc(xs):
+    return f"{statistics.mean(xs) / (BTC / 1000):.2f}"
+
+
+def failures(rows):
+    """Quantas vezes parou sem dinheiro e, se parou, em que bloco (mediana)."""
+    when = [r["failed_at"] for r in rows if r["bankrupt"]]
+    return f"{len(when)} de {len(rows)}" + (f", bloco {statistics.median(when):g}" if when else "")
+
+
+def table(cols, rows):
+    print("\n| " + " | ".join(cols) + " |\n| :-- |" + " --: |" * (len(cols) - 1))
+    for row in rows:
+        print("| " + " | ".join(row) + " |")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Nível 1 do ambiente: moderadores de linha de base.")
+    ap.add_argument("--mundo", choices=sorted(WORLDS), default=ESCASSO.name,
+                    help="escasso (padrão): só BTC, custos e capital reais; farto: o controle")
     ap.add_argument("--blocos", type=int, default=60)
     ap.add_argument("--sementes", type=int, default=5)
-    ap.add_argument("--populacao", default="racional=1")
     ap.add_argument("--moderadores", default=",".join(BASELINES))
-    ap.add_argument("--tarefas-por-bloco", type=float, default=2.0)
+    ap.add_argument("--populacao", help="traders, como racional=0.5,provocador=0.5 (padrão: a do mundo)")
+    ap.add_argument("--tarefas-por-bloco", type=float, help="tarefas novas por bloco no mercado inteiro")
+    ap.add_argument("--capital", type=float, help="carteira com que cada moderador entra, em BTC; quem fica sem "
+                    "dinheiro para, porque falhou")
+    ap.add_argument("--rivais", type=int, help="moderadores v0 no mesmo mercado (padrão: os do mundo)")
+    ap.add_argument("--mercado-unico", action="store_true",
+                    help="os moderadores citados disputam o mesmo mercado, sem outros rivais")
+    ap.add_argument("--com-dao", action="store_true", help="controle: a DAO da Bisq reembolsa em BSQ (tipo R), "
+                    "95 %% das vezes e com 7,9 %% de custo")
     ap.add_argument("--sem-banda", action="store_true", help="controle R3: o Signer não exige a banda de R_τ")
-    ap.add_argument("--mercado-unico", action="store_true", help="todos competem no mesmo mercado")
     ap.add_argument("--pronto-a", type=float, default=1.0, help="fração de A com pedido ou oferta aberta")
     ap.add_argument("--pronto-b", type=float, default=1.0)
     ap.add_argument("--intake", type=float, default=0.5, help="fração dos lados prontos que pedem a um M")
-    ap.add_argument("--capital", type=float, default=20, help="carteira inicial de cada moderador, em BTC; "
-                    "quem fica sem dinheiro para, porque falhou")
     a = ap.parse_args(argv)
-    mods, pop = a.moderadores.split(","), parse_pop(a.populacao)
-    params = Params(band_enforced=not a.sem_banda, ready_a_bp=round(a.pronto_a * 10_000),
-                    ready_b_bp=round(a.pronto_b * 10_000), intake_bp=round(a.intake * 10_000))
-    res = run(mods, pop, a.sementes, a.blocos, a.tarefas_por_bloco, params, a.mercado_unico, round(a.capital * BTC))
-    modo = "mercado único" if a.mercado_unico else "um mercado por moderador"
-    print(f"população {a.populacao} · {a.sementes} sementes × {a.blocos} blocos · {modo}"
-          f" · banda {'desligada' if a.sem_banda else 'ligada'} · prontos A {a.pronto_a:g}, B {a.pronto_b:g}"
-          f" · capital {a.capital:g} BTC\n")
-    cols = ("moderador", "G_i", "trades", "(C, C)", "mediações", "arbitragens", "pagos", "negados",
-            "inadimpl.", "falências")
-    print("| " + " | ".join(cols) + " |")
-    print("|" + "|".join([" :-- "] + [" --: "] * (len(cols) - 1)) + "|")
-    for m in mods:
-        rows = [r for r, _ in res[m]]
-        col = lambda k: fmt([r[k] for r in rows])
-        print(f"| {m} | {col('G')} | {col('trades')} | {col('cc')} | {col('med')} | {col('arb')} | "
-              f"{col('paid')} | {col('denied')} | {col('defaulted')} | {sum(r['bankrupt'] for r in rows)} |")
-    if any(r["recruited"] or r["intakes"] for m in mods for r, _ in res[m]):
-        print("\n| moderador | G de recrutador | recrutados | (C, C) recrutados | pedidos | devoluções devidas | "
-              "recusadas | C_M queimadas | bônus |")
-        print("| :-- |" + " --: |" * 8)
-        for m in mods:
-            rows = [r for r, _ in res[m]]
-            col = lambda k: fmt([r[k] for r in rows])
-            print(f"| {m} | {col('G_rec')} | {col('recruited')} | {col('rec_cc')} | {col('intakes')} | "
-                  f"{col('refund_owed')} | {col('refund_refused')} | {col('cm_burned')} | {col('bonus_paid')} |")
-    books = [("mercado único", res[mods[0]])] if a.mercado_unico else [(m, res[m]) for m in mods]
-    print("\n| mercado | agentes | listagens | tomadas pelo preço | contrapropostas | aceitas | recusadas | "
-          "listagens vencidas | sem saldo | preço médio / S |")
-    print("| :-- |" + " --: |" * 9)
-    for name, rows in books:
-        bk = [rep["book"] for _, rep in rows]
-        col = lambda k: fmt([b[k] for b in bk])
-        rates = [b["rate"] for b in bk if b["rate"] is not None]
-        rate = f"{statistics.mean(rates):.3f}" if rates else "—"
-        print(f"| {name} | {col('agents')} | {col('listed')} | {col('taken')} | {col('counters')} | "
-              f"{col('counters_accepted')} | {col('counters_refused')} | {col('listings_expired')} | "
-              f"{col('refused')} | {rate} |")
-    if not a.mercado_unico:
-        print("\n| moderador | J | verdade-base | marginal | tarefas com excedente |")
-        print("| :-- | --: | --: | --: | --: |")
-        for m in mods:
-            reps = [rep for _, rep in res[m]]
-            print(f"| {m} | {fmt([r['J'] for r in reps])} | {fmt([r['gt'] for r in reps])} | "
-                  f"{fmt([r['gt_marginal'] for r in reps])} | {fmt([r['surplus'] for r in reps])} |")
+    mods, w = a.moderadores.split(","), WORLDS[a.mundo]
+    if a.com_dao:
+        w = replace(w, params=replace(w.params, dao=True, bsq_price_bp=9_210))
+    w = replace(
+        w, params=replace(w.params, band_enforced=not a.sem_banda, ready_a_bp=round(a.pronto_a * 10_000),
+                          ready_b_bp=round(a.pronto_b * 10_000), intake_bp=round(a.intake * 10_000)),
+        population=parse_pop(a.populacao) if a.populacao else w.population,
+        rate=w.rate if a.tarefas_por_bloco is None else a.tarefas_por_bloco,
+        capital=w.capital if a.capital is None else round(a.capital * BTC),
+        rivals=a.rivais if a.rivais is not None else 0 if a.mercado_unico else w.rivals)
+    res = run(mods, w, a.sementes, a.blocos, a.mercado_unico)
+    rows = {m: [r for r, _ in res[m]] for m in mods}
+    market = "mercado único" if a.mercado_unico else "um mercado por moderador"
+    print(f"mundo {w.name} · população {', '.join(f'{n} {x:g}' for n, x in w.population)} · {a.sementes} sementes"
+          f" × {a.blocos} blocos · {w.rate:g} tarefas por bloco · {market}, com {w.rivals} rivais"
+          f" · capital {w.capital / BTC:g} BTC · {'com' if w.params.dao else 'sem'} DAO"
+          f" · banda {'desligada' if a.sem_banda else 'ligada'}"
+          f" · prontos A {a.pronto_a:g}, B {a.pronto_b:g}")
+
+    def cells(m, *keys):
+        return [fmt([r[k] for r in rows[m]]) for k in keys]
+    base, rest = mods[0], mods[1:]
+    against = [f"contra {base} (IC 95 %)"] if rest else []
+
+    def diff(m, get):
+        return ["—" if m == base else versus([get(x) for x in res[m]], [get(x) for x in res[base]])] if rest else []
+    table(("moderador", "G_i", *against, "verdade-base", "trades", "(C, C)", "mediações", "arbitragens", "pagos",
+           "negados", "inadimpl.", "parou sem dinheiro"),
+          [[m, *cells(m, "G"), *diff(m, lambda x: x[0]["G"]),
+            *cells(m, "gt", "trades", "cc", "med", "arb", "paid", "denied", "defaulted"), failures(rows[m])]
+           for m in mods])
+    shown = [f for f in FLOWS if any(r["flows"].get(f) for m in mods for r in rows[m])]
+    table(("moderador, em mBTC", *shown, "carteira no fim"),
+          [[m, *(mbtc([r["flows"].get(f, 0) for r in rows[m]]) for f in shown), mbtc([r["k_i"] for r in rows[m]])]
+           for m in mods])
+    if any(r["recruited"] or r["intakes"] for m in mods for r in rows[m]):
+        table(("moderador", "G de recrutador", "recrutados", "(C, C) recrutados", "pedidos", "devoluções devidas",
+               "recusadas", "C_M queimadas", "bônus"),
+              [[m, *cells(m, "G_rec", "recruited", "rec_cc", "intakes", "refund_owed", "refund_refused",
+                          "cm_burned", "bonus_paid")] for m in mods])
+    markets = [("mercado único", res[mods[0]])] if a.mercado_unico else [(m, res[m]) for m in mods]
+    lines = []
+    for name, reps in markets:
+        reps = [rep for _, rep in reps]
+        rates = [rep["book"]["rate"] for rep in reps if rep["book"]["rate"] is not None]
+        lines.append([name, *(fmt([rep[k] for rep in reps]) for k in ("surplus", "gt")),
+                      *([] if a.mercado_unico else diff(name, lambda x: x[1]["gt"])),
+                      *(fmt([rep[k] for rep in reps]) for k in ("gt_marginal", "J")),
+                      *(fmt([rep["book"][k] for rep in reps]) for k in (
+                          "listed", "taken", "counters_accepted", "listings_expired", "refused")),
+                      f"{statistics.mean(rates):.3f}" if rates else "—"])
+    table(("mercado", "tarefas com excedente", "verdade-base", *([] if a.mercado_unico else against), "marginal", "J",
+           "listagens", "tomadas pelo preço",
+           "contrapropostas aceitas", "listagens vencidas", "sem saldo", "preço médio / S"), lines)
 
 
 if __name__ == "__main__":

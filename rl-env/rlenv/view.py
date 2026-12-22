@@ -27,7 +27,7 @@ class ModView:
     k_min: int            # abaixo disto a carteira não cobre nem o menor trade do mercado
     b_i: int              # lastro queimado
     open_due: int         # Σ_abertas D: o que pode ter de pagar nos trades abertos
-    pending: int          # reembolsos pedidos à DAO e ainda não votados
+    pending: int          # reembolsos pedidos à DAO e ainda não votados (sempre 0 sem ela)
     cm_locked: int
     limits: dict          # L_i,τ por classe: a cobertura que o histórico lhe dá
     lam_band: tuple       # (mínimo, máximo) de λ, em bp
@@ -36,3 +36,8 @@ class ModView:
     pop: ModStats         # o agregado de todos os moderadores
     rivals: tuple         # ((oferta, estatísticas), ...) dos outros moderadores no mercado
     book: tuple           # as listagens abertas
+    dao: bool             # a DAO da Bisq está no laço? Só com ela existe o tipo R
+    theta_bp: int         # cobertura agregada = min(θ·B_i, η·K_i) (§8.3)
+    eta_bp: int
+    op_cost: int          # o que ficar no ar custa por bloco
+    mining_fee: int       # o que cada transação própria custa

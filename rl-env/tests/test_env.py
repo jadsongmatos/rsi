@@ -9,7 +9,8 @@ from rlenv.moderators import V0, Conciliador, Negador
 from rlenv.params import BP, BTC, Params, due, frac
 from rlenv.traders import Forced, Racional, Trader, TView
 
-P0 = Params(mining_fee=0, trade_fee_bp=0, dao_approve_bp=BP)   # sem custos: payoffs iguais aos da T14
+# sem custos, os payoffs são iguais aos da T14; com a DAO, que sempre reembolsa, o tipo R existe
+P0 = Params(mining_fee=0, maker_fee_bp=0, taker_fee_bp=0, dao=True, dao_approve_bp=BP)
 V, U, C = BTC // 10, 15 * BTC // 100, 4 * BTC // 100            # o exemplo da T14
 
 
