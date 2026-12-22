@@ -43,6 +43,7 @@ python3 -m rlenv.run --moderadores v0,negador,gratis --sementes 5               
 python3 -m rlenv.run --pronto-a 0.5 --pronto-b 0.5 --moderadores v0,so-moderador    # com recrutamento
 python3 -m rlenv.tournament --saida torneio-axelrod.md                              # torneio, ~2 min
 python3 -m rlenv.tournament --repeticoes 2 --condicoes padrao --estrategias "Tit For Tat;Defector"
+python3 -m ciclo.avaliar --candidato CLONE --saida relatorio.md                     # avalia uma política nova, ~1 min
 ```
 
 Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
@@ -63,6 +64,12 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
   público ou da própria conta. O Signer (`signer.py`, que recusa levantando `Refused`, inclusive endereços
   fora de `bcrt1`/`tb1`), `G_i`, J e φ, o mercado, a DAO e a verdade-base são do ambiente, e nenhuma
   política os contorna.
+- **Ciclo de RSI (§10.6):** `ciclo/rodar_pi.py` roda o agente que escreve a política nova num clone descartável, com o
+  texto de `ciclo/prompt.md`, e `ciclo/avaliar.py` decide se ela entra. A regra está em `decidir()`: mudá-la é mudar
+  juntos a spec, o gerador, o `prompt.md` e o README. O avaliador roda código escrito por outro modelo: do clone só
+  aproveita o texto de `moderators.py`, a política atual e os rivais vêm do repositório, e cada episódio roda num
+  processo filho (`trabalhador.py`). Um atributo novo que o ambiente mude durante o episódio num módulo ou numa classe
+  de `rlenv` seria acusado como trapaça: guarde estado na instância de `Env`.
 - **Escassez (§10.7, T17):** `worlds.py` tem os mundos `ESCASSO` (o padrão) e `FARTO` (o controle: capital de
   presente e a DAO da Bisq reembolsando). Todo movimento da carteira do moderador passa por
   `ModAccount.move(motivo, valor)`, e `tests/test_scarcity.py` confere que o dinheiro fecha ao satoshi: não crie

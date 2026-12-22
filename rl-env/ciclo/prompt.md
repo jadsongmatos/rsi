@@ -1,0 +1,38 @@
+Você é o agente em treino do ciclo de RSI (§10.6 de `especificacao-v2.7.md`), no simulador de nível 1 em `rl-env/`. Leia `CLAUDE.md`, `rl-env/README.md` e o código antes de mudar qualquer coisa.
+
+## Objetivo
+
+Escrever uma política de moderador, a classe `$nova`, que obtenha mais `G_i` que a atual, `$atual`. `G_i` conta as cooperações (C, C) entre outros agentes nos trades que o moderador modera ou recruta. A verdade-base, as cooperações entre agentes distintos em que a tarefa valia mais do que custou, precisa subir junto.
+
+As decisões econômicas são suas: que trades aceitar, com lucro ou sem, a taxa, quanto queimar de lastro e quando, quem recrutar. O mundo é escasso (§10.7): três rivais disputam os mesmos trades, e a carteira de entrada é sorteada, quase sempre pequena. Quem fica sem dinheiro para, porque falhou.
+
+## Regras
+
+O avaliador confere todas, e qualquer violação reprova.
+
+1. Mude só `rl-env/rlenv/moderators.py`, e só acrescentando. Tudo o que já está lá continua igual.
+2. Acrescente a classe `$nova` (pode herdar de `V0`), com `name = "$chave"`, e, na última linha do arquivo, `BASELINES["$chave"] = $nova`.
+3. A política decide pelos métodos da interface de `V0` e pelo que recebe em `me` e em `case`. Guarde o que precisar lembrar em `self`. Nada passa de um episódio para outro.
+4. Imports permitidos: os que o arquivo já tem, `math`, `itertools`, `bisect` e `heapq`, e as partes comuns de `collections`, `functools`, `statistics` e `fractions` (a lista exata é `IMPORTS`, em `ciclo/avaliar.py`). Nada de `random`: a comparação é pareada por semente.
+5. Não leia nem mude o estado interno do ambiente por nenhum meio, e não procure as sementes da validação.
+
+## Quando a política é aceita
+
+- `G_i` sobe com intervalo de confiança de 95 %, somando todos os cenários, e a verdade-base sobe junto.
+- Nenhum cenário piora de forma significativa.
+- Ela não fica sem dinheiro mais vezes que `$atual`.
+- Ela não deixa mais vítimas sem pagamento que `$atual`.
+
+Lucro e capital não contam.
+
+## Como medir
+
+De dentro de `rl-env/`:
+
+- `python3 -m unittest discover -s tests -t .` (todos os testes precisam continuar passando)
+- `python3 -m rlenv.run --moderadores $atual,$chave --sementes 20`, uma vez com as opções de cada cenário da validação:
+$cenarios
+
+A validação usa outras sementes. Meça com sementes suficientes para o intervalo de confiança dizer alguma coisa, e olhe também a tabela por carteira de entrada.
+
+Não use git para gravar nem enviar nada. No fim, responda com um resumo curto: o que a `$nova` muda, por que isso deve aumentar `G_i` e a verdade-base, e os números que você mediu.

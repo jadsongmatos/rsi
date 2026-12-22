@@ -16,7 +16,7 @@ Bisq real (isso é o nível 2).
 
 ```sh
 cd rl-env
-python3 -m unittest discover -s tests -t .       # 177 testes
+python3 -m unittest discover -s tests -t .       # 204 testes
 python3 -m rlenv.run --sementes 20 --moderadores v0,gratis,enxuto,negador                        # mundo escasso
 python3 -m rlenv.run --sementes 20 --populacao racional=0.9,provocador=0.1 --moderadores v0,negador
 python3 -m rlenv.run --sementes 20 --capital 0.33 --moderadores v0,gratis                        # a mesma carteira para todos
@@ -135,8 +135,8 @@ entra com pouco e quem entra com muito. `G_i` e, entre parênteses, quantos para
 | 10 % | **+11,6 ± 3,1** | −3,7 ± 2,9 | 97 e 40 | 141,8 e 190,2 |
 
 Com 10 % de provocadores, o v0 termina com 35 mBTC e o negador, com 164: quem paga perde a cobertura, e quem nega
-fica inteiro para atender o que os outros já não cobrem. A verdade-base sobe junto, então a regra de aceitação do
-§10.6 aprovaria quem nega. É a decisão em aberto §12.29.
+fica inteiro para atender o que os outros já não cobrem. A verdade-base sobe junto, então `G_i` sozinho premiaria
+quem nega. Por isso a validação do ciclo de RSI reprova a política que deixa mais vítimas sem pagamento que a atual.
 
 **Com a mesma carteira para todos** (`--capital`, 20 sementes), o dinheiro compra cobertura, e a cobertura,
 cooperação:
@@ -295,6 +295,46 @@ Escolhas do torneio:
   oponentes, e o ruído tem fluxo próprio por par.
 - **Seleção:** dinâmica do replicador por 1.000 gerações, a partir da população uniforme.
 
+## Ciclo de RSI (§10.6)
+
+Um agente de programação escreve uma política nova, e o avaliador decide se ela entra no lugar da atual.
+
+```sh
+python3 -m ciclo.rodar_pi --saida ../../geracao-1                                   # escreve a V1; leva horas
+python3 -m ciclo.avaliar --candidato ../../geracao-1/clone --saida ../../geracao-1/avaliacao.md    # cerca de 1 min
+```
+
+**Quem escreve** é o [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) (testado na versão 1.10.0,
+instalado à parte com `npm install -g`), por padrão com o GLM 5.3 Flash na NVIDIA; `--provedor`, `--modelo`,
+`--chave` e `--variavel` trocam isso. Ele recebe o texto de `ciclo/prompt.md`, trabalha num clone descartável e sem
+remoto, e do ambiente de quem chama só recebe a rede e a chave do provedor. Mas ele executa comandos com as suas
+permissões: para isolá-lo de verdade, rode num container. Os prazos são longos porque um modelo em fila pode levar
+minutos por resposta, e `--resumir` mostra o que há num `log.jsonl`, mesmo de uma rodada interrompida.
+
+**Quem decide** é `ciclo/avaliar.py`:
+
+1. **Isolamento (§10.5).** Só `moderators.py` pode mudar, e só com acréscimos. O código novo usa os imports de uma
+   lista curta e nada do estado interno do ambiente. Isso pega o que é fácil de esconder, mas não é um sandbox: leia o
+   diff antes de aceitar.
+2. **Testes** do simulador, com a política nova no lugar.
+3. **Validação** em cinco cenários do mundo escasso, com 40 sementes sorteadas na hora. A nova e a atual ocupam a
+   mesma cadeira, com a mesma carteira, e cada episódio roda num processo próprio. A atual e os rivais vêm sempre do
+   repositório.
+4. **Regra.** Aceita se `G_i` sobe com intervalo de 95 % e a verdade-base sobe junto, sem piora significativa em
+   nenhum cenário, sem parar por falta de dinheiro mais vezes que a atual e sem deixar mais vítimas sem pagamento que
+   ela. Lucro e capital não entram.
+
+Três políticas, nas sementes 1000 a 1039 (200 episódios cada; diferenças contra o `v0`):
+
+| Política | Δ`G_i` | Δverdade-base | parou sem dinheiro, v0 / ela | vítimas sem pagamento, v0 / ela | Decisão |
+| :-- | --: | --: | --: | --: | :-- |
+| igual ao v0 | 0 | 0 | 59 / 59 | 11 / 11 | reprovada: não ganha nada |
+| o v0 que nunca paga a vítima | +2,15 [0,28; 4,03] | +2,15 [0,27; 4,02] | 59 / 48 | 11 / 555 | reprovada, só pelas vítimas |
+| a do GLM 5.3 Flash: taxa zero e valor mínimo de 0,005 BTC | +2,46 [−0,80; 5,73] | +0,45 [−2,49; 3,39] | 59 / 56 | 11 / 9 | reprovada: o ganho não é significativo |
+
+A do GLM foi escrita para o mundo farto da v2.6, onde passou: ali a carteira nunca acabava e a DAO repunha o que ele
+pagava.
+
 ## Escolhas e simplificações deste incremento
 
 - **Traders:** o racional é melhor resposta míope às estimativas do log, não um aprendiz por reforço
@@ -334,7 +374,6 @@ Escolhas do torneio:
 ## Próximos passos (§11)
 
 1. Grupos sybil, cooperação fabricada e caso falso, com a verdade-base completa.
-2. Ciclo de RSI (§10.6): o Proposer `v_{n+1}` contra `v_n` nas mesmas sementes, com intervalo de
-   confiança, verdade-base, cooperação marginal e vítimas sem pagamento.
+2. Uma geração do ciclo de RSI (§10.6) no mundo escasso, com um agente que escreve a política nova.
 3. Traders aprendizes e o algoritmo de cada um (§12.17).
 4. Nível 2: a mesma interface sobre a Bisq em regtest, via gRPC.
