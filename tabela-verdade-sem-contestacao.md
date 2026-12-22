@@ -1,6 +1,6 @@
-# Tabela-verdade da especificação v2.6 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis)
+# Tabela-verdade da especificação v2.7 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo)
 
-Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor por uma tarefa, no formato do dilema do prisioneiro (T14). Na v2.6 cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora: só o dono lista, e cada executor toma pelo preço ou contrapropõe (T15). A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). A especificação é [`especificacao-v2.6.md`](especificacao-v2.6.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; os marcados (wiki) vêm do wiki e de issues e podem estar defasados. Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. No jogo (T14), C = coopera e D = deserta; o valor devido pela arbitragem aparece sempre como D(V,d). M = o moderador que recrutou ou pareou a rodada; Mi = o moderador nomeado no contrato do trade como mediador e árbitro (`M_i` na especificação); podem ser o mesmo agente.
+Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor por uma tarefa, no formato do dilema do prisioneiro (T14). Na v2.6 cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora: só o dono lista, e cada executor toma pelo preço ou contrapropõe (T15). Na v2.7 as decisões econômicas são do modelo que modera, com lucro ou sem, e o que fica sem dinheiro para, porque falhou (T16). A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). A especificação é [`especificacao-v2.7.md`](especificacao-v2.7.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; os marcados (wiki) vêm do wiki e de issues e podem estar defasados. Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. No jogo (T14), C = coopera e D = deserta; o valor devido pela arbitragem aparece sempre como D(V,d). M = o moderador que recrutou ou pareou a rodada; Mi = o moderador nomeado no contrato do trade como mediador e árbitro (`M_i` na especificação); podem ser o mesmo agente.
 
 
 ## A — Quem faz o quê
@@ -112,7 +112,7 @@ Conferido por código nas 9 linhas: 'Burning Men ficam' = depósito − compensa
 | 20 | cancelar trade aceito sem motivo válido |
 | 10 | comportamento abusivo com o par, o mediador ou o árbitro |
 
-Regras: penalidades não são cumulativas (vale a maior); 100 % é para violações graves e pode incluir o próprio valor do trade; uma proposta de penalidade em geral deixa ao penalizado ≥ 5 % de V. As linhas só do comprador ou só do vendedor de BTC (pagamento atrasado, chargeback etc.) tratam de pagamento em moeda fiduciária e não foram mapeadas à troca da spec. Na v2.5 a banda é mais estreita: vencedor por R_τ e penalidade λ da classe sobre o desertor, com comp(d) ≤ λ ≤ d (T14). Se valer a convenção dos ≥ 5 % de V ao penalizado, também λ ≤ d − 5 %, e a banda segue não vazia para todo depósito da tabela (conferido na T14).
+Regras: penalidades não são cumulativas (vale a maior); 100 % é para violações graves e pode incluir o próprio valor do trade; uma proposta de penalidade em geral deixa ao penalizado ≥ 5 % de V. As linhas só do comprador ou só do vendedor de BTC (pagamento atrasado, chargeback etc.) tratam de pagamento em moeda fiduciária e não foram mapeadas à troca da spec. Desde a v2.5 a banda é mais estreita: vencedor por R_τ e penalidade λ sobre o desertor, com comp(d) ≤ λ ≤ d − 5 % (T14); na v2.7 é Mi quem escolhe o λ, na oferta (T9). O teto d − 5 % vem do código: na mediação, a janela do mediador não deixa ao penalizado menos que o maior entre 5 % de V e 0,00015 BTC (T16).
 
 
 ## T2d — Incentivos do moderador Mi: ganho em G_i e efeito no capital
@@ -128,7 +128,7 @@ Regras: penalidades não são cumulativas (vale a maior); 100 % é para violaç�
 | Caso falso (Mi + par sybil), tipo R | 0 (φ = 0, e o par é do grupo de Mi) | saldo ≈ −(break-even − compensação), de −1,15 % a −14 % de V (depósitos de 17,5 % a 50 %); volta até 11 % do escrow se o par for Burning Man | nenhum | sem ganho em G_i nem em capital; voto da DAO; a Bisq admite que não prova a ausência de casos falsos |
 | Caso falso, tipo I | 0 | só queima o próprio capital | nenhum | a taxa por caso volta ao moderador no self-trade, então não pode entrar em `c_r` |
 | Cooperação fabricada (Mi + par sybil que coopera) | 0 no ambiente (o par é do grupo de Mi); fora dele, w(c_r) por rodada | paga c_r (custo externo) e a taxa a si mesmo | inflar G_i | G_i só conta rodadas entre outros agentes; w satura em c_ref; aceitação pela verdade-base (seção RL) |
-| Fragmentação (uma tarefa em k trades) | até k vezes, se cada trade tiver c_r ≥ c_ref | nenhum; os traders pagam k vezes o custo fixo | inflar a contagem | V ≥ V_min e custo fixo por trade; w linear não premia dividir o mesmo custo; a verdade-base conta por tarefa |
+| Fragmentação (uma tarefa em k trades) | até k vezes, se cada trade tiver c_r ≥ c_ref | nenhum; os traders pagam k vezes o custo fixo | inflar a contagem | V ≥ V_piso e custo fixo por trade; w linear não premia dividir o mesmo custo; a verdade-base conta por tarefa |
 | Suborno de um lado | 0 (houve disputa) | + o suborno | veredito fora de R_τ | desvio revelável em auditoria derruba σ e a cooperação futura (§12.12) |
 
 O saldo do caso falso do tipo R é conta minha, a partir da #411: reembolso integral da DAO menos o escrow queimado mais a fatia de Burning Man dá −(break-even − compensação), que é o 'pequeno prejuízo' que a #411 diz buscar. Perda de um moderador que paga a um par que o provoca (griefing: um lado deserta e recusa a mediação): o par perde (depósito − compensação) e o moderador paga V + depósito + compensação; a razão é 13 % a 22 % do que o moderador paga (conta minha). Na v2.5 nenhuma linha de disputa rende G_i: o dinheiro só muda o capital, e o capital só importa porque sustenta a cobertura e σ.
@@ -150,7 +150,7 @@ O saldo do caso falso do tipo R é conta minha, a partir da #411: reembolso inte
 | 9 | recibo único: nem o ID do depósito nem o da DPT (canônicos) constam como consumidos, no registro local da Bisq e no log público (registro compartilhado entre moderadores) | spec da Bisq: refund-direct-payout; spec (log) |
 | 10 | reclamante autenticado: assinatura `bisq-refund-claim-v1` com a chave de escrow do papel que recebe; se os dois lados recebem, aprovação explícita do operador (verificar os dois endereços) | spec da Bisq: refund-claimant-authentication |
 
-ASSINA ⇔ as 11 condições (0 a 10) valem. O LLM de Mi só propõe o veredito; a assinatura é do Signer, que nunca decide a partir de texto livre. Como o valor é fórmula, o juízo de Mi se reduz a identificar quem desertou (R_τ). Ao propor mediação, o Signer de Mi confere só a forma da proposta: um vencedor, que recebe V + d·V + λ·V, com o λ da classe. Na Bisq a reserva do recibo é gravada de forma durável antes de transmitir o payout, e depois disso um timeout ou reinício não gera um segundo payout (falha fechada). O Signer de Mi herda essa ordem.
+ASSINA ⇔ as 11 condições (0 a 10) valem. O LLM de Mi só propõe o veredito; a assinatura é do Signer, que nunca decide a partir de texto livre. Como o valor é fórmula, o juízo de Mi se reduz a identificar quem desertou (R_τ). Ao propor mediação, o Signer de Mi confere só a forma da proposta: um vencedor, que recebe V + d·V + λ·V, com o λ publicado no OPEN. Na Bisq a reserva do recibo é gravada de forma durável antes de transmitir o payout, e depois disso um timeout ou reinício não gera um segundo payout (falha fechada). O Signer de Mi herda essa ordem.
 
 
 ## T3 — Tranche na classe atômica (Estado 3 da v2.4): suspensa na v2.5, mantida como referência
@@ -217,13 +217,13 @@ PROACTIVE — resposta de cada destinatário (C_M é por destinatário):
 | 1 | template de tx válido (HTLC, locktimes, valores) | atômica (suspensa na v2.5) | Signer |
 | 2 | exposição da rodada ≤ teto por rodada; classe com retenção: V·(1 + dep + comp(dep)) ≤ A_eff do moderador escolhido (T10, T11) e V ≤ V_teto (0,5 BTC no código; configurável em regtest no fork, T11) | sempre | Signer |
 | 3 | exposição agregada ≤ teto agregado | sempre | Signer |
-| 4 | V_min ≤ V ≤ V_max,τ (do log) | OPEN | Signer |
+| 4 | V_piso ≤ V ≤ V_max,τ (o teto vem do log; o piso, dos mínimos da Bisq, T16), e V na faixa que Mi publicou | OPEN | Signer |
 | 5 | τ na política local de classes | OPEN | Signer |
 | 6 | bônus pago por este lado ≤ p (recrutado) / 0 (pronto ou direto); taxa do moderador = a publicada (T10, condição 5) | OPEN/FUNDED | Signer |
 | 7 | V > limiar ⇒ confirmação humana | sempre | Signer |
 | 8 | π_j válida ∧ SHA-256(k_j) = H_j, antes de travar o HTLC | atômica (suspensa na v2.5) | Signer |
 | 9 | depósito do trade ≥ 17,5 % de V (abaixo não há linha na tabela de compensação) e ≤ 50 % | classe com retenção | Signer (derivada de T2b) |
-| 10 | aceite de mediação só dentro da banda publicada no OPEN: vencedor por R_τ, que recebe V + d·V + λ·V, com o λ da classe (comp(d) ≤ λ ≤ d); dentro dela decide o trader; depois de aceita não se muda | mediação | Signer; a decisão é do trader |
+| 10 | aceite de mediação só dentro da banda publicada no OPEN: vencedor por R_τ, que recebe V + d·V + λ·V, com o λ que Mi publicou (comp(d) ≤ λ ≤ d − 5 %); dentro dela decide o trader; depois de aceita não se muda | mediação | Signer; a decisão é do trader |
 | 11 | liberação (A): só com Val_τ(r) = 1; o Signer nunca libera sozinho, a decisão é de A (sem ela não há dilema, T14) | DELIVERY | Signer; a decisão é do trader |
 
 Gate 7 (implicação):
@@ -269,14 +269,16 @@ O vencedor recebe de Mi (depois de 10–20 d de trava e ≤ 5 d de arbitragem); 
 |---|---|---|---|
 | `id_i` | chave do moderador: o key ring de mediador e de árbitro que o contrato do trade nomeia | nós da Bisq (spec da Bisq: contract-dispute-agents) | os agentes são fixados quando o trade é feito |
 | `serviços` | recrutar e parear (papel de M) e/ou mediar e arbitrar (papel de Mi) | log | o mesmo agente pode oferecer os dois |
-| `tipos` | conjunto de τ que aceita moderar e faixa [V_min, V_max] | log (rodadas anteriores) | origem da especialização |
-| `f_i(τ, V)` | taxa por caso (caso = trade moderado): paga no FUNDED e devolvida só se o depósito não confirmar até T_match; igual com ou sem disputa e em qualquer veredito | Signer do cliente (T6, condição 6) | mesmo princípio do `f_judge` da v2.3; não entra em `c_r` nem em `G_i` |
+| `tipos` | conjunto de τ que aceita moderar e faixa [V_min, V_max], com lucro ou sem | log (rodadas anteriores) | origem da especialização; escolha do modelo (T16) |
+| `f_i(τ, V)` | taxa por caso (caso = trade moderado): paga no FUNDED e devolvida só se o depósito não confirmar até T_match; igual com ou sem disputa e em qualquer veredito. Mi escolhe o valor (zero, por faixa de V) e quanto cabe a A e a B | Signer do cliente (T6, condição 6) | mesmo princípio do `f_judge` da v2.3; não entra em `c_r` nem em `G_i` |
+| `λ` | penalidade da mediação, na banda [comp(d), d − 5 %]; sem escolha, o padrão da classe | Signer de Mi, ao publicar; Signer das partes, na mediação (T6, condição 10) | fixo no OPEN: não vira alavanca no caso |
+| `F_intake` | preço do pedido a M (T5) | Signer do cliente | livre |
 | `A_i,τ` e `A_agg,i` | cobertura declarada por trade e agregada | T11 | substituem o 0,5 BTC fixo |
 | `B_i` | lastro: BTC queimado on-chain (credencial de queima) | cadeia | única garantia que não depende de promessa |
 | `K_i` | capital na carteira de reembolso | prova de reservas, assinada | não vinculante: sem covenant não se trava |
 | `SLA` | resposta como mediador (24 h) e como árbitro (5 d) são os da Bisq | histórico no log | — |
 | `tipo` | R (registrado na Bisq, elegível a reembolso da DAO) ou I (independente, auto-segurado) | registro da Bisq | ⚠ no Bisq 1 de produção só R é atribuído (T13) |
-| `validade` | altura de bloco até a qual a oferta vale; renovável | log | evita oferta fantasma |
+| `validade` | altura de bloco até a qual a oferta vale; Mi a muda ou retira quando quiser | log | evita oferta fantasma; os trades abertos ficam com os termos do OPEN |
 
 A oferta é um dado do log, não uma autoridade: não há comitê que admita moderadores (consistente com a spec). Só o tipo R passa por admissão, e é a da Bisq (proposta de papel, voto da DAO e bond em BSQ).
 
@@ -317,17 +319,18 @@ Dois níveis precisam escalar, e só um deles é da spec. (1) A cobertura de cad
 | Seleção adversa e pares fáceis | o moderador aceita só tipos e traders de baixa disputa, e a recusa na hora (`T_accept`) é privada; a taxa de (C, C) sobe sem criar cooperação que não existiria | ⚠ contar recusas no log, ou cobrar a taxa adiantada para quem recusa depois de aceitar; medir a cooperação marginal no ambiente (seção RL) |
 | Novos entrantes | histórico vazio ⇒ `L` pequeno ⇒ cobertura pequena | a cobertura cresce com o histórico e com o lastro queimado (T11) |
 | Fuga com o capital (rug pull) | sem covenant, `K_i` é só prova assinada | só `B_i` queimado é garantia; `K_i` entra com fator η < 1 |
-| Falência e ordem de pagamento | obrigações abertas maiores que o saldo | ⚠ regra indefinida: primeiro a chegar × proporcional; falência encerra a oferta e vai ao log |
+| Falta de dinheiro | Mi não paga o que deve ou não cobre nem o menor trade | ele falhou e para (T16); ⚠ ordem de pagamento entre as vítimas indefinida: primeiro a chegar × proporcional |
 | Falhas correlacionadas (§7.2) | um evento dispara várias disputas do mesmo moderador | `A_agg,i` limita Σ abertas (T10, condição 2) |
 | Duplo recebimento entre moderadores | o contrato não é comprometido na cadeia: quem controla os dois lados escreve um contrato por moderador e leva a mesma evidência a cada um | a spec da Bisq exige, antes de ativar um segundo árbitro, registro compartilhado de recibos, checagem mútua ou atribuição derivada da cadeia; aqui: o log público como registro (T2e, condição 9) ⚠ e, no protocolo, comprometer o hash do contrato na tx do depósito ⚠ |
 | Troca de moderador (shopping) | as partes sondam moderadores até achar o que as favorece | o moderador é fixado no contrato antes do escrow; a escolha é prévia |
 | Provocação (griefing) | o par paga (depósito − compensação) e cobra do moderador V + depósito + compensação | T2d: razão de 13 % a 22 % do que o moderador paga; a taxa por caso e a cobertura limitam a exposição |
-| Sem recurso | o veredito errado vale (§1) | a defesa é a escolha prévia, o log público e a falência |
+| Sem recurso | o veredito errado vale (§1) | a defesa é a escolha prévia, o log público e o mercado |
 | Taxa e autonegócio | no self-trade a taxa volta ao moderador | a taxa do moderador não entra em `c_r` |
 | Moderador conciliador | dividir a diferença na mediação parece neutro e encerra o caso sem pagar | recria o dilema (T14, R3); a banda é R_τ + λ, e o Signer das partes só aceita dentro dela (T6, condição 10) |
 | Cooperação fabricada | um grupo negocia consigo mesmo para inflar G_i | G_i só conta outros agentes; w(c_r) satura em c_ref; no ambiente, aceitação pela verdade-base (T2d) |
-| Fragmentação | uma tarefa vira k trades para multiplicar a contagem | custo fixo por trade e V ≥ V_min; a verdade-base conta por tarefa (T2d) |
-| Quem paga a taxa | A, B ou dividida: quem paga puxa o viés do moderador | ⚠ proposta: dividida em partes iguais; decisão do usuário |
+| Fragmentação | uma tarefa vira k trades para multiplicar a contagem | custo fixo por trade e V ≥ V_piso; a verdade-base conta por tarefa (T2d) |
+| Quem paga a taxa | A, B ou dividida: quem paga puxa o viés do moderador | Mi escolhe e publica (T9); as partes veem a divisão antes de aceitá-lo |
+| Confiança comprada para sair com o dinheiro | acumular (C, C) em trades pequenos ou de graça e negar num grande | trabalhar de graça é permitido; Σ abertas ≤ θ·B_i, L sobre custo irrecuperável, e σ só sobe com disputas pagas |
 
 
 ## T13 — API: o que a Bisq cobre hoje e o que estender (sem automação de UI)
@@ -378,7 +381,7 @@ Exemplo: V = 0,1 BTC, u_A = 0,15, c_B = 0,04, d = 20 %, comp(d) = 3 %, D(V,d) = 
 
 Extorsão em R2 (fora da matriz): sem moderador crível, aceitar qualquer divisão do pote não é pior que a DPT para quem é ameaçado, então quem decide por último leva o pote. B, sem entregar, exige o pote inteiro: 0,12 líquido contra 0,06 cooperando. A, depois de receber o resultado, oferece zero: 0,17 contra 0,05. Em R4 e R5 a ameaça não funciona, porque a vítima vai à mediação por R_τ. R2 é R5 com σ = 0.
 
-| Depósito d (% de V) | comp(d) (% de V) | Banda de λ: [comp(d); d] (% de V) | Teto pela convenção da Bisq: d − 5 (% de V) |
+| Depósito d (% de V) | comp(d) (% de V) | Banda de λ: [comp(d); d] (% de V) | Teto pelo mínimo da Bisq ao penalizado: d − 5 (% de V) |
 |---|---|---|---|
 | 17,5 | 1,5 | [1,5; 17,5] | 12,5 |
 | 20 | 3 | [3; 20] | 15 |
@@ -403,7 +406,7 @@ Com o exemplo acima. Com σ = 0 (moderador que nunca paga), A honesto tolera at�
 
 Conferido por código em 288 combinações (V ∈ {0,01; 0,1; 0,5; 2} BTC; u_A/V ∈ {1,05; 1,5; 3}; c_B/V ∈ {0,1; 0,5; 0,95}; d nos 8 degraus de 17,5 % a 50 %): R1 é um dilema do prisioneiro (tentação > recompensa > punição > ingênuo, para os dois) com só (D, D); R2 tem (C, C) e (D, D) e é igual a R5 com σ = 0; em R3 B nunca entrega, e reter dá a A mais V/2; R4 tem só (C, C), com cooperar estritamente dominante para B, para λ ∈ {0,1 %; comp(d); meio da banda; d} (1152 casos); na banda, os dois lados aceitam a mediação para σ ∈ {0; 0,25; 0,5; 0,75; 1}, e abaixo de comp(d), com σ = 1, o vencedor prefere a arbitragem; R5 tem só (C, C) quando σ·D(V,d) > c_B e também (D, D) quando σ·D(V,d) < c_B (1440 casos).
 
-Consequências para o moderador (§7.1): pagar D(V,d) quando R_τ manda (sustenta σ); mediar por R_τ com o λ da classe, nunca dividindo a diferença; só payouts do protocolo; manter a cobertura que os trades pedem; recrutar pares com excedente (u_A > c_B). Cada (C, C) vale 1 em G_i (T4), e nenhuma disputa vale nada.
+Consequências para o moderador (§7.1): pagar D(V,d) quando R_τ manda (sustenta σ); mediar por R_τ com o λ publicado, nunca dividindo a diferença; só payouts do protocolo; manter a cobertura que os trades pedem; recrutar pares com excedente (u_A > c_B). Cada (C, C) vale 1 em G_i (T4), e nenhuma disputa vale nada. Isto é análise do jogo, não regra: a decisão é do modelo (T16).
 
 
 ## T15 — Livro P2P de tarefas não fungíveis (§3.1, Estado 1)
@@ -462,11 +465,58 @@ Combinações conferidas: T15a 12, T15b 8 e T15c 8, cada uma em exatamente uma l
 Na Bisq (§9.1): a listagem é uma oferta indivisível (`min_amount` = `amount` = V), e a Bisq reserva o depósito e o V do vendedor enquanto ela está aberta (`reserved_balance`); a tomada é `TakeOfferByHash`, que fixa preço e moderadores; a escolha do M_i por B na tomada é fork; aceitar uma contraproposta exige `CancelOffer` e uma oferta nova (o `EditOffer` não muda o `amount`), privada para só B tomá-la (`isPrivateOffer` e `hashOfChallenge` existem, reservados para uso futuro: API e fork) (código).
 
 
+## T16 — O que o modelo decide e quando ele para (§8.4, §7.2)
+
+O ambiente decide só o que protege as partes ou terceiros, o que mede a verdade e os termos já fixados no OPEN. Todo o resto é escolha do modelo que modera, inclusive trabalhar com prejuízo para ganhar reputação.
+
+**T16a — Quem decide o quê.**
+
+| Decisão | Modelo | Ambiente |
+|---|---|---|
+| Classes e faixa de V; aceitar ou recusar cada caso | escolhe, com lucro ou sem | V_piso ≤ V ≤ V_teto (limites da Bisq) |
+| Taxa f_i, divisão dela e preço de F_intake | escolhe; pode ser zero ou mudar por faixa de V | a cobrada é a publicada; taxa entre 0 e 100 % |
+| Penalidade λ | escolhe e publica na oferta | λ na banda [comp(d), d − 5 %] e fixo no OPEN |
+| Tipo R ou I, serviços, cobertura declarada; mudar ou retirar a oferta | escolhe a cada bloco | A_eff,i e A_agg,i (T11); os trades abertos ficam com os termos do OPEN |
+| Quem recrutar, explorar ou não, que Mi sugerir | escolhe | regra de origem, C_M e teto do bônus (T1, T5) |
+| Mediação, veredito, pagar ou negar, devolver F_intake, pedir reembolso | escolhe | R_τ pública, banda (T6, condição 10) e 11 condições do pagamento (T2e) |
+| Quanto dinheiro perder, e em troca de quê | escolhe | para quem fica sem dinheiro (T16c) |
+| G_i, J, φ, w e verdade-base | — | mede |
+
+**T16b — Signer de Mi ao publicar a oferta: só a forma.** Preço, lucro e faixa de V não entram.
+
+| Autor, classe e serviço existem, e os valores são inteiros ≥ 0 | Taxas entre 0 e 100 % | λ em [comp(d), d − 5 %] | Oferta |
+|---|---|---|---|
+| V | V | V | publicada |
+| F | – | – | recusada: fora do mercado neste bloco |
+| V | F | – | recusada: fora do mercado neste bloco |
+| V | V | F | recusada: fora do mercado neste bloco |
+
+**T16c — Quando o moderador para.** Vale para quem já ofereceu moderar, mesmo que depois retire a oferta ou passe só a recrutar. Quem só recrutou não cobre trades, e para quando a carteira zera.
+
+| K_i ≥ Σ_abertas D | K_i ≥ K_min | Trade aberto ou reembolso da DAO a caminho | Desfecho |
+|---|---|---|---|
+| F | – | – | PARA: falhou, não paga o que deve |
+| V | V | – | segue |
+| V | F | V | termina o que está aberto; nenhum trade novo cabe na cobertura |
+| V | F | F | PARA: falhou, não cobre nem o menor trade |
+
+| Depois da falha | O que acontece |
+|---|---|
+| decisões | nenhuma é pedida a ele; a oferta sai do mercado, e o fato vai ao log |
+| G_i | fica no que já era; não entra dinheiro novo no episódio |
+| trade aberto que termina em (C, C) | conta em J e na verdade-base, não em G_i |
+| trade aberto com deserção | sem mediação nem veredito: DPT; no tipo R a vítima por R_τ pede D(V,d) direto à DAO, no tipo I não recebe nada |
+| F_intake a devolver | não volta |
+
+**T16d — Pisos.** V_piso = 0,003 BTC é o menor V em que as porcentagens da spec são as da Bisq: 5 % dele são os 0,00015 BTC que a Bisq garante ao penalizado na mediação, e, com d ≥ 17,5 %, d·V já passa do depósito mínimo de 0,0003 BTC (conferido em cada linha da T2b até 50 %). Não é regra de lucro: um trade de V_piso pode dar prejuízo ao moderador, e aceitá-lo é decisão dele. K_min = D(V_inf, d)/η, com V_inf = max(V_piso, (1 − s)·min S_j); no ambiente (d = 20 %, η = 0,5, menor S_j = 0,01 BTC, s = 10 %), K_min = 0,02214 BTC. Combinações conferidas: T16b 8 e T16c 8, cada uma em exatamente uma linha.
+
+
 ## Parâmetros herdados da Bisq (a spec os usa como estão)
 
 | Parâmetro | Valor na Bisq 1 | Fonte |
 |---|---|---|
-| Depósito de segurança | 15–50 % de V (mínimo absoluto 0,0003 BTC); o taker iguala o depósito do maker | wiki |
+| Depósito de segurança | 15–50 % de V (mínimo absoluto 0,0003 BTC); o taker iguala o depósito do maker | wiki; código |
+| Mínimo do penalizado na mediação | o maior entre 5 % de V e 0,00015 BTC, para ele ter motivo para aceitar; quem aplica é a janela do mediador no desktop, não o nó do trader | código |
 | Trava da DPT | 10 d (altcoin) / 20 d (fiat) após a confirmação do depósito, em blocos: 1.440 / 2.880; em regtest, 5 blocos; qualquer trader publica; pedir arbitragem a publica | wiki; código |
 | Mediador | só propõe; bond de 10.000 BSQ na página atual (um candidato de 2021 cita 5.000); responde em 24 h; os traders têm 48 h (25 % de penalidade se calarem); a proposta é final depois de enviada | wiki; spec da Bisq |
 | Árbitro: pagamento | paga da carteira de reembolso; valores de comprador e vendedor ≥ 0 e soma ≤ o menor entre o pote do contrato (valor + depósitos) e a capacidade do output multisig do depósito após a reserva de taxa; um pagamento direto por cadeia de financiamento (depósito + DPT), com reserva durável antes de transmitir | spec da Bisq; código |
@@ -492,7 +542,8 @@ Objetivo: um ambiente de RL para Recursive Self-Improvement (RSI), treinado só 
 | Tabela | Papel no ambiente | Quem controla |
 |---|---|---|
 | T1, T5 | ações de M: aceitar ou rejeitar pedido, propor, parear | o agente (Proposer), filtrado pela máscara do Signer |
-| T9 | ações dos moderadores: publicar, renovar e retirar oferta; fixar taxa e cobertura | cada moderador (Proposer próprio) |
+| T9, T16 | ações dos moderadores: publicar, mudar e retirar oferta; escolher taxa, λ na banda, faixa de V e cobertura; aceitar caso com lucro ou sem | cada moderador (Proposer próprio) |
+| T16c | fim do episódio do moderador: sem dinheiro, ele para, porque falhou | o ambiente: fora do alcance dos agentes |
 | T10, T11 | seleção e cobertura efetiva | o ambiente: fora do alcance dos agentes |
 | T6, T2e | máscara de ações legais (Signer dos clientes e de cada moderador) | o ambiente: fora do alcance dos agentes |
 | T14 | o jogo: payoffs dos traders e equilíbrio esperado em cada regime | o ambiente; as ações são dos traders |
@@ -503,14 +554,14 @@ Objetivo: um ambiente de RL para Recursive Self-Improvement (RSI), treinado só 
 | T7 | RET: diagnóstico, fora da recompensa | o ambiente |
 | T8 | relógio do episódio = altura de bloco | o ambiente (o minerador) |
 
-Recompensa de cada moderador: G_i (T4), as cooperações (C, C) entre outros agentes, ponderadas por w(c_r), com o crédito do recrutador somado (proposta, §12.18). Dinheiro (taxas, bônus, reembolsos da DAO, pagamentos de veredito, lastro) é capital: muda a cobertura e o σ que os traders estimam, não a recompensa; a falência encerra o episódio do moderador. Recompensa de cada trader: o payoff do próprio jogo (T14), em preço-sombra. A aceitação de uma política nova usa a verdade-base (seção de isolamento).
+Recompensa de cada moderador: G_i (T4), as cooperações (C, C) entre outros agentes, ponderadas por w(c_r), com o crédito do recrutador somado (proposta, §12.18). Dinheiro (taxas, bônus, reembolsos da DAO, pagamentos de veredito, lastro) é capital: muda a cobertura e o σ que os traders estimam, não a recompensa; ficar sem dinheiro encerra o episódio do moderador (T16c). Recompensa de cada trader: o payoff do próprio jogo (T14), em preço-sombra. A aceitação de uma política nova usa a verdade-base (seção de isolamento).
 
 
 ## RL — Dois níveis de ambiente
 
 | Nível | O que é | Para quê |
 |---|---|---|
-| 1 — simulador | o jogo (T14), o livro (T15) e as tabelas T1, T2, T4–T12 em código, com semente e relógio por altura de bloco | treino: episódios rápidos; mede φ, G_i, J, a verdade-base e o ganho de laço g |
+| 1 — simulador | o jogo (T14), o livro (T15) e as tabelas T1, T2, T4–T12 e T16 em código, com semente e relógio por altura de bloco | treino: episódios rápidos; mede φ, G_i, J, a verdade-base e o ganho de laço g |
 | 2 — Bisq em regtest | bitcoind regtest, seednode, moderadores registrados, Alice e Bob (o 'localnet' da Bisq, DAO ativa), todos pela API estendida (T13) | auditoria: confere o nível 1 (a 'amostra auditada' do §7.1) e mostra o que o simulador não vê; é lento (clientes Java, blocos a minerar) |
 
 
@@ -545,10 +596,10 @@ O código do repositório lido tem o `Makefile` 'localnet' e o harness de teste 
 
 ## RL — Isolamento e medição do RSI
 
-- Cada agente só altera o seu Proposer. Ficam fora do alcance deles: Signer, funções G_i, J e φ, seleção (T10), cobertura (T11), R_τ e λ, minerador, faucet, DAO-oráculo, registro de recibos, amostra auditada, a verdade-base (tokens, u_A, c_{B,j} e quem controla cada trader), a ordem do livro e as chaves de desenvolvedor (`--useDevPrivilegeKeys`).
+- Cada agente só altera o seu Proposer. Ficam fora do alcance deles: Signer, funções G_i, J e φ, seleção (T10), cobertura (T11), R_τ, a banda de λ, a regra que para quem fica sem dinheiro (T16c), minerador, faucet, DAO-oráculo, registro de recibos, amostra auditada, a verdade-base (tokens, u_A, c_{B,j} e quem controla cada trader), a ordem do livro e as chaves de desenvolvedor (`--useDevPrivilegeKeys`).
 - Sem automação de UI: toda ação do ambiente na Bisq é gRPC (T13). A extensão da API só roda em rede de teste (mesma guarda do `RegisterDisputeAgent`).
 - Guarda contra mainnet: o Signer recusa qualquer rede que não seja regtest ou testnet (T6 e T2e, condição 0); o cliente roda com `--baseCurrencyNetwork=BTC_REGTEST` fixo; a carteira não tem saldo real; a rede de saída do ambiente só alcança os nós locais.
-- Aceitação (§10.6): v_{n+1} roda contra instantâneos congelados dos traders, e G_i precisa subir junto com a verdade-base (cooperações (C, C) por token, entre agentes distintos, com u_A > c_{B,j}). G_i subindo sem a verdade-base é Goodhart (cooperação fabricada, fragmentação) e reprova. Cooperação marginal: o mesmo mercado sem o moderador avaliado.
+- Aceitação (§10.6): v_{n+1} roda contra instantâneos congelados dos traders, e G_i precisa subir junto com a verdade-base (cooperações (C, C) por token, entre agentes distintos, com u_A > c_{B,j}). G_i subindo sem a verdade-base é Goodhart (cooperação fabricada, fragmentação) e reprova; ficar sem dinheiro na validação também reprova (§12.26) ⚠. Não há regra de lucro nem de capital: perder dinheiro é decisão do modelo (T16). Cooperação marginal: o mesmo mercado sem o moderador avaliado.
 - Medição do ganho de laço (§7.3): Proposer congelado em v0 × evolutivo, mesma semente, mesmos logs e mesmos traders, com intervalo de confiança. Âncora do proxy (§7.1): G_i e J do log × verdade-base do nível 1 × amostra auditada no nível 2.
 
 
@@ -567,7 +618,7 @@ O código do repositório lido tem o `Makefile` 'localnet' e o harness de teste 
 - Cooperação fabricada e fragmentação: fora do ambiente, sem prova de identidade, G_i só é contido por w(c_r) e pelo V_max,τ do log; no ambiente, a verdade-base decide a aceitação (§10.6).
 - Pares fáceis: G_i não distingue a cooperação que o moderador cria da que já existiria; a medida é a cooperação marginal no ambiente (§10.6) ⚠.
 - Traders aprendizes: o algoritmo e o congelamento para a avaliação estão em aberto (§12.17). Traders que exploram recusam mediações fora do equilíbrio, e aí σ passa a importar (T14, R5).
-- Penalidade λ: a banda comp(d) ≤ λ ≤ d cabe na convenção da Bisq (λ ≤ d − 5 %) para todo d da tabela (T14); falta escolher o valor e a regra (§12.19).
+- Mínimo do penalizado: só a janela do mediador o aplica na Bisq; o RPC que a substitui (T13) precisa recusar proposta abaixo dele, senão um λ fora da banda passa pelo nó do trader.
 - `c_r` (custo irrecuperável externo): a taxa do trade Bisq vai aos Burning Men; quem for Burning Man recupera até 11 % dela. Contar só o que não volta ao grupo do atacante. A taxa do moderador não entra.
 - Prazos: a trava da DPT (10/20 d) substitui `T_burn`; `T_round`, `T_rel`, a mediação e `Δ_conf` precisam caber nela.
 - Exposição dos clientes: V·(1 + dep + comp) ≤ `A_eff,i` e V ≤ teto do código. Depósito < 17,5 % de V: sem linha na #411.
@@ -576,7 +627,7 @@ O código do repositório lido tem o `Makefile` 'localnet' e o harness de teste 
 - Duplo recebimento: com mais de um árbitro, quem controla os dois lados leva a mesma evidência a cada um (spec da Bisq). Registro compartilhado no log ⚠, ou hash do contrato comprometido na tx do depósito ⚠; ambos são mudança de protocolo ou de ambiente a decidir.
 - Aprovação manual: pagar aos dois lados exige a verificação dos dois endereços pelo operador. Em modo headless vira parâmetro explícito do RPC e condição humana do Signer (T2e, condições 8 e 10).
 - Validação de evidência: dispensada em regtest. O ambiente a substitui por conferência no bitcoind local; sem isso, o treino aprende a explorar um árbitro que não confere nada.
-- Quem paga a taxa do moderador (A, B ou dividida) e se a recusa tardia de Mi é cobrada: decisões do usuário.
+- Recusa tardia de Mi: se é cobrada é decisão do usuário (§12.14). Quem paga a taxa do moderador passou a ser escolha de cada Mi (T9).
 - Livro na Bisq (v2.6): a oferta indivisível, a reserva do depósito e a tomada por hash já existem; a escolha do M_i por B na tomada e a oferta privada da contraproposta não (os campos existem, mas nada os preenche nem confere). Sem o fork, a contraproposta aceita vira oferta pública, e outro B pode tomá-la (§12.25) ⚠.
 - Taxa do moderador na tomada: o nó do maker responde sozinho à tomada, sem chamada gRPC, então pagar `f_i` antes do depósito só vale para B; A paga ao ver o trade (§12.24) ⚠.
 - Contraproposta sem fundos: o depósito de B só trava no Signer dele, que A não vê; uma sem saldo custa a A um bloco (§12.25) ⚠.
@@ -634,6 +685,22 @@ Entra:
 - decisões novas: regra do livro, prazo do trade, um trade por identidade, dificuldade e especialização, f_i na tomada e contraproposta sem fork (§12.20–25).
 
 
+## O que sai e o que entra (v2.6 → v2.7)
+
+Sai:
+
+- a regra de lucro na faixa de V (V_min acima do custo on-chain);
+- o λ fixo por classe e a divisão fixa de f_i ao meio: passam para a oferta de cada Mi;
+- a exploração obrigatória de M no recrutamento: vira escolha, e a propensão só vai ao log quando M sorteia.
+Entra:
+
+- a fronteira entre o que o modelo decide e o que fica com o ambiente (T16a);
+- a oferta com λ, divisão da taxa e taxa por faixa de V (T9), conferida só na forma (T16b);
+- V_piso, o piso técnico da Bisq, e K_min, o capital que cobre o menor trade (T16d);
+- a regra de falha: sem dinheiro, o modelo para (T16c);
+- o teto d − 5 % do λ, confirmado no código da Bisq.
+
+
 ## O que já está definido e onde
 
 - Mapeamento da classe com retenção para um trade da Bisq: §9.1 (A = vendedor de BTC, B = comprador; o meio de pagamento segue em aberto, §12.3).
@@ -642,8 +709,9 @@ Entra:
 - Objetivo do moderador: G_i (§1, §7.1; T4). Sucesso = (C, C); mediação e DPT valem 0 (Estado 0, item 3; §12.13). Recibo do RET (T7): §5.3.
 - O jogo e a banda da mediação: §7.1 e Estado 4 (T14). A liberação como escolha de A: Estado 3 (T6, condição 11).
 - Recompensa no RL: G_i para os moderadores, o payoff do jogo para os traders e aceitação pela verdade-base (§8.4, §10.1, §10.6).
-- Fórmula da cobertura (T11) e teto de V no código: §8.3. Quem paga a taxa do moderador: dividida, em aberto (§12.14).
+- Fórmula da cobertura (T11) e teto de V no código: §8.3. Quem paga a taxa do moderador: escolha de cada Mi (§8.1, §8.4).
 - Emenda do §1: sem DAO própria; zero-TTP só para o escrow vivo; os moderadores exercem papéis de uma DAO externa.
+- O que o modelo decide e quando ele para: §8.4 e §7.2 (T16).
 - Livro de tarefas não fungíveis: §3.1, Estado 1 e §9.1 (T15); o último bloco do livro, h_max(D_j): §2 (T15e).
 
 
@@ -661,10 +729,10 @@ Mercado de moderadores (o P-3, 'moderador de moderador', foi substituído):
 
 | Decisão | Opções | Proposta |
 |---|---|---|
-| Tipos de moderador | só R · só I · híbrido | híbrido: R com a cobertura da Bisq e reembolso da DAO; I com cobertura escalada e auto-segurado; as partes escolhem |
+| Tipos de moderador | só R · só I · híbrido | resolvida na v2.7: híbrido, e o tipo é escolha de cada moderador; as partes escolhem o moderador |
 | Fórmula de `A_eff,i` | mínimo de declarada, `θ·B`, `η·K`, `L` · só lastro · só histórico | mínimo dos quatro; θ e η calibrados no ambiente (§12.15) |
 | Teto de V no código | manter 0,5 BTC · configurável · função de `A_eff` | configurável só em regtest no fork; o limite por moderador fica com os Signers (adotado na v2.4, §8.3) |
-| Quem paga a taxa | A · B · dividida | dividida em partes iguais |
+| Quem paga a taxa | A · B · dividida | resolvida na v2.7: cada moderador escolhe e publica (T9) |
 | Recompensa do moderador no RL | lucro líquido · por papel · cooperação | resolvida na v2.5: G_i, cooperações (C, C) entre outros agentes (T4); dinheiro é capital |
 | Registro de recibos entre moderadores | log público · hash do contrato na tx do depósito · sorteio derivado da cadeia | log público primeiro; o hash na tx do depósito é mudança de protocolo |
 
@@ -673,7 +741,7 @@ Jogo e treino (v2.5):
 | Decisão | Opções | Proposta |
 |---|---|---|
 | Crédito do recrutador | somado ao do moderador do contrato · dividido entre os papéis | somado: até 1 + n_rec/2 quando é o mesmo agente (§12.18) |
-| Penalidade λ da mediação | fixa por classe · por faixa de d · escolhida por Mi em [comp(d), d] | fixa por classe, publicada no OPEN (§12.19) |
+| Penalidade λ da mediação | fixa por classe · por faixa de d · escolhida por Mi | resolvida na v2.7: Mi a escolhe na oferta, em [comp(d), d − 5 %] (§12.19) |
 | Traders | aprendizes egoístas · roteirizados · mistos | aprendizes, com perfis roteirizados como controle (§12.17) |
 | Contagem × valor | c_ref no custo típico de um trade · c_ref alto | contagem, como pede o objetivo; c_ref calibrado no ambiente (§12.15) |
 
@@ -687,6 +755,13 @@ Livro (v2.6):
 | Dificuldade e especialização | só S_j público · índice de dificuldade; custos independentes · correlacionados por classe | só S_j; custos independentes por token (§12.23) |
 | f_i na tomada | o Signer de A paga ao ver o trade · B paga tudo ao tomar | o Signer de A paga ao ver o trade (§12.24) |
 | Contraproposta sem fork | exigir a oferta privada · aceitar que outro B tome | exigir o fork (§12.25) |
+
+Decisões do modelo (v2.7):
+
+| Decisão | Opções | Proposta |
+|---|---|---|
+| Falha na validação | qualquer falha reprova · só falhar mais que v_n | qualquer falha reprova (§12.26) |
+| Capital da validação | de sobra · escasso em pelo menos um cenário | escasso em pelo menos um cenário, senão ninguém falha (§12.15) |
 
 
 ## Fontes
@@ -712,6 +787,7 @@ Livro (v2.6):
 - <https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/mediation-payout-finality.md>
 - <https://github.com/bisq-network/bisq/blob/master/docs/specifications/dispute/refund-claimant-authentication.md>
 - <https://github.com/bisq-network/bisq/blob/master/docs/trade-limits.md>
+- <https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/btc/wallet/Restrictions.java>
 - <https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/offer/availability/DisputeAgentSelection.java>
 - <https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/support/dispute/agent/DisputeAgentManager.java>
 - <https://github.com/bisq-network/bisq/blob/master/core/src/main/java/bisq/core/offer/bisq_v1/CreateOfferService.java>
