@@ -154,12 +154,10 @@ class P2P:
         dv = frac(task.V, self.p.d_bp)
         return task.V + dv if role == "A" else dv
 
-    def need(self, role, task, fee):
-        """O que o lado paga ao abrir o trade: depósito, a sua parte de f_i e do custo on-chain."""
+    def need(self, role, task, share):
+        """O que o lado paga ao abrir o trade: depósito, a sua parte de f_i (share) e do custo on-chain."""
         costs = 2 * self.p.mining_fee + frac(task.V, self.p.trade_fee_bp)
-        if role == "A":
-            return self.deposit(role, task) + fee // 2 + costs // 2
-        return self.deposit(role, task) + fee - fee // 2 + costs - costs // 2
+        return self.deposit(role, task) + share + (costs // 2 if role == "A" else costs - costs // 2)
 
     def options(self, ag, task, only=None, wallet=True):
         """[(ganho, M_i)] que ag aceita nesta tarefa, do maior ganho ao menor, e que a carteira cobre."""
@@ -167,7 +165,7 @@ class P2P:
         for acc in eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height):
             if only is not None and acc.mod_id not in only:
                 continue
-            if wallet and ag.wallet.balance < self.need(ag.role, task, acc.offer.fee(task.V)):
+            if wallet and ag.wallet.balance < self.need(ag.role, task, acc.offer.fee_share(ag.role, task.V)):
                 continue
             s = ag.trader.score(self.tview(ag.role, task, acc))
             if s > 0:
@@ -214,7 +212,7 @@ class P2P:
         else:
             return None                            # nenhum preço da banda lhe dá ganho: tenta no bloco seguinte
         mods = frozenset(m for _, m in opts)
-        fee = max(self.acc_of[m].offer.fee(task.V) for m in mods)
+        fee = max(self.acc_of[m].offer.fee_share("A", task.V) for m in mods)
         lock = self.deposit("A", task)
         try:
             if a.wallet.balance < self.need("A", task, fee):

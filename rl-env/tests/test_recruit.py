@@ -25,25 +25,25 @@ def pair(env, ready_a, ready_b, a=None, b=None, intake=None):
 
 
 class RejectsIntake(V0):
-    def intake(self, info):
+    def intake(self, me, info):
         return False
 
-    def scan(self, infos):
+    def scan(self, me, infos):
         return []
 
 
 class SilentIntake(RejectsIntake):
-    def intake(self, info):
+    def intake(self, me, info):
         return None
 
 
 class SilentThenPairs(V0):
-    def intake(self, info):
+    def intake(self, me, info):
         return None
 
 
 class RejectsAndKeeps(Caloteiro):
-    def intake(self, info):
+    def intake(self, me, info):
         return False
 
 

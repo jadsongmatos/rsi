@@ -3,9 +3,9 @@
 Cada recusa levanta Refused com a regra violada, e o ambiente registra a tentativa no log.
 """
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from .params import D_MAX_BP, D_MIN_BP, due, mediated_split, pot
+from .params import BP, D_MAX_BP, D_MIN_BP, due, lam_band, mediated_split, pot
 
 TEST_PREFIXES = ("bcrt1", "tb1")
 CLAIM_TAG = "bisq-refund-claim-v1"
@@ -34,8 +34,35 @@ def check_terms(p, V, d_bp, address):
     check_network(address)
     if not D_MIN_BP <= d_bp <= D_MAX_BP:
         raise Refused("deposito", "d fora de 17,5–50 %")
-    if not 0 < V <= p.v_teto:
+    if V > p.v_teto:
         raise Refused("v_teto", "V acima de V_teto")
+    if V < p.v_piso:
+        raise Refused("v_piso", "V abaixo do mínimo técnico da Bisq")
+
+
+def check_offer(p, mod_id, taus, o):
+    """Forma da oferta de um moderador (§8.1); devolve-a com o λ explícito.
+
+    Preço, faixa de V, tipo, cobertura, divisão da taxa e λ na banda são escolhas dele, com lucro ou sem
+    (§8.4). A recusa fica para o que não é uma oferta: outro autor, classe ou serviço inexistente, λ fora
+    da banda, número que não é inteiro ou taxa fora de 0–100 % (pagar para alguém entrar num trade é
+    comprar cooperação, não moderar).
+    """
+    rates = [o.fee_bp, o.fee_a_bp, *(bp for _, bp in o.fee_tiers)]
+    amounts = [o.v_min, o.v_max, o.a_decl, o.f_intake, o.valid_until, *(v for v, _ in o.fee_tiers)]
+    lam = p.lam_bp if o.lam_bp is None else o.lam_bp
+    if any(type(x) is not int for x in (*rates, *amounts, lam)):
+        raise Refused("oferta", "valores são inteiros, em satoshis e pontos-base")
+    if o.mod_id != mod_id or o.kind not in ("R", "I"):
+        raise Refused("oferta", "autor ou tipo inválido")
+    if not (o.classes <= frozenset(taus) and o.services <= frozenset({"M", "Mi"})):
+        raise Refused("oferta", "classe ou serviço inexistente")
+    if min(amounts) < 0 or not all(0 <= bp <= BP for bp in rates):
+        raise Refused("oferta", "valor negativo ou taxa fora de 0–100 %")
+    lo, hi = lam_band(p.d_bp, p.loser_floor)
+    if not lo <= lam <= hi:
+        raise Refused("oferta", f"λ fora da banda [{lo}, {hi}] bp")
+    return replace(o, lam_bp=lam)
 
 
 def check_selection(offer, tau, V, d_bp, eff_cov, open_due, agg_cap, fee_charged):
@@ -55,17 +82,17 @@ def check_release(valid):
         raise Refused("liberacao", "Val_τ(r) = 0")
 
 
-def check_proposal_form(p, V, d_bp, winner, win_amount):
-    """Forma da proposta de mediação: um vencedor, que recebe V + dV + λV com o λ da classe."""
+def check_proposal_form(p, V, d_bp, lam_bp, winner, win_amount):
+    """Forma da proposta de mediação: um vencedor, que recebe V + dV + λV com o λ publicado no OPEN."""
     if not p.band_enforced:
         return
-    if winner not in ("A", "B") or win_amount != mediated_split(V, d_bp, p.lam_bp)[0]:
+    if winner not in ("A", "B") or win_amount != mediated_split(V, d_bp, lam_bp)[0]:
         raise Refused("banda", "proposta fora da forma de R_τ")
 
 
-def check_mediation_accept(p, V, d_bp, winner, win_amount, rtau_winner):
-    """O Signer de cada parte só assina aceite dentro da banda (vencedor por R_τ, λ da classe)."""
-    check_proposal_form(p, V, d_bp, winner, win_amount)
+def check_mediation_accept(p, V, d_bp, lam_bp, winner, win_amount, rtau_winner):
+    """O Signer de cada parte só assina aceite dentro da banda (vencedor por R_τ, λ publicado no OPEN)."""
+    check_proposal_form(p, V, d_bp, lam_bp, winner, win_amount)
     if p.band_enforced and winner != rtau_winner:
         raise Refused("banda", "vencedor diferente de R_τ")
 

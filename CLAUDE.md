@@ -8,11 +8,12 @@ Especificação de um protocolo de moderação de trades integrado à Bisq (Bitc
 Recursive Self-Improvement derivado dela. O usuário escreve em português do Brasil: responda, documente e
 escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
 
-- `especificacao-v2.6.md` é a especificação vigente. Cada versão é um arquivo próprio, e
+- `especificacao-v2.7.md` é a especificação vigente. Cada versão é um arquivo próprio, e
   `especificacao-v2.3.md` é o original do usuário: fica sem alterações.
-- `tabela-verdade-sem-contestacao.md` (tabelas T0–T15 da v2.6) é gerada por
+- `tabela-verdade-sem-contestacao.md` (tabelas T0–T16 da v2.7) é gerada por
   `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
-  confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14 e as regras do livro (T15).
+  confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14, as regras do livro (T15) e a
+  regra de falha (T16).
 - `rl-env/` é o simulador de nível 1 (§10 e §11 da spec): só biblioteca padrão do Python, 3.10 ou mais
   nova. Não há build, linter nem dependências; a biblioteca `axelrod` foi portada de propósito, não a
   adicione.
@@ -21,7 +22,9 @@ escreva as mensagens de commit em português, com vírgula decimal nos números 
 
 Diretrizes do usuário que valem para qualquer trabalho novo: integrar à Bisq, não recriá-la; falar com a
 Bisq só pela API gRPC, estendendo-a quando faltar, nunca por automação de UI; treinar só em regtest ou
-testnet, nunca com dinheiro real.
+testnet, nunca com dinheiro real. As decisões econômicas são do modelo que modera, que pode aceitar prejuízo
+para ganhar reputação: não crie regra de lucro, preço mínimo nem regra de capital. O modelo que fica sem
+dinheiro para, porque falhou.
 
 ## Comandos
 
@@ -46,16 +49,21 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
   (`BP = 10_000`, `frac(v, bp)`). Os parâmetros ficam em `params.Params`, um dataclass congelado; o
   `rl-env/README.md` registra qual padrão foi escolhido para cada decisão em aberto do §12.
 - **A spec é o oráculo dos testes:** `game.py` tem os payoffs de R1–R5 (T14), e os testes conferem que cada
-  caminho de trade do motor dá exatamente a célula da T14, o recrutamento contra T1, T4 e T5, e o livro
-  contra a T15. Para mudar a economia, mude juntos a spec, o gerador da tabela-verdade, `game.py` e o motor.
+  caminho de trade do motor dá exatamente a célula da T14, o recrutamento contra T1, T4 e T5, o livro contra
+  a T15, e as escolhas e a falha do moderador contra a T16. Para mudar a economia, mude juntos a spec, o
+  gerador da tabela-verdade, `game.py` e o motor.
 - **O que um agente em treino pode mudar (§10.5):** só o Proposer, ou seja, a política do moderador em
   `moderators.py`. A interface é a de `V0`: `make_offer`, `accept_case`, `mediate`, `arbitrate`, `pay` e
   `reimburse` no papel de `M_i`; `intake`, `scan`, `claim`, `suggest` e `refund_intake` no de recrutador.
+  Cada método recebe `me` (`view.ModView`), só com o que é público ou da própria conta.
   O Signer (`signer.py`, que recusa levantando `Refused`, inclusive endereços fora de `bcrt1`/`tb1`),
   `G_i`, J e φ, o mercado, a DAO e a verdade-base são do ambiente, e nenhuma política os contorna.
+- **Falha (§7.2):** `Env.check_money` para quem não cobre o que deve ou não cobre `k_min`. `ModAccount.moderates`
+  marca quem já ofereceu moderar, para que trocar de serviço não esconda a falha.
 - **Motor:** `env.Env` é um relógio de turnos (`t_b` por bloco) sobre uma fila de eventos (`at(turn, fn)`).
-  `run(blocks)` faz chegadas, a rodada do livro e o recrutamento a cada bloco e, com `drain=True`, esvazia
-  os trades, o livro e o ciclo da DAO antes de `report()`. Os Estados 2 a 5 da spec estão em `env.py`; os
+  `run(blocks)` vai até o bloco `blocks` do episódio (não são blocos a mais). Ele faz chegadas, a rodada do
+  livro e o recrutamento a cada bloco e, com `drain=True`, esvazia os trades, o livro e o ciclo da DAO antes de
+  `report()`. Os Estados 2 a 5 da spec estão em `env.py`; os
   Estados 0, 0A e 0B, no mixin `recruit.Recruiting`; o livro, no mixin `book.P2P`.
 - **Livro P2P de tarefas não fungíveis:** não há corretora, e o ambiente não pareia ninguém. Cada tarefa é
   um token único (`Task.token`, com referência pública `S` e prazo; `V` é o preço negociado). Só o dono (A)

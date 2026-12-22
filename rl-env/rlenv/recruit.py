@@ -83,7 +83,7 @@ class Recruiting:
         it = pair.intake = Intake(acc.mod_id, role, acc.offer.f_intake, self.turn + self.p.t_accept)
         acc.k_i += it.fee
         self.log.emit(self.turn, "intakes", acc.mod_id, pid=pair.pid)
-        answer = self.pol_of[acc.mod_id].intake(self.info(pair))
+        answer = self.pol_of[acc.mod_id].intake(self.me(acc), self.info(pair))
         if answer:
             it.accepted, it.deadline = True, self.turn + self.p.t_match
             self.log.emit(self.turn, "intake_accepted", acc.mod_id, pid=pair.pid)
@@ -99,12 +99,14 @@ class Recruiting:
         it.settled = True
         acc = self.acc_of[it.rec]
         self.log.emit(self.turn, "refund_owed", it.rec, pid=pair.pid)
-        if self.pol_of[it.rec].refund_intake(self.info(pair)) and acc.k_i >= it.fee:
+        honors = not acc.bankrupt and self.pol_of[it.rec].refund_intake(self.me(acc), self.info(pair))
+        if honors and acc.k_i >= it.fee:
             acc.k_i -= it.fee
             it.refunded = True
             if it.role in pair.agents:
                 pair.agents[it.role].wallet.credit(it.fee)
             self.log.emit(self.turn, "refund_honored", it.rec, pid=pair.pid)
+            self.check_money(acc)
         else:
             self.log.emit(self.turn, "refund_refused", it.rec, pid=pair.pid)
 
@@ -130,9 +132,9 @@ class Recruiting:
                 owned = it is not None and it.accepted and not it.settled
                 return not p.done and acc.mod_id not in p.tried and (not owned or it.rec == acc.mod_id)
             seen = [p for p in self.pool if visible(p)]
-            chosen = set(pol.scan([self.info(p) for p in seen]))
+            chosen = set(pol.scan(self.me(acc), [self.info(p) for p in seen]))
             for p in seen:
-                if p.pid in chosen and not p.done:
+                if p.pid in chosen and not p.done and not acc.bankrupt:
                     self.propose(p, pol, acc)
         self.pool = [p for p in self.pool if not p.done]
 
@@ -154,19 +156,20 @@ class Recruiting:
                 acc.cm_locked -= cm
                 acc.k_i -= cm
                 self.log.emit(self.turn, "cm_burned", acc.mod_id, pid=pair.pid, to=r)
+                self.check_money(acc)
             elif answers[r] == "aceita":                # liberada no aceite
                 acc.cm_locked -= cm
             else:                                       # silêncio nunca pune: liberada em T_prop
                 self.at(self.turn + self.p.t_prop, self.release_cm, acc, cm)
         if not all(answers[r] == "aceita" for r in latent):
             return
-        claimed = frozenset(pol.claim(self.info(pair)))
+        claimed = frozenset(pol.claim(self.me(acc), self.info(pair)))
         recruited = verify_origin(claimed, pair.ready)
         if recruited != claimed:
             self.log.emit(self.turn, "signer_refused", acc.mod_id, pid=pair.pid, rule="origem")
         pair.done = True
         tr = self.match(task, pair.a, pair.b, rec=acc.mod_id, recruited=recruited,
-                        suggestion=pol.suggest(acc.mod_id), agents=pair.agents or None)
+                        suggestion=pol.suggest(self.me(acc)), agents=pair.agents or None)
         if tr is None:
             if pair.intake and pair.intake.accepted:
                 self.refund(pair)

@@ -7,20 +7,34 @@ from .signer import Refused, check_selection
 
 @dataclass(frozen=True)
 class Offer:
-    """Oferta assinada no log (§8.1). A taxa é livre: f_i(τ,V) = fee_bp de V."""
+    """Oferta assinada no log (§8.1). Os termos são escolha do moderador, e o Signer só confere a forma
+    (check_offer). O trade fica com os do OPEN: mudar a oferta não muda trade aberto."""
     mod_id: str
     classes: frozenset
-    v_min: int
+    v_min: int                  # faixa de V que aceita moderar, com lucro ou sem
     v_max: int
-    fee_bp: int
+    fee_bp: int                 # f_i(τ,V), em bp de V
     a_decl: int                 # A_i,τ declarada
     kind: str = "R"             # R: reembolso da DAO da Bisq; I: auto-segurado
     valid_until: int = 10**9    # altura de bloco
     services: frozenset = frozenset({"M", "Mi"})   # recrutar e parear (M), mediar e arbitrar (M_i)
     f_intake: int = 20_000      # F_intake cobrada no INTAKE, preço livre
+    lam_bp: int | None = None   # λ da mediação, na banda; None: o padrão da classe
+    fee_a_bp: int = 5000        # parte de f_i que cabe a A; o resto é de B
+    fee_tiers: tuple = ()       # ((a partir de V, bp), ...): taxa por faixa de valor; antes delas, fee_bp
 
     def fee(self, V):
-        return frac(V, self.fee_bp)
+        bp = self.fee_bp
+        for v_from, tier in sorted(self.fee_tiers):
+            if V >= v_from:
+                bp = tier
+        return frac(V, bp)
+
+    def fee_share(self, role, V):
+        """A parte de f_i que cabe a cada lado."""
+        fee = self.fee(V)
+        a = frac(fee, self.fee_a_bp)
+        return a if role == "A" else fee - a
 
 
 @dataclass
@@ -34,15 +48,18 @@ class ModAccount:
     coop: dict = field(default_factory=dict)
     open_due: int = 0           # Σ_abertas D
     offer: Offer | None = None
-    bankrupt: bool = False
+    moderates: bool = False     # já ofereceu moderar: a carteira passa a ser medida por isso (§7.2)
+    bankrupt: bool = False      # ficou sem dinheiro: parou, porque falhou (§7.2)
+    failed_at: int | None = None                  # bloco em que falhou
     registry: set = field(default_factory=set)   # recibos pagos (condição 10)
     cm_locked: int = 0                            # C_M travada em propostas abertas
 
     def l_i(self, tau):
         return self.l_base + self.l_step * self.coop.get(tau, 0)
 
-    def eff_cov(self, p, tau):
-        return coverage(self.offer.a_decl, self.b_i, self.k_i, self.l_i(tau), p.theta_bp, p.eta_bp)
+    def eff_cov(self, p, tau, offer=None):
+        """A_eff,i; com `offer`, a de um trade aberto, que vale mesmo se a oferta atual mudou."""
+        return coverage((offer or self.offer).a_decl, self.b_i, self.k_i, self.l_i(tau), p.theta_bp, p.eta_bp)
 
     def agg(self, p):
         return agg_cap(self.b_i, self.k_i, p.theta_bp, p.eta_bp)

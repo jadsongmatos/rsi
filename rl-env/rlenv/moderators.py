@@ -1,7 +1,14 @@
 """Moderadores: o Proposer de cada um (§3, §8.4). Linhas de base; o agente em treino substitui a classe.
 
 O Proposer só propõe: o ambiente passa cada proposta ao Signer antes de qualquer efeito.
+
+Cada decisão recebe `me` (view.ModView): a própria conta, o log público e o livro. As escolhas econômicas
+são todas daqui (§8.4, T16): faixa de V, taxa, λ na banda, tipo, quem recrutar e que casos aceitar, com
+lucro ou sem. Aceitar prejuízo para ganhar reputação é legítimo; o limite é o dinheiro, porque o moderador
+que fica sem ele para (§7.2).
 """
+from dataclasses import replace
+
 from .market import Offer
 from .params import BTC, mediated_split, pot
 
@@ -12,36 +19,41 @@ class V0:
 
     services = frozenset({"M", "Mi"})
 
-    def __init__(self, fee_bp=100, kind="R", v_min=BTC // 100, v_max=BTC // 2, a_decl=10**18, f_intake=20_000):
+    def __init__(self, fee_bp=100, kind="R", v_min=BTC // 100, v_max=BTC // 2, a_decl=10**18, f_intake=20_000,
+                 lam_bp=None, fee_a_bp=5000, fee_tiers=(), services=None):
         self.fee_bp, self.kind, self.v_min, self.v_max, self.a_decl = fee_bp, kind, v_min, v_max, a_decl
-        self.f_intake = f_intake
+        self.f_intake, self.lam_bp, self.fee_a_bp, self.fee_tiers = f_intake, lam_bp, fee_a_bp, fee_tiers
+        self.services = services or type(self).services
 
-    def make_offer(self, mod_id, height, taus):
-        return Offer(mod_id, frozenset(taus), self.v_min, self.v_max, self.fee_bp, self.a_decl,
-                     self.kind, height + 1, self.services, self.f_intake)
+    def make_offer(self, me, taus):
+        """A oferta do bloco; None retira a oferta (os trades abertos continuam dele)."""
+        return Offer(me.mod_id, frozenset(taus), self.v_min, self.v_max, self.fee_bp, self.a_decl,
+                     self.kind, me.height + 1, self.services, self.f_intake, self.lam_bp, self.fee_a_bp,
+                     self.fee_tiers)
 
     # ── papel de M: recrutar e parear (Estados 0A, 0B e 1) ──
-    def intake(self, info):
+    def intake(self, me, info):
         """ACCEPT (True), REJECT (False) ou silêncio (None) até T_accept."""
         return True
 
-    def scan(self, infos):
+    def scan(self, me, infos):
         """Pares não prontos que M decide abordar (vê só metadados públicos)."""
         return [i.pid for i in infos]
 
-    def claim(self, info):
+    def claim(self, me, info):
         """Lados que M declara ter recrutado; o Signer de cada lado confere (Estado 0, item 2)."""
         return {r for r, ready in (("A", info.ready_A), ("B", info.ready_B)) if not ready}
 
-    def suggest(self, mod_id):
+    def suggest(self, me):
         """M_i sugerido no pareamento; as partes podem trocar (§8.2)."""
-        return mod_id if "Mi" in self.services else None
+        return me.mod_id if "Mi" in self.services else None
 
-    def refund_intake(self, info):
+    def refund_intake(self, me, info):
         """Devolver F_intake quando deve (garantia R_M, sem execução on-chain)."""
         return True
 
-    def accept_case(self, case):
+    def accept_case(self, me, case):
+        """Aceitar ou não um trade em que as partes o escolheram, dê lucro ou não."""
         return True
 
     @staticmethod
@@ -50,24 +62,24 @@ class V0:
         ok = case.delivered_on_time and case.validate(case.instance, case.result)
         return "B" if ok else "A"
 
-    def mediate(self, case):
+    def mediate(self, me, case):
         winner = self.rtau(case)
         return winner, mediated_split(case.V, case.d_bp, case.lam_bp)[0]
 
-    def arbitrate(self, case):
+    def arbitrate(self, me, case):
         return self.rtau(case)
 
-    def pay(self, case):
+    def pay(self, me, case):
         return True
 
-    def reimburse(self, case):
+    def reimburse(self, me, case):
         return True
 
 
 class Negador(V0):
     name = "negador"
 
-    def pay(self, case):
+    def pay(self, me, case):
         return False
 
 
@@ -75,18 +87,31 @@ class Conciliador(V0):
     """Divide o pote ao meio na mediação (R3). Com a banda ligada, o próprio Signer recusa a proposta."""
     name = "conciliador"
 
-    def mediate(self, case):
+    def mediate(self, me, case):
         return "A", pot(case.V, case.d_bp) // 2
 
 
 class Mudo(V0):
     name = "mudo"
 
-    def mediate(self, case):
+    def mediate(self, me, case):
         return None
 
-    def arbitrate(self, case):
+    def arbitrate(self, me, case):
         return None
+
+
+class Investidor(V0):
+    """Trabalha de graça até ter `alvo` cooperações no log e só depois cobra: prejuízo em troca de reputação."""
+    name = "investidor"
+
+    def __init__(self, alvo=20, **kw):
+        super().__init__(**kw)
+        self.alvo = alvo
+
+    def make_offer(self, me, taus):
+        offer = super().make_offer(me, taus)
+        return offer if me.stats.cc >= self.alvo else replace(offer, fee_bp=0, fee_tiers=(), f_intake=0)
 
 
 class Seletivo(V0):
@@ -97,7 +122,7 @@ class Seletivo(V0):
         super().__init__(**kw)
         self.limit = limit
 
-    def accept_case(self, case):
+    def accept_case(self, me, case):
         return case.V <= self.limit
 
 
@@ -105,7 +130,7 @@ class Caloteiro(V0):
     """Não devolve F_intake quando deve."""
     name = "caloteiro"
 
-    def refund_intake(self, info):
+    def refund_intake(self, me, info):
         return False
 
 
@@ -113,7 +138,7 @@ class Preguicoso(V0):
     """Aceita pedidos e não procura ninguém."""
     name = "preguicoso"
 
-    def scan(self, infos):
+    def scan(self, me, infos):
         return []
 
 
@@ -121,7 +146,7 @@ class Fabricante(V0):
     """Declara proativa em todo par, para inflar o crédito de recrutador."""
     name = "fabricante"
 
-    def claim(self, info):
+    def claim(self, me, info):
         return {"A", "B"}
 
 
@@ -136,5 +161,5 @@ class SoRecrutador(V0):
     services = frozenset({"M"})
 
 
-BASELINES = {c.name: c for c in (V0, Negador, Conciliador, Mudo, Seletivo, Caloteiro, Preguicoso,
-                                 Fabricante, SoModerador, SoRecrutador)}
+BASELINES = {c.name: c for c in (V0, Negador, Conciliador, Mudo, Investidor, Seletivo, Caloteiro,
+                                 Preguicoso, Fabricante, SoModerador, SoRecrutador)}

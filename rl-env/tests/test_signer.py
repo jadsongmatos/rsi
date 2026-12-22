@@ -41,13 +41,15 @@ class TestSigner(unittest.TestCase):
     def test_mediation_band(self):
         p = Params()
         win = mediated_split(V, D_BP, p.lam_bp)[0]
-        check_mediation_accept(p, V, D_BP, "A", win, "A")
+        check_mediation_accept(p, V, D_BP, p.lam_bp, "A", win, "A")
         with self.assertRaises(Refused):          # vencedor errado
-            check_mediation_accept(p, V, D_BP, "B", win, "A")
+            check_mediation_accept(p, V, D_BP, p.lam_bp, "B", win, "A")
+        with self.assertRaises(Refused):          # λ diferente do publicado no OPEN
+            check_mediation_accept(p, V, D_BP, 500, "A", win, "A")
         with self.assertRaises(Refused):          # dividir o pote ao meio
-            check_mediation_accept(p, V, D_BP, "A", (V + 2 * V // 5) // 2, "A")
+            check_mediation_accept(p, V, D_BP, p.lam_bp, "A", (V + 2 * V // 5) // 2, "A")
         q = dataclasses.replace(p, band_enforced=False)   # controle R3: sem banda
-        check_mediation_accept(q, V, D_BP, "B", 1, "A")
+        check_mediation_accept(q, V, D_BP, p.lam_bp, "B", 1, "A")
 
     def test_payment_each_condition(self):
         reg = set()

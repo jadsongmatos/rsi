@@ -22,17 +22,17 @@ def parse_pop(text):
     return tuple(pop)
 
 
-def account(mod_id):
-    return ModAccount(mod_id, b_i=20 * BTC, k_i=20 * BTC, l_base=BTC, l_step=BTC // 20)
+def account(mod_id, capital=20 * BTC):
+    return ModAccount(mod_id, b_i=20 * BTC, k_i=capital, l_base=BTC, l_step=BTC // 20)
 
 
-def run(mods, pop, seeds, blocks, rate, params, single):
+def run(mods, pop, seeds, blocks, rate, params, single, capital=20 * BTC):
     """Devolve, por moderador, a lista de relatórios por semente."""
     out = {m: [] for m in mods}
     for seed in range(seeds):
         groups = [mods] if single else [[m] for m in mods]
         for group in groups:
-            env = Env(params, [(BASELINES[m](), account(m)) for m in group], pop, seed, rate)
+            env = Env(params, [(BASELINES[m](), account(m, capital)) for m in group], pop, seed, rate)
             rep = env.run(blocks)
             for m in group:
                 out[m].append((rep["mods"][m], rep))
@@ -44,7 +44,7 @@ def fmt(xs):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Nível 1 do ambiente da v2.5: moderadores de linha de base.")
+    ap = argparse.ArgumentParser(description="Nível 1 do ambiente: moderadores de linha de base.")
     ap.add_argument("--blocos", type=int, default=60)
     ap.add_argument("--sementes", type=int, default=5)
     ap.add_argument("--populacao", default="racional=1")
@@ -55,14 +55,17 @@ def main(argv=None):
     ap.add_argument("--pronto-a", type=float, default=1.0, help="fração de A com pedido ou oferta aberta")
     ap.add_argument("--pronto-b", type=float, default=1.0)
     ap.add_argument("--intake", type=float, default=0.5, help="fração dos lados prontos que pedem a um M")
+    ap.add_argument("--capital", type=float, default=20, help="carteira inicial de cada moderador, em BTC; "
+                    "quem fica sem dinheiro para, porque falhou")
     a = ap.parse_args(argv)
     mods, pop = a.moderadores.split(","), parse_pop(a.populacao)
     params = Params(band_enforced=not a.sem_banda, ready_a_bp=round(a.pronto_a * 10_000),
                     ready_b_bp=round(a.pronto_b * 10_000), intake_bp=round(a.intake * 10_000))
-    res = run(mods, pop, a.sementes, a.blocos, a.tarefas_por_bloco, params, a.mercado_unico)
+    res = run(mods, pop, a.sementes, a.blocos, a.tarefas_por_bloco, params, a.mercado_unico, round(a.capital * BTC))
     modo = "mercado único" if a.mercado_unico else "um mercado por moderador"
     print(f"população {a.populacao} · {a.sementes} sementes × {a.blocos} blocos · {modo}"
-          f" · banda {'desligada' if a.sem_banda else 'ligada'} · prontos A {a.pronto_a:g}, B {a.pronto_b:g}\n")
+          f" · banda {'desligada' if a.sem_banda else 'ligada'} · prontos A {a.pronto_a:g}, B {a.pronto_b:g}"
+          f" · capital {a.capital:g} BTC\n")
     cols = ("moderador", "G_i", "trades", "(C, C)", "mediações", "arbitragens", "pagos", "negados",
             "inadimpl.", "falências")
     print("| " + " | ".join(cols) + " |")

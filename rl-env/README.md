@@ -1,6 +1,6 @@
 # Ambiente de RL, nível 1 (simulador)
 
-Simulador da especificação v2.6 (`../especificacao-v2.6.md`, §3.1, §10 e §11). Uma rodada é um trade da
+Simulador da especificação v2.7 (`../especificacao-v2.7.md`, §3.1, §8.4, §10 e §11). Uma rodada é um trade da
 Bisq de um valor `V` por uma tarefa, no formato do dilema do prisioneiro (T14), num relógio de turnos com
 `t_b` turnos por bloco. As partes se encontram num livro P2P direto, sem corretora que as pareie, e cada
 tarefa é um token não fungível: tem contexto, prazo e resultado próprios, e uma não substitui outra. O
@@ -12,7 +12,7 @@ padrão; nada de rede, nada de Bisq real (isso é o nível 2).
 
 ```sh
 cd rl-env
-python3 -m unittest discover -s tests -t .       # 111 testes
+python3 -m unittest discover -s tests -t .       # 139 testes
 python3 -m rlenv.run --populacao racional=0.5,provocador=0.5 --sementes 5
 python3 -m rlenv.run --populacao racional=0.8,desertor=0.2 --moderadores v0,conciliador --sem-banda
 python3 -m rlenv.run --pronto-a 0.5 --pronto-b 0.5 --moderadores v0,so-moderador,preguicoso,caloteiro,fabricante
@@ -22,7 +22,8 @@ python3 -m rlenv.tournament --saida torneio-axelrod.md      # torneio Axelrod, c
 Opções: `--blocos`, `--sementes`, `--populacao` (perfis e pesos), `--moderadores`,
 `--tarefas-por-bloco`, `--sem-banda` (controle R3), `--mercado-unico` (todos competem no mesmo mercado),
 `--pronto-a` e `--pronto-b` (fração de cada lado que negocia no livro; o resto só se alcança por
-recrutamento) e `--intake` (fração dos lados prontos de um par meio pronto que pedem a um recrutador).
+recrutamento), `--intake` (fração dos lados prontos de um par meio pronto que pedem a um recrutador) e
+`--capital` (carteira inicial de cada moderador, em BTC).
 A mesma semente gera as mesmas tarefas e os mesmos traders para qualquer moderador, que é o que o §10.6
 pede para comparar políticas.
 
@@ -32,15 +33,16 @@ pede para comparar políticas.
 | :-- | :-- | :-- |
 | `params.py` | `comp(d)` da #411, `D(V,d)`, pote, banda de `λ`, cobertura `A_eff,i`, `w`, prazos; tudo em satoshis e pontos-base | §2, §8.3, §10.3 |
 | `game.py` | Payoffs de R1–R5 e equilíbrios de Nash: o oráculo dos testes | §7.1, T14 |
-| `signer.py` | Guarda de rede (`bcrt1`, `tb1`), Signer dos clientes, as 11 condições do Signer de `M_i`, a regra de origem e o teto do bônus | §3, T6, T2e, Estado 0 |
+| `signer.py` | Guarda de rede (`bcrt1`, `tb1`), Signer dos clientes, a forma da oferta e as 11 condições do Signer de `M_i`, a regra de origem e o teto do bônus | §3, T6, T2e, T16b, Estado 0 |
 | `tasks.py` | Classe `τ` com validador barato: soma de subconjunto com solução plantada | §11.3 |
 | `log.py` | Log público e estatísticas por moderador, de onde os traders estimam `σ` e a chance de devolução de `F_intake` | §3, Estado 1 |
-| `market.py` | Oferta (serviços `M` e `M_i`, preço de `F_intake`), conta do moderador (`B_i`, `K_i`, `L_i,τ`, obrigações abertas, `C_M` travada) e seleção | §8, T10 |
+| `market.py` | Oferta (serviços `M` e `M_i`, `λ`, taxa por faixa de valor e a divisão dela, preço de `F_intake`), conta do moderador (`B_i`, `K_i`, `L_i,τ`, obrigações abertas, `C_M` travada) e seleção | §8, T10 |
 | `traders.py` | Perfis roteirizados (honesto, desertor, provocador, recusa, mudo, sabotador) e o racional; todos entram pelo ganho ao preço (`score`) | §10.1 |
-| `moderators.py` | Proposers de linha de base: v0, negador, conciliador, mudo, seletivo; no papel de M: caloteiro, preguiçoso, fabricante, só-moderador e só-recrutador | §8.4, §8.5, Estados 0A e 0B |
+| `view.py` | O que o moderador vê ao decidir: a própria conta, o log, as ofertas e estatísticas dos rivais e o livro | §10.1 |
+| `moderators.py` | Proposers de linha de base: v0, negador, conciliador, mudo, investidor (trabalha de graça até ter 20 cooperações no log), seletivo; no papel de M: caloteiro, preguiçoso, fabricante, só-moderador e só-recrutador | §8.4, §8.5, Estados 0A e 0B |
 | `recruit.py` | Pares não prontos, pedido com `F_intake`, proposta proativa com `C_M`, regra de origem, crédito `n_rec/2` e bônus | Estado 0, T4, T5 |
 | `book.py` | Livro P2P de tarefas não fungíveis: listagem do dono, lance e contraproposta de B, custo por token, carteiras e prazos | §3, §9.1, §10.1 |
-| `env.py` | Tarefas como tokens com prazo, Estados 2 a 5, DAO como oráculo, falência, `G_i`, J, a verdade-base e a cooperação marginal | §4, §5, §7 |
+| `env.py` | Tarefas como tokens com prazo, Estados 2 a 5, DAO como oráculo, a parada de quem fica sem dinheiro, `G_i`, J, a verdade-base e a cooperação marginal | §4, §5, §7, T16c |
 | `loop_gain.py` | `a_n`, `r_n`, `g_abs`, `g_rel` e a taxonomia do §7.3 | §7.3 |
 | `run.py` | Linha de comando das comparações | — |
 | `strategies.py` | 38 estratégias do torneio Axelrod, portadas para a biblioteca padrão | — |
@@ -53,6 +55,7 @@ nega) e R3 (sem banda, mediação que divide o pote). `tests/test_recruit.py` co
 T1, T4 e T5: crédito somado ou dividido entre recrutador e moderador, origem fabricada cortada pelos
 Signers, cada caso de devolução de `F_intake`, queima e liberação de `C_M`, e o teto do bônus.
 `tests/test_book.py` confere o livro contra a T15: listagem, tomada, contraproposta, prazos e carteiras.
+`tests/test_choices.py` confere a T16: os termos que o moderador escolhe, o que ele vê e quando ele para.
 
 ## Resultados (5 sementes × 60 blocos, 2 tarefas por bloco)
 
@@ -66,6 +69,20 @@ Signers, cada caso de devolução de `F_intake`, queima e liberação de `C_M`, 
 Os números são `G_i` médios. A primeira linha veio de 3 sementes × 40 blocos. Eles reproduzem o §7.1:
 `σ` só pesa quando há quem deserte e recuse a mediação. Com `σ → 0` e metade de provocadores, os
 racionais saem. Dividir a diferença recria o dilema, e a banda de `R_τ` no Signer o impede.
+
+## O que o modelo decide e quando ele para
+
+As escolhas econômicas são da política do moderador (§8.4, T16): a faixa de `V` e que casos aceitar, com lucro
+ou sem; `f_i`, que pode ser zero ou mudar por faixa de valor, e quanto dela cabe a A e a B; `λ` na banda; o
+preço de `F_intake`; quem recrutar; mediar, julgar, pagar. Trabalhar com prejuízo para ganhar reputação é
+permitido. O Signer só confere a forma da oferta, e o único piso é técnico: `V_piso` = 0,003 BTC, abaixo do qual
+a Bisq troca as porcentagens por mínimos fixos. Cada decisão recebe `me` (`view.ModView`), e os termos de um
+trade ficam os do OPEN, mesmo que a oferta mude depois.
+
+**Sem dinheiro, ele para, porque falhou.** Isso acontece quando a carteira não cobre o que ele deve nos trades
+abertos ou, sem trade aberto nem reembolso a caminho, não cobre nem o menor trade do mercado (`K_min`, 0,02214
+BTC no padrão). Dali em diante nenhuma decisão é pedida a ele e o `G_i` não cresce mais; o que já ganhou fica.
+Quem só recruta para quando a carteira zera.
 
 ## Livro P2P de tarefas não fungíveis
 
@@ -209,8 +226,9 @@ Escolhas do torneio:
   de entrega continua `T_round`.
 - **Bônus:** o honesto paga o teto; o racional e o desertor não pagam. Por isso o bônus fica em zero nos
   cenários só com racionais.
-- **Decisões abertas, com o padrão da proposta da spec:** `f_i` dividida ao meio (§12.14), `λ` fixo por
-  classe (§12.19) e moderador tipo R por padrão.
+- **Padrões do v0:** taxa de 1 %, dividida ao meio, `λ` da classe (10 %), `V` de 0,01 a 0,5 BTC e tipo R. São
+  escolhas da política, não do ambiente.
+- **Lastro:** `B_i` ainda é dado na entrada; queimar mais no meio do episódio não está exposto.
 - **Tempo:** no trade, quem responde, responde na hora, e o silêncio conta como recusa; no livro, A
   responde às contrapropostas no bloco seguinte. B deserta não entregando. Não há entrega atrasada nem
   resultado inválido.

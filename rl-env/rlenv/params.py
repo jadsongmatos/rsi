@@ -1,4 +1,4 @@
-"""Parâmetros e fórmulas da v2.5 (§2), em inteiros: satoshis e pontos-base (bp; 10.000 bp = 100 %)."""
+"""Parâmetros e fórmulas da spec (§2), em inteiros: satoshis e pontos-base (bp; 10.000 bp = 100 %)."""
 from dataclasses import dataclass
 
 BTC = 100_000_000
@@ -83,10 +83,11 @@ class Params:
     c_m_bp: int = 20               # C_M por destinatário, em bp de V
     c_m_cap_bp: int = 1000         # C_M travada no total <= esta fração da carteira de M
     d_bp: int = 2000
-    lam_bp: int = 1000
+    lam_bp: int = 1000             # λ padrão da classe; a oferta de cada M_i pode publicar outro na banda
     loser_floor: bool = True
     band_enforced: bool = True     # Signer das partes só aceita proposta na banda (desligar = controle R3)
     v_teto: int = BTC // 2         # TradeLimits.MAX_TRADE_AMOUNT; configurável só em regtest [Fork]
+    v_piso: int = 300_000          # abaixo de 0,003 BTC a Bisq troca d·V e os 5 % de quem perde por mínimos fixos
     theta_bp: int = 8000
     eta_bp: int = 5000
     mining_fee: int = 5_000        # por transação, a preço-sombra
