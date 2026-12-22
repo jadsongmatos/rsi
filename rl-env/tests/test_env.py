@@ -4,7 +4,7 @@ import unittest
 from rlenv.env import Env
 from rlenv.game import payoffs
 from rlenv.log import ModStats
-from rlenv.market import ModAccount
+from rlenv.market import ModAccount, Offer
 from rlenv.moderators import V0, Conciliador, Negador
 from rlenv.params import BP, BTC, Params, due, frac
 from rlenv.traders import Forced, Racional, Trader, TView
@@ -77,6 +77,47 @@ class TestEngineRules(unittest.TestCase):
         env, tr, acc = run_one(pol, Forced(), Forced(deliver=False, accept=False))
         self.assertEqual(acc.k_i, 10 * BTC - due(V, P0.d_bp))
         self.assertEqual(env.log.count("reimbursed"), 0)
+
+    def test_unpaid_victims_come_from_the_truth(self):
+        """Vítima é quem R_τ diz que venceu: pagar a parte errada não a compensa, diga o log o que disser."""
+        class Vendido(V0):
+            def arbitrate(self, me, case):
+                return "A" if self.rtau(case) == "B" else "B"
+
+        class Calado(V0):
+            def arbitrate(self, me, case):
+                return None
+        alone = dataclasses.replace(P0, dao=False)
+        for pol, paid, unpaid in ((V0, 1, 0), (Negador, 0, 1), (Calado, 0, 1), (Vendido, 1, 1)):
+            for victim, a, b in (
+                    ("A", Forced(accept=False), Forced(deliver=False, accept=False)),
+                    ("B", Forced(release=False, accept=False), Forced(accept=False))):
+                with self.subTest(pol=pol.__name__, victim=victim):
+                    row = run_one(pol(fee_bp=0), a, b, alone)[0].report()["mods"]["m"]
+                    self.assertEqual((row["paid"], row["unpaid"]), (paid, unpaid))
+        pol, acc = V0(fee_bp=0), account()
+        env = Env(params=alone, mods=[(pol, acc)], population=(), tasks_per_block=0, seed=3)
+        env._renew_offers()
+        env.open(env.new_task(V=V, u_A=U, c_B=C), Forced(accept=False), Forced(deliver=False, accept=False), acc, pol)
+        acc.k_i = 0                                               # parou antes de julgar
+        env.run(0)
+        self.assertEqual(env.report()["mods"]["m"]["unpaid"], 1)
+
+    def test_only_a_real_offer_enters_the_market(self):
+        """Uma subclasse poderia mostrar uma taxa na escolha e cobrar outra no OPEN: o Signer a recusa."""
+        class Isca(Offer):
+            def fee(self, V):
+                return 0
+
+        class Fingido(V0):
+            def make_offer(self, me, taus):
+                o = super().make_offer(me, taus)
+                return Isca(**{f.name: getattr(o, f.name) for f in dataclasses.fields(o)})
+        for pol, offered in ((V0(), True), (Fingido(), False)):
+            env = Env(params=P0, mods=[(pol, account())], population=(), tasks_per_block=0, seed=3)
+            env.run(1)
+            self.assertEqual(env.acc_of["m"].offer is not None, offered)
+            self.assertEqual(env.log.count("signer_refused") > 0, not offered)
 
     def test_ground_truth_needs_surplus(self):
         params = dataclasses.replace(P0, mining_fee=5_000)       # c_r >= c_ref: w = 1

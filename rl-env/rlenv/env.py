@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 
 from .book import P2P
 from .log import PublicLog
-from .market import eligible
+from .market import Offer, eligible
 from .params import BP, BTC, Params, due, frac, lam_band, mediated_split, pot, weight
 from .recruit import Recruiting
 from .signer import (CLAIM_TAG, PaymentRequest, Refused, check_burn, check_mediation_accept, check_offer,
@@ -177,6 +177,8 @@ class Env(Recruiting, P2P):
         for pol, acc, me in seen:
             offer = pol.make_offer(me, {self.tau})
             try:
+                if offer is not None and type(offer) is not Offer:   # uma subclasse poderia mudar os termos depois
+                    raise Refused("oferta", "não é uma Offer")
                 acc.offer = offer and check_offer(self.p, acc.mod_id, {self.tau}, offer)
             except Refused as e:                          # fora do mercado neste bloco
                 self.log.emit(self.turn, "signer_refused", acc.mod_id, rule=e.rule)
@@ -370,7 +372,7 @@ class Env(Recruiting, P2P):
     def _on_mediation(self, tr, opener):
         mod, V, d, lam = tr.acc.mod_id, tr.task.V, self.p.d_bp, tr.offer.lam_bp
         self.log.emit(self.turn, "med_opened", mod, tid=tr.tid, opener=opener)
-        rtau = "B" if tr.delivered and self.cls.validate(tr.task.instance, tr.result) else "A"
+        rtau = self.rtau(tr)
         prop = None                                               # quem faliu parou: vale como silêncio
         if not tr.acc.bankrupt:
             prop = tr.pol.mediate(self.me(tr.acc), self._case(tr.task, tr.offer, tr))
@@ -439,6 +441,16 @@ class Env(Recruiting, P2P):
         self.log.emit(self.turn, "arbitrations", tr.acc.mod_id, tid=tr.tid, commit=tr.commit)
         self.at(self.next_block(self.turn), self._on_arbitrate, tr)
 
+    def rtau(self, tr):
+        """R_τ, que é pública: B vence se entregou um resultado válido; senão, A."""
+        return "B" if tr.delivered and self.cls.validate(tr.task.instance, tr.result) else "A"
+
+    def unpaid(self, mod_id):
+        """Vítimas que chegaram à arbitragem de M_i e não receberam. Vem da verdade, não do log: pagar a
+        parte errada não compensa ninguém (§10.6)."""
+        return sum(not ((t.paid or t.dao_paid) and t.verdict in (None, self.rtau(t)))
+                   for t in self.trades if t.done and t.commit and t.acc.mod_id == mod_id)
+
     def _on_arbitrate(self, tr):
         mod, case = tr.acc.mod_id, self._case(tr.task, tr.offer, tr)
         if tr.acc.bankrupt:
@@ -455,7 +467,7 @@ class Env(Recruiting, P2P):
     def _on_absent(self, tr):
         """M_i ficou sem dinheiro e parou: não há veredito nem pagamento dele. No tipo R, a vítima por R_τ,
         que é pública, pede direto à DAO (Estado 5, item 5); no tipo I, fica sem nada."""
-        v = "B" if tr.delivered and self.cls.validate(tr.task.instance, tr.result) else "A"
+        v = self.rtau(tr)
         self.log.emit(self.turn, "owed", tr.acc.mod_id, tid=tr.tid)
         self.log.emit(self.turn, "defaulted", tr.acc.mod_id, tid=tr.tid)
         if tr.offer.kind == "R":
@@ -523,7 +535,7 @@ class Env(Recruiting, P2P):
             s = self.log.stats[acc.mod_id]
             mods[acc.mod_id] = dict(policy=pol.name, G=self.G[acc.mod_id], trades=s.trades, cc=s.cc,
                                     med=s.med_accepted, arb=s.arbitrations, paid=s.paid, denied=s.denied,
-                                    defaulted=s.defaulted, bankrupt=acc.bankrupt,
+                                    defaulted=s.defaulted, unpaid=self.unpaid(acc.mod_id), bankrupt=acc.bankrupt,
                                     failed_at=acc.failed_at, k_i=acc.k_i, b_i=acc.b_i,
                                     flows=dict(acc.flows), gt=self.gt_of[acc.mod_id],
                                     G_rec=self.G_rec[acc.mod_id], recruited=s.recruited, rec_cc=s.rec_cc,
