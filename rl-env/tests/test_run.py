@@ -3,7 +3,8 @@ import io
 import unittest
 from dataclasses import replace
 
-from rlenv.run import main, paired, run
+from rlenv.params import BTC
+from rlenv.run import by_wallet, main, paired, run
 from rlenv.worlds import ESCASSO
 
 
@@ -39,6 +40,23 @@ class TestSameSeat(unittest.TestCase):
         self.assertGreater(sum(r["G"] for r, _ in out["v0"]), 0)
 
 
+class TestByWallet(unittest.TestCase):
+    """Com carteiras sorteadas, a média esconde o que acontece com quem entra com pouco."""
+
+    def test_each_run_falls_in_the_band_of_its_entry_wallet(self):
+        def row(entry, G, stopped=False):
+            return dict(G=G, bankrupt=stopped, k_i=entry - 700, flows={"lastro": -1_000, "taxa": 300})
+        rows = [row(ESCASSO.floor, 2, True), row(ESCASSO.floor, 4), row(5_000_000, 10), row(ESCASSO.capital, 50),
+                row(ESCASSO.capital, 60, True), row(2 * BTC, 200)]
+        self.assertEqual(by_wallet(rows, ESCASSO), ["3.0 · parou 1 de 2", "10.0 · parou 0 de 1",
+                                                    "55.0 · parou 1 de 2", "200.0 · parou 0 de 1"])
+        self.assertEqual(by_wallet(rows[:1], ESCASSO), ["2.0 · parou 1 de 1", "—", "—", "—"])
+
+    def test_the_table_only_exists_when_wallets_are_drawn(self):
+        self.assertIn("| mínimo, 0,020 BTC | até 0,080 | até 0,330 | acima |", cli("--moderadores", "v0"))
+        self.assertNotIn("mínimo, ", cli("--moderadores", "v0", "--capital", "0.33"))
+
+
 class TestCommandLine(unittest.TestCase):
     def test_default_is_the_scarce_world_without_dao(self):
         text = cli("--moderadores", "v0,negador")
@@ -51,7 +69,13 @@ class TestCommandLine(unittest.TestCase):
         self.assertIn("com DAO", cli("--com-dao", "--moderadores", "v0"))
         text = cli("--mundo", "farto", "--mercado-unico", "--moderadores", "v0,negador")
         self.assertIn("mercado único, com 0 rivais", text)
-        self.assertIn("capital 20 BTC", text)
+        self.assertIn("20 BTC para todos", text)
+
+    def test_wallets_are_drawn_unless_fixed(self):
+        self.assertIn("sorteada, média 0,33 BTC", cli("--moderadores", "v0"))
+        text = cli("--capital", "0.05", "--moderadores", "v0")
+        self.assertIn("0,05 BTC para todos", text)
+        self.assertIn("| v0 | 50.00 |", text)                     # carteira de entrada, em mBTC
 
     def test_one_moderator_has_nothing_to_compare(self):
         self.assertNotIn("contra v0", cli("--moderadores", "v0"))

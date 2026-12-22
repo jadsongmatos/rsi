@@ -1,5 +1,6 @@
 import dataclasses
 import unittest
+from dataclasses import replace
 
 from rlenv.env import Env
 from rlenv.market import ModAccount
@@ -48,7 +49,7 @@ class TestMoneyIsConserved(unittest.TestCase):
                     env = w.env({"m": V0()}, seed)
                     capital = {a.mod_id: a.k_i for a in env.acc_of.values()}
                     env.run(40)
-                    self.assertGreater(len(env.trades), 20)
+                    self.assertGreater(len(env.trades), 10)
                     self.assertGreater(sum(t.outcome == "DPT" for t in env.trades), 0)
                     dao = self.audit(env, capital)
                     self.assertEqual(dao > 0, world.params.dao)   # sem BSQ, ninguém repõe o que M_i paga
@@ -236,7 +237,59 @@ class TestFree(unittest.TestCase):
         m = env.run(30)["mods"]["m"]
         self.assertGreater(m["cc"], 0)
         self.assertEqual(m["flows"].get("taxa", 0), 0)
-        self.assertLess(m["k_i"] + m["b_i"], ESCASSO.capital)
+        self.assertLess(m["k_i"] + m["b_i"], ESCASSO.wallet(0, "m"))
+
+
+class TestWealth(unittest.TestCase):
+    """§10.7: as carteiras dos moderadores são sorteadas, e 20 % deles ficam com 80 % dos BTC."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.xs = sorted((ESCASSO.wallet(seed, "m") for seed in range(20_000)), reverse=True)
+
+    def test_a_fifth_holds_four_fifths(self):
+        self.assertAlmostEqual(sum(self.xs[:4_000]) / sum(self.xs), 0.8, delta=0.02)
+
+    def test_most_enter_with_little(self):
+        self.assertAlmostEqual(sum(self.xs) / len(self.xs) / ESCASSO.capital, 1, delta=0.08)
+        self.assertAlmostEqual(sum(x < ESCASSO.capital for x in self.xs) / len(self.xs), 0.8, delta=0.02)
+        self.assertLess(self.xs[len(self.xs) // 2], ESCASSO.capital // 4)
+
+    def test_whoever_enters_can_work(self):
+        """O mais pobre queima o lastro, cobre o menor trade do mercado e não falha no primeiro bloco."""
+        p, smallest = ESCASSO.params, min(ESCASSO.sizes) * 9 // 10
+        need = due(smallest, p.d_bp)
+        self.assertEqual(ESCASSO.floor, need * BP // p.theta_bp + need * BP // p.eta_bp + 36 * p.op_cost)   # um trimestre
+        self.assertEqual(self.xs[-1], ESCASSO.floor)
+        self.assertAlmostEqual(self.xs.count(ESCASSO.floor) / len(self.xs), 0.2, delta=0.02)
+        env = Env(p, [(V0(), ModAccount("m", 0, ESCASSO.floor, BTC, 0))], ESCASSO.population, 0, 0.0,
+                  v_choices=ESCASSO.sizes)
+        env.run(2)
+        acc = env.acc_of["m"]
+        self.assertFalse(acc.bankrupt)
+        self.assertGreaterEqual(acc.eff_cov(env.p, env.tau), need)
+
+    def test_the_poorest_survive_only_by_deciding_better(self):
+        """Entrar com o mínimo é pressão, não sentença: o v0 para sempre, e quem poupa e cobra mais aguenta."""
+        def stops(name):
+            failed = 0
+            for seed in range(6):
+                env = ESCASSO.env({"m": BASELINES[name]()}, seed)
+                env.acc_of["m"].k_i = ESCASSO.floor
+                failed += env.run(40)["mods"]["m"]["bankrupt"]
+            return failed
+        self.assertEqual(stops("v0"), 6)
+        self.assertLess(stops("enxuto"), 6)
+
+    def test_the_draw_depends_on_the_seed_and_the_seat_only(self):
+        def wallets(policy, seed):
+            return {a.mod_id: a.k_i for a in ESCASSO.env({"m": policy}, seed).acc_of.values()}
+        for seed in range(5):
+            self.assertEqual(wallets(V0(), seed), wallets(BASELINES["negador"](), seed))
+        self.assertGreater(len({k for seed in range(5) for k in wallets(V0(), seed).values()}), 12)
+
+    def test_control_gives_everyone_the_same(self):
+        self.assertEqual({FARTO.wallet(seed, "m") for seed in range(50)}, {20 * BTC})
 
 
 class TestWorlds(unittest.TestCase):
@@ -251,8 +304,8 @@ class TestWorlds(unittest.TestCase):
         self.assertEqual(p.v_teto, BTC // 4)                        # MAX_TRADE_LIMIT da mainnet
         month = 12 * p.op_cost / SATS_PER_USD                       # 12 blocos de 2,5 dias
         self.assertTrue(45 <= month <= 55, month)
-        env = w.env({"m": V0()}, 0)
-        self.assertEqual({(a.k_i, a.b_i) for a in env.acc_of.values()}, {(w.capital, 0)})   # uma carteira, igual
+        env = replace(w, sigma=0).env({"m": V0()}, 0)                # a carteira média
+        self.assertEqual({(a.k_i, a.b_i) for a in env.acc_of.values()}, {(w.capital, 0)})
         self.assertEqual(len(env.mods), 1 + w.rivals)
         env.run(1)
         bond = 10_000 * BSQ_SATS                                    # o que a Bisq exige de um mediador

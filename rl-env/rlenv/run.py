@@ -9,6 +9,7 @@ listagens, o que foi tomado pelo preço, as contrapropostas e o preço médio do
 Exemplo: python3 -m rlenv.run --moderadores v0,negador,investidor --sementes 5
 """
 import argparse
+import math
 import statistics
 from dataclasses import replace
 
@@ -67,6 +68,21 @@ def failures(rows):
     return f"{len(when)} de {len(rows)}" + (f", bloco {statistics.median(when):g}" if when else "")
 
 
+def entry(row):
+    """A carteira com que ele entrou: a do fim, sem o que entrou e saiu no caminho."""
+    return row["k_i"] - sum(row["flows"].values())
+
+
+def by_wallet(rows, world):
+    """G_i médio e paradas por faixa da carteira sorteada: o mínimo, até a mediana, até a média e acima."""
+    cells, lo = [], -1
+    for hi in (world.floor, world.median, world.capital, math.inf):
+        rs, lo = [r for r in rows if lo < entry(r) <= hi], hi
+        cells.append(f"{statistics.mean(r['G'] for r in rs):.1f} · parou {sum(r['bankrupt'] for r in rs)} de {len(rs)}"
+                     if rs else "—")
+    return cells
+
+
 def table(cols, rows):
     print("\n| " + " | ".join(cols) + " |\n| :-- |" + " --: |" * (len(cols) - 1))
     for row in rows:
@@ -82,8 +98,8 @@ def main(argv=None):
     ap.add_argument("--moderadores", default=",".join(BASELINES))
     ap.add_argument("--populacao", help="traders, como racional=0.5,provocador=0.5 (padrão: a do mundo)")
     ap.add_argument("--tarefas-por-bloco", type=float, help="tarefas novas por bloco no mercado inteiro")
-    ap.add_argument("--capital", type=float, help="carteira com que cada moderador entra, em BTC; quem fica sem "
-                    "dinheiro para, porque falhou")
+    ap.add_argument("--capital", type=float, help="carteira de entrada igual para todos, em BTC (padrão no mundo "
+                    "escasso: sorteada, com 80 %% dos BTC em 20 %% dos moderadores)")
     ap.add_argument("--rivais", type=int, help="moderadores v0 no mesmo mercado (padrão: os do mundo)")
     ap.add_argument("--mercado-unico", action="store_true",
                     help="os moderadores citados disputam o mesmo mercado, sem outros rivais")
@@ -102,14 +118,16 @@ def main(argv=None):
                           ready_b_bp=round(a.pronto_b * 10_000), intake_bp=round(a.intake * 10_000)),
         population=parse_pop(a.populacao) if a.populacao else w.population,
         rate=w.rate if a.tarefas_por_bloco is None else a.tarefas_por_bloco,
-        capital=w.capital if a.capital is None else round(a.capital * BTC),
+        **({} if a.capital is None else dict(capital=round(a.capital * BTC), sigma=0.0, floor=0)),
         rivals=a.rivais if a.rivais is not None else 0 if a.mercado_unico else w.rivals)
     res = run(mods, w, a.sementes, a.blocos, a.mercado_unico)
     rows = {m: [r for r, _ in res[m]] for m in mods}
     market = "mercado único" if a.mercado_unico else "um mercado por moderador"
+    mean = f"{w.capital / BTC:g} BTC".replace(".", ",")
+    purse = f"sorteada, média {mean}" if w.sigma else f"{mean} para todos"
     print(f"mundo {w.name} · população {', '.join(f'{n} {x:g}' for n, x in w.population)} · {a.sementes} sementes"
           f" × {a.blocos} blocos · {w.rate:g} tarefas por bloco · {market}, com {w.rivals} rivais"
-          f" · capital {w.capital / BTC:g} BTC · {'com' if w.params.dao else 'sem'} DAO"
+          f" · carteira de entrada {purse} · {'com' if w.params.dao else 'sem'} DAO"
           f" · banda {'desligada' if a.sem_banda else 'ligada'}"
           f" · prontos A {a.pronto_a:g}, B {a.pronto_b:g}")
 
@@ -125,9 +143,14 @@ def main(argv=None):
           [[m, *cells(m, "G"), *diff(m, lambda x: x[0]["G"]),
             *cells(m, "gt", "trades", "cc", "med", "arb", "paid", "denied", "defaulted"), failures(rows[m])]
            for m in mods])
+    if w.sigma:
+        lo, mid, hi = (f"{x / BTC:.3f}".replace(".", ",") for x in (w.floor, w.median, w.capital))
+        table(("G_i por carteira de entrada", f"mínimo, {lo} BTC", f"até {mid}", f"até {hi}", "acima"),
+              [[m, *by_wallet(rows[m], w)] for m in mods])
     shown = [f for f in FLOWS if any(r["flows"].get(f) for m in mods for r in rows[m])]
-    table(("moderador, em mBTC", *shown, "carteira no fim"),
-          [[m, *(mbtc([r["flows"].get(f, 0) for r in rows[m]]) for f in shown), mbtc([r["k_i"] for r in rows[m]])]
+    table(("moderador, em mBTC", "carteira de entrada", *shown, "carteira no fim"),
+          [[m, mbtc([entry(r) for r in rows[m]]),
+            *(mbtc([r["flows"].get(f, 0) for r in rows[m]]) for f in shown), mbtc([r["k_i"] for r in rows[m]])]
            for m in mods])
     if any(r["recruited"] or r["intakes"] for m in mods for r in rows[m]):
         table(("moderador", "G de recrutador", "recrutados", "(C, C) recrutados", "pedidos", "devoluções devidas",

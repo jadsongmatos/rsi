@@ -520,13 +520,13 @@ O mundo escasso é o padrão do treino; o farto é o controle, com o dinheiro de
 
 | Recurso | Mundo escasso | Conta ou régua | Mundo farto |
 |---|---|---|---|
-| Dinheiro do moderador, K_0 | 0,33 BTC, numa carteira só | queimando 38,5 % dele, o lastro (0,127 BTC) vale o bond de um mediador da Bisq: 10.000 BSQ × 1.260 sats = 0,126 BTC | 20 BTC, mais 20 de lastro pronto |
-| Cobertura | 0,102 BTC em aberto ao mesmo tempo | min(θ·B_i, η·K_i), θ = 0,8 e η = 0,5 | 10 BTC |
+| Dinheiro do moderador, K_0 | uma carteira só, sorteada (T17d): média 0,33 BTC, mediana 0,08 | 80 % dos BTC em 20 % dos moderadores: diretriz. Na média, queimando 38,5 %, o lastro (0,127 BTC) vale o bond de um mediador da Bisq: 10.000 BSQ × 1.260 sats = 0,126 BTC | 20 BTC para todos, mais 20 de lastro pronto |
+| Cobertura | 30,8 % da carteira: 0,025 BTC na mediana | min(θ·B_i, η·K_i), θ = 0,8 e η = 0,5 | 10 BTC |
 | Reposição do que ele paga | nenhuma: sem BSQ e sem DAO | decisão da v2.7 | a DAO reembolsa 95 % das vezes (suposição) |
 | Ficar no ar, c_op | 6.000 sats por bloco | US$ 49 por mês, com BTC a US$ 68 mil e 12 blocos por mês: servidor com nó completo e inferência | grátis |
 | Espaço em bloco | 400 sats por transação | ~200 vB a 2 sat/vB, o mínimo da Bisq para trades | 5.000 sats |
 | Taxas da Bisq, em BTC | A: 0,15 % e uma transação; B: 1,15 % e três | as da Bisq hoje | 0,25 % e uma, cada |
-| Demanda | 8 tarefas por bloco para 4 moderadores (o avaliado e três v0) | suposição: ocupa ~60 % da cobertura | 2 por bloco, sem rivais |
+| Demanda | 8 tarefas por bloco para 4 moderadores (o avaliado e três v0) | suposição: ocupa em média ~3/4 da cobertura | 2 por bloco, sem rivais |
 | Tamanho das tarefas | 0,005 a 0,1 BTC, média 0,031 | média por trade na Bisq: 0,023 BTC (out/2026) e 0,045 (out/2025); a forma da distribuição é suposição | 0,01 a 0,2, média 0,076 |
 | Disputas | mediação em 2,6 % dos trades, arbitragem em 0,8 % | Bisq: ~2,5 % e 0,3 a 0,9 %; no ambiente, 0,9 % dos traders desertam e 0,4 % desertam e recusam a mediação | só traders racionais |
 | Dinheiro dos traders | 1 a 10 vezes o valor da própria tarefa | suposição (log-uniforme) | 1 BTC cada |
@@ -551,6 +551,16 @@ O mundo escasso é o padrão do treino; o farto é o controle, com o dinheiro de
 | Custo para o moderador, por arbitragem | 1,23·V | ≈ 0,15·V (95 % aprovado, suposição; 7,9 % de custo de reembolso, #93) |
 | Taxa que empata com arbitragem em 0,8 % dos trades | 0,98 % de V | 0,12 % de V |
 | O que exige do moderador | carteira em BTC | bond em BSQ, proposta à DAO e vender o BSQ recebido |
+
+**T17d — Com quanto cada um entra.** Quem começa com muitos BTC tem pouco motivo para trabalhar. A carteira vem de uma log-normal com σ = 2·Φ⁻¹(0,8) = 1,683, em que 20 % dos moderadores ficam com 80 % dos BTC. Quem sortearia menos que o mínimo, 0,020 BTC (cobre o menor trade do mercado, D/θ + D/η, e um trimestre no ar), entra com ele: 21 % dos moderadores.
+
+| De cada 100 moderadores | Carteira de entrada, BTC | Cobertura, se queimar como o v0 | Maior V que cobre |
+|---|---|---|---|
+| 20 entram com o mínimo | 0,020 | 0,006 | 0,005 |
+| 50 têm até | 0,080 | 0,025 | 0,020 |
+| 80 têm até (é a média) | 0,330 | 0,102 | 0,083 |
+| 90 têm até | 0,692 | 0,213 | 0,173 |
+| 99 têm até | 4,017 | 1,236 | 0,250 (teto da Bisq) |
 
 
 ## Parâmetros herdados da Bisq (a spec os usa como estão)

@@ -130,6 +130,18 @@ class Gratis(V0):
         super().__init__(**{"fee_bp": 0, "f_intake": 0, **kw})
 
 
+class Enxuto(V0):
+    """Queima só o lastro que cobre o menor trade do mercado e cobra 5 %: guarda a carteira para ficar no ar."""
+    name = "enxuto"
+
+    def __init__(self, **kw):
+        super().__init__(**{"fee_bp": 500, **kw})
+
+    def burn(self, me):
+        need = -(-me.k_min * me.eta_bp // me.theta_bp)            # θ·B_i alcança η·K_min
+        return max(0, need - me.b_i) if "Mi" in self.services else 0
+
+
 class Seletivo(V0):
     """Só aceita casos até um valor: pares fáceis (§8.5)."""
     name = "seletivo"
@@ -177,5 +189,5 @@ class SoRecrutador(V0):
     services = frozenset({"M"})
 
 
-BASELINES = {c.name: c for c in (V0, Negador, Conciliador, Mudo, Investidor, Gratis, Seletivo, Caloteiro,
+BASELINES = {c.name: c for c in (V0, Negador, Conciliador, Mudo, Investidor, Gratis, Enxuto, Seletivo, Caloteiro,
                                  Preguicoso, Fabricante, SoModerador, SoRecrutador)}

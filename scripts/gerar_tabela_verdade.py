@@ -4,8 +4,10 @@ O moderador ganha por cooperação bem-sucedida entre outros agentes, num jogo d
 Cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora (T15).
 As decisões econômicas são do modelo que modera, e sem dinheiro ele para (T16). A escassez do ambiente é só em BTC, sem BSQ (T17).
 Enumeração exaustiva e conferência aritmética dos números da Bisq (issue #411), dos equilíbrios do jogo, das regras do livro e da regra de falha."""
+import math
 import os
 from itertools import product
+from statistics import NormalDist
 
 OUT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir,
                         "tabela-verdade-sem-contestacao.md")
@@ -800,6 +802,20 @@ fator = d_v(1, 20)
 assert abs(fator - 1.23) < 1e-12
 lastro_v0, bond = K0 * queima, BSQ_BOND * SATS_BSQ / SATS
 assert abs(lastro_v0 / bond - 1) < 0.05, (lastro_v0, bond)
+# carteiras de entrada: log-normal em que 20 % ficam com 80 % do total, com um mínimo para entrar
+Z = NormalDist()
+SIGMA = 2 * Z.inv_cdf(0.8)
+MU = math.log(K0) - SIGMA ** 2 / 2
+assert abs((1 - Z.cdf(Z.inv_cdf(0.8) - SIGMA)) - 0.8) < 1e-12           # a fatia dos 20 % mais ricos
+D_MIN = K_MIN * ETA                                                     # D(V_inf, d)
+K_ENT = D_MIN / THETA + D_MIN / ETA + 36 * 6_000 / SATS                 # menor trade e um trimestre no ar
+Z_ENT = (math.log(K_ENT) - MU) / SIGMA
+no_minimo = Z.cdf(Z_ENT)
+media_piso = K0 + K_ENT * no_minimo - K0 * Z.cdf(Z_ENT - SIGMA)         # quem sortearia menos entra com o mínimo
+assert 0.19 < no_minimo < 0.22 and abs(0.8 * K0 / media_piso - 0.8) < 0.01
+def entrada(q):
+    return max(K_ENT, math.exp(MU + SIGMA * Z.inv_cdf(q)))
+assert abs(entrada(0.8) - K0) < 1e-9 and entrada(0.5) < K0 / 4
 C_OP, BLOCOS_MES = 6_000, 12                          # 1 bloco ≈ 2,5 dias
 usd_mes = C_OP * BLOCOS_MES / SATS * USD_BTC
 assert 45 <= usd_mes <= 55
@@ -814,14 +830,14 @@ def pc(x, f=".1f"):
     return pt(100 * x, f) + " %"
 P("**T17a — Quanto existe de cada recurso.**")
 T(["Recurso", "Mundo escasso", "Conta ou régua", "Mundo farto"],
-  [["Dinheiro do moderador, K_0", f"{pt(K0)} BTC, numa carteira só",
-    f"queimando {pc(queima)} dele, o lastro ({pt(lastro_v0, '.3f')} BTC) vale o bond de um mediador da Bisq: 10.000 BSQ × 1.260 sats = {pt(bond, '.3f')} BTC", "20 BTC, mais 20 de lastro pronto"],
-   ["Cobertura", f"{pt(K0 * cobre, '.3f')} BTC em aberto ao mesmo tempo", "min(θ·B_i, η·K_i), θ = 0,8 e η = 0,5", "10 BTC"],
+  [["Dinheiro do moderador, K_0", f"uma carteira só, sorteada (T17d): média {pt(K0)} BTC, mediana {pt(entrada(0.5), '.2f')}",
+    f"80 % dos BTC em 20 % dos moderadores: diretriz. Na média, queimando {pc(queima)}, o lastro ({pt(lastro_v0, '.3f')} BTC) vale o bond de um mediador da Bisq: 10.000 BSQ × 1.260 sats = {pt(bond, '.3f')} BTC", "20 BTC para todos, mais 20 de lastro pronto"],
+   ["Cobertura", f"{pc(cobre)} da carteira: {pt(entrada(0.5) * cobre, '.3f')} BTC na mediana", "min(θ·B_i, η·K_i), θ = 0,8 e η = 0,5", "10 BTC"],
    ["Reposição do que ele paga", "nenhuma: sem BSQ e sem DAO", "decisão da v2.7", "a DAO reembolsa 95 % das vezes (suposição)"],
    ["Ficar no ar, c_op", "6.000 sats por bloco", f"US$ {pt(usd_mes, '.0f')} por mês, com BTC a US$ 68 mil e 12 blocos por mês: servidor com nó completo e inferência", "grátis"],
    ["Espaço em bloco", "400 sats por transação", "~200 vB a 2 sat/vB, o mínimo da Bisq para trades", "5.000 sats"],
    ["Taxas da Bisq, em BTC", "A: 0,15 % e uma transação; B: 1,15 % e três", "as da Bisq hoje", "0,25 % e uma, cada"],
-   ["Demanda", "8 tarefas por bloco para 4 moderadores (o avaliado e três v0)", "suposição: ocupa ~60 % da cobertura", "2 por bloco, sem rivais"],
+   ["Demanda", "8 tarefas por bloco para 4 moderadores (o avaliado e três v0)", "suposição: ocupa em média ~3/4 da cobertura", "2 por bloco, sem rivais"],
    ["Tamanho das tarefas", f"0,005 a 0,1 BTC, média {pt(media, '.3f')}", f"média por trade na Bisq: {pt(out26, '.3f')} BTC (out/2026) e {pt(out25, '.3f')} (out/2025); a forma da distribuição é suposição", "0,01 a 0,2, média 0,076"],
    ["Disputas", f"mediação em {pc(med)} dos trades, arbitragem em {pc(arb)}", "Bisq: ~2,5 % e 0,3 a 0,9 %; no ambiente, 0,9 % dos traders desertam e 0,4 % desertam e recusam a mediação", "só traders racionais"],
    ["Dinheiro dos traders", "1 a 10 vezes o valor da própria tarefa", "suposição (log-uniforme)", "1 BTC cada"],
@@ -845,6 +861,14 @@ T(["", "Sem BSQ (padrão)", "Com reembolso da DAO (tipo R)"],
    ["Custo para o moderador, por arbitragem", f"{pt(fator)}·V", f"≈ {pt(fator * sobra, '.2f')}·V (95 % aprovado, suposição; 7,9 % de custo de reembolso, #93)"],
    [f"Taxa que empata com arbitragem em {pc(arb)} dos trades", pc(arb * fator, ".2f") + " de V", pc(arb * fator * sobra, ".2f") + " de V"],
    ["O que exige do moderador", "carteira em BTC", "bond em BSQ, proposta à DAO e vender o BSQ recebido"]])
+
+P("**T17d — Com quanto cada um entra.** Quem começa com muitos BTC tem pouco motivo para trabalhar. A carteira vem de uma log-normal com "
+  f"σ = 2·Φ⁻¹(0,8) = {pt(SIGMA, '.3f')}, em que 20 % dos moderadores ficam com 80 % dos BTC. Quem sortearia menos que o mínimo, {pt(K_ENT, '.3f')} BTC "
+  f"(cobre o menor trade do mercado, D/θ + D/η, e um trimestre no ar), entra com ele: {pc(no_minimo, '.0f')} dos moderadores.")
+T(["De cada 100 moderadores", "Carteira de entrada, BTC", "Cobertura, se queimar como o v0", "Maior V que cobre"],
+  [[nome, pt(entrada(q), ".3f"), pt(entrada(q) * cobre, ".3f"),
+    pt(min(entrada(q) * cobre / fator, 0.25), ".3f") + (" (teto da Bisq)" if entrada(q) * cobre / fator >= 0.25 else "")]
+   for nome, q in (("20 entram com o mínimo", 0.1), ("50 têm até", 0.5), ("80 têm até (é a média)", 0.8), ("90 têm até", 0.9), ("99 têm até", 0.99))])
 
 # ───────── parâmetros herdados ─────────
 H("Parâmetros herdados da Bisq (a spec os usa como estão)")
