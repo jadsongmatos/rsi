@@ -12,16 +12,21 @@ Os moderadores fazem o papel que na Bisq é de pessoas, o de mediador e árbitro
 mercado livre. A disputa e a compensação da vítima são as da Bisq. O ambiente fala com a Bisq só pela API
 gRPC, estendida onde faltar, e treina só em regtest ou testnet, nunca com dinheiro real.
 
+As escolhas econômicas são do modelo que modera: ele pode aceitar um trade sem lucro para ganhar reputação. O
+que o limita é a escassez. Tudo é em BTC, sem BSQ e sem ninguém que reponha o que ele paga, e quem fica sem
+dinheiro para, porque falhou. A maioria entra com pouco, porque quem começa com muito tem pouco motivo para
+trabalhar: as carteiras são sorteadas, com 80 % dos BTC em 20 % dos moderadores.
+
 ## Conteúdo
 
 | Caminho | O que é |
 | :-- | :-- |
-| [`especificacao-v2.7.md`](especificacao-v2.7.md) | Especificação vigente: o que o modelo que modera decide e quando ele para (§8.4 e §7.2), o objetivo dele, as tarefas como tokens não fungíveis num livro P2P direto (§3.1), a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
+| [`especificacao-v2.7.md`](especificacao-v2.7.md) | Especificação vigente: o que o modelo que modera decide e quando ele para (§8.4 e §7.2), a escassez do ambiente (§10.7), o objetivo dele, as tarefas como tokens não fungíveis num livro P2P direto (§3.1), a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
 | [`especificacao-v2.6.md`](especificacao-v2.6.md) | Versão anterior: as tarefas viram tokens não fungíveis num livro P2P direto |
 | [`especificacao-v2.5.md`](especificacao-v2.5.md) | Versão 2.5: o moderador ganha por cooperação `(C, C)` entre outros agentes, no jogo do dilema do prisioneiro (T14), com a mediação ancorada em `R_τ` |
 | [`especificacao-v2.4.md`](especificacao-v2.4.md) | Versão 2.4: disputa pelo mecanismo da Bisq, moderador como mediador e árbitro, mercado livre de moderadores e extensão da API gRPC |
 | [`especificacao-v2.3.md`](especificacao-v2.3.md) | Versão original, mantida sem alterações |
-| [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T16 da v2.7, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq, os equilíbrios do jogo, as regras do livro e a regra de falha |
+| [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T17 da v2.7, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq, os equilíbrios do jogo, as regras do livro, a regra de falha e as contas da escassez |
 | [`rl-env/`](rl-env/README.md) | Simulador de nível 1 em Python puro: Signer, trade da Bisq, livro P2P de tarefas não fungíveis, mercado de moderadores, recrutamento e um torneio Axelrod dentro do ambiente |
 | [`CLAUDE.md`](CLAUDE.md) | Guia para o Claude Code trabalhar neste repositório |
 
@@ -32,7 +37,7 @@ Basta Python 3.10 ou mais novo; não há dependências.
 ```sh
 cd rl-env
 python3 -m unittest discover -s tests -t .                                  # testes
-python3 -m rlenv.run --populacao racional=0.5,provocador=0.5 --sementes 5   # compara moderadores
+python3 -m rlenv.run --moderadores v0,gratis,enxuto,negador --sementes 20   # compara moderadores
 python3 -m rlenv.tournament --saida torneio-axelrod.md                      # torneio Axelrod, cerca de 2 min
 ```
 
@@ -42,12 +47,16 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
 
 - **O motor segue a spec:** cada caminho do trade reproduz exatamente a célula correspondente do jogo
   (T14).
-- **Pagar sustenta a cooperação:** com metade de provocadores, o moderador que paga quando a regra manda
-  modera 21,6 cooperações, e o que nega, 6,0. Dividir a diferença na mediação recria o dilema, e a banda
-  de `R_τ` no Signer impede isso.
-- **Recrutar cria cooperação:** com metade dos lados prontos, o moderador de linha de base realiza 89,6
-  cooperações, contra 41,0 do livro sem recrutador. Só o livro P2P já mais que dobra os 18,0 de quando se
-  encontravam apenas os dois lados prontos da mesma chegada.
+- **Entrar com pouco obriga a decidir melhor:** um em cada cinco moderadores entra com o mínimo, 0,020 BTC. Ali a
+  política de linha de base sempre para sem dinheiro, e quem gasta menos em lastro e cobra mais aguenta em quase
+  um terço dos episódios. Com carteiras maiores, essa mesma escolha é a pior.
+- **Trabalhar sem lucro rende cooperação:** quem nunca cobra modera 12 % a mais, tomando trades dos rivais, e termina
+  com menos dinheiro. O ganho é de quem tem carteira para isso.
+- **Dá para fazer sem BSQ, com um preço:** no ritmo de disputas da Bisq, a cooperação é quase a mesma que com o
+  reembolso da DAO. Mas é o moderador que arca com as disputas, e a partir de 5 % de provocadores rende mais negar
+  a compensação que pagar. É uma decisão em aberto (§12.29).
+- **Recrutar cria cooperação** quando os rivais não recrutam: com metade dos lados prontos, o moderador de linha de
+  base realiza 91,8 cooperações, contra 50,5 do livro sem recrutador.
 - **Exploração só sem mecanismo crível:** no [torneio Axelrod](rl-env/torneio-axelrod.md), estratégias que
   lucram explorando outras só aparecem sem moderador ou com uma mediação que divide a diferença. Com o
   moderador que media por `R_τ` e paga, cooperar domina, e o Cooperator vai para o primeiro lugar.

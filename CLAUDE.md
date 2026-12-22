@@ -10,10 +10,10 @@ escreva as mensagens de commit em português, com vírgula decimal nos números 
 
 - `especificacao-v2.7.md` é a especificação vigente. Cada versão é um arquivo próprio, e
   `especificacao-v2.3.md` é o original do usuário: fica sem alterações.
-- `tabela-verdade-sem-contestacao.md` (tabelas T0–T16 da v2.7) é gerada por
+- `tabela-verdade-sem-contestacao.md` (tabelas T0–T17 da v2.7) é gerada por
   `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
-  confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14, as regras do livro (T15) e a
-  regra de falha (T16).
+  confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14, as regras do livro (T15), a
+  regra de falha (T16) e as contas da escassez (T17).
 - `rl-env/` é o simulador de nível 1 (§10 e §11 da spec): só biblioteca padrão do Python, 3.10 ou mais
   nova. Não há build, linter nem dependências; a biblioteca `axelrod` foi portada de propósito, não a
   adicione.
@@ -26,6 +26,10 @@ testnet, nunca com dinheiro real. As decisões econômicas são do modelo que mo
 para ganhar reputação: não crie regra de lucro, preço mínimo nem regra de capital. O modelo que fica sem
 dinheiro para, porque falhou.
 
+A escassez tem de ser realista: tudo em BTC, sem BSQ, e cada número do ambiente com fonte ou marcado como
+suposição (§10.7 da spec). Moderador que começa com muitos BTC tem pouco motivo para trabalhar: as carteiras de
+entrada são sorteadas de uma log-normal em que 20 % deles ficam com 80 % dos BTC.
+
 ## Comandos
 
 Os comandos do simulador rodam de dentro de `rl-env/`, porque os testes importam o pacote `rlenv`:
@@ -35,7 +39,7 @@ cd rl-env
 python3 -m unittest discover -s tests -t .                                         # todos os testes
 python3 -m unittest tests.test_env                                                  # um arquivo
 python3 -m unittest tests.test_env.TestTradeMatchesT14.test_r4_mediation_accepted   # um teste
-python3 -m rlenv.run --populacao racional=0.5,provocador=0.5 --sementes 5           # compara moderadores
+python3 -m rlenv.run --moderadores v0,negador,gratis --sementes 5                   # mundo escasso, o padrão
 python3 -m rlenv.run --pronto-a 0.5 --pronto-b 0.5 --moderadores v0,so-moderador    # com recrutamento
 python3 -m rlenv.tournament --saida torneio-axelrod.md                              # torneio, ~2 min
 python3 -m rlenv.tournament --repeticoes 2 --condicoes padrao --estrategias "Tit For Tat;Defector"
@@ -53,11 +57,16 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
   a T15, e as escolhas e a falha do moderador contra a T16. Para mudar a economia, mude juntos a spec, o
   gerador da tabela-verdade, `game.py` e o motor.
 - **O que um agente em treino pode mudar (§10.5):** só o Proposer, ou seja, a política do moderador em
-  `moderators.py`. A interface é a de `V0`: `make_offer`, `accept_case`, `mediate`, `arbitrate`, `pay` e
-  `reimburse` no papel de `M_i`; `intake`, `scan`, `claim`, `suggest` e `refund_intake` no de recrutador.
-  Cada método recebe `me` (`view.ModView`), só com o que é público ou da própria conta.
-  O Signer (`signer.py`, que recusa levantando `Refused`, inclusive endereços fora de `bcrt1`/`tb1`),
-  `G_i`, J e φ, o mercado, a DAO e a verdade-base são do ambiente, e nenhuma política os contorna.
+  `moderators.py`. A interface é a de `V0`: `burn` (quanto lastro queimar, a cada bloco), `make_offer`,
+  `accept_case`, `mediate`, `arbitrate`, `pay` e `reimburse` no papel de `M_i`; `intake`, `scan`, `claim`,
+  `suggest` e `refund_intake` no de recrutador. Cada método recebe `me` (`view.ModView`), só com o que é
+  público ou da própria conta. O Signer (`signer.py`, que recusa levantando `Refused`, inclusive endereços
+  fora de `bcrt1`/`tb1`), `G_i`, J e φ, o mercado, a DAO e a verdade-base são do ambiente, e nenhuma
+  política os contorna.
+- **Escassez (§10.7, T17):** `worlds.py` tem os mundos `ESCASSO` (o padrão) e `FARTO` (o controle: capital de
+  presente e a DAO da Bisq reembolsando). Todo movimento da carteira do moderador passa por
+  `ModAccount.move(motivo, valor)`, e `tests/test_scarcity.py` confere que o dinheiro fecha ao satoshi: não crie
+  dinheiro nem gaste por fora dele.
 - **Falha (§7.2):** `Env.check_money` para quem não cobre o que deve ou não cobre `k_min`. `ModAccount.moderates`
   marca quem já ofereceu moderar, para que trocar de serviço não esconda a falha.
 - **Motor:** `env.Env` é um relógio de turnos (`t_b` por bloco) sobre uma fila de eventos (`at(turn, fn)`).
@@ -74,7 +83,9 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
   DAO e dos sais. Spreads, prazos e custos por (B, token) vêm de geradores próprios semeados pelo id, e
   `book_rng` sorteia a ordem dos agentes ociosos; nenhum deles mexe em `task_rng`. Comparar políticas nas
   mesmas sementes (§10.6) depende disso: um sorteio novo em `task_rng` muda todos os números do README (por
-  isso `Env._draw` não sorteia com 100 %).
+  isso `Env._draw` não sorteia com 100 %). A carteira de entrada e o gosto dos traders são sorteados por cadeira
+  (`mod_id`), então políticas comparadas em mercados separados usam o mesmo `mod_id`, como em `run.run`; com
+  nomes diferentes, a carteira e a demanda mudariam junto com a política.
 - **Traders:** `traders.py` decide só com o log público (`log.PublicLog` e estimativas como `sigma_hat` e
   `refund_hat`). Todos entram pelo `score`, o ganho ao preço do livro já sem a taxa. `Forced` fixa os lances
   nos testes e no torneio.
