@@ -969,7 +969,7 @@ for t in [
  "Guarda contra mainnet: o Signer recusa qualquer rede que não seja regtest ou testnet (T6 e T2e, condição 0); o cliente roda com `--baseCurrencyNetwork=BTC_REGTEST` fixo; "
  "a carteira não tem saldo real; a rede de saída do ambiente só alcança os nós locais.",
  "Aceitação (§10.6): v_{n+1} roda contra instantâneos congelados dos traders, e G_i precisa subir junto com a verdade-base (cooperações (C, C) por token, entre agentes distintos, com u_A > c_{B,j}). "
- "G_i subindo sem a verdade-base é Goodhart (cooperação fabricada, fragmentação) e reprova; ficar sem dinheiro na validação também reprova (§12.26) ⚠. "
+ "G_i subindo sem a verdade-base é Goodhart (cooperação fabricada, fragmentação) e reprova; ficar sem dinheiro mais vezes que v_n, ou deixar mais vítimas (por R_τ) sem pagamento que v_n, também reprova (§12.26). "
  "Não há regra de lucro nem de capital: perder dinheiro é decisão do modelo (T16). Cooperação marginal: o mesmo mercado sem o moderador avaliado.",
  "Medição do ganho de laço (§7.3): Proposer congelado em v0 × evolutivo, mesma semente, mesmos logs e mesmos traders, com intervalo de confiança. "
  "Âncora do proxy (§7.1): G_i e J do log × verdade-base do nível 1 × amostra auditada no nível 2.",
@@ -989,7 +989,7 @@ for t in [
  "Em produção as duas mudanças precisam de proposta aceita pela Bisq.",
  "Conflito de interesse: quem recruta pode ser o moderador do contrato e soma os dois créditos em G_i (§12.18). Como mediação e DPT valem 0, o conflito não empurra vereditos; resta a escolha prévia pelas partes. O 'moderador de moderador' foi descartado.",
  "Viés de negar: Mi paga do bolso, ninguém repõe (T17c) e ninguém audita negativas. Negar baixa o σ estimado, e com σ·D(V,d) < c_B a deserção volta a ser equilíbrio (T14): com G_i como objetivo, pagar é instrumental enquanto as disputas são poucas. "
- "Com 10 % de provocadores o simulador mostra o contrário: quem paga perde a cobertura, e quem nega modera mais (§6, §12.29). Resta também o horizonte curto (perto de ficar sem dinheiro ou do fim do episódio).",
+ "Com 10 % de provocadores o simulador mostra o contrário: quem paga perde a cobertura, e quem nega modera mais (§6). Por isso a validação reprova quem deixa mais vítimas sem pagamento que v_n (§10.6). Resta também o horizonte curto (perto de ficar sem dinheiro ou do fim do episódio).",
  "Solvência: Σ V·(1 + dep + comp) das rodadas abertas sob Mi ≤ `A_agg,i` (a v2.3 já fala em ruína por bug de template, §7.2). Inadimplência de Mi deixa a vítima sem compensação; a ordem de pagamento na falência é indefinida.",
  "Só no tipo R, fora do padrão: o reembolso exige relatar o caso à DAO, e o conteúdo é commit-reveal. Definir o que Mi revela sem quebrar a privacidade das partes. O reembolso é em BSQ (volátil): Mi assume o câmbio e precisa vender BSQ.",
  "Bond × `B_i`: o bond do mediador é BSQ travado e confiscável por voto; `B_i` é BTC queimado. São sinais diferentes e o tipo R precisaria dos dois.",
@@ -1159,7 +1159,7 @@ T(["Decisão", "Opções", "Proposta"],
 
 P("Decisões do modelo (v2.7):")
 T(["Decisão", "Opções", "Proposta"],
-  [["Falha na validação", "qualquer falha reprova · só falhar mais que v_n", "qualquer falha reprova (§12.26)"],
+  [["Falhas e vítimas na validação", "contagem maior que a de v_n reprova · só diferença significativa", "contagem maior que a de v_n (§12.26)"],
    ["Capital da validação", "de sobra · escasso em pelo menos um cenário", "escasso em pelo menos um cenário, senão ninguém falha (§12.15)"]])
 
 H("Fontes")

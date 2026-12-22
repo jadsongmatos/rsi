@@ -27,7 +27,7 @@ trabalhar: as carteiras são sorteadas, com 80 % dos BTC em 20 % dos moderadores
 | [`especificacao-v2.4.md`](especificacao-v2.4.md) | Versão 2.4: disputa pelo mecanismo da Bisq, moderador como mediador e árbitro, mercado livre de moderadores e extensão da API gRPC |
 | [`especificacao-v2.3.md`](especificacao-v2.3.md) | Versão original, mantida sem alterações |
 | [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T17 da v2.7, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq, os equilíbrios do jogo, as regras do livro, a regra de falha e as contas da escassez |
-| [`rl-env/`](rl-env/README.md) | Simulador de nível 1 em Python puro: Signer, trade da Bisq, livro P2P de tarefas não fungíveis, mercado de moderadores, recrutamento e um torneio Axelrod dentro do ambiente |
+| [`rl-env/`](rl-env/README.md) | Simulador de nível 1 em Python puro: Signer, trade da Bisq, livro P2P de tarefas não fungíveis, mercado de moderadores, recrutamento, um torneio Axelrod dentro do ambiente e o ciclo de RSI: roda o agente em treino e avalia a política que ele escreve |
 | [`CLAUDE.md`](CLAUDE.md) | Guia para o Claude Code trabalhar neste repositório |
 
 ## Rodar
@@ -54,7 +54,8 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
   com menos dinheiro. O ganho é de quem tem carteira para isso.
 - **Dá para fazer sem BSQ, com um preço:** no ritmo de disputas da Bisq, a cooperação é quase a mesma que com o
   reembolso da DAO. Mas é o moderador que arca com as disputas, e a partir de 5 % de provocadores rende mais negar
-  a compensação que pagar. É uma decisão em aberto (§12.29).
+  a compensação que pagar. Por isso a validação do ciclo de RSI reprova a política que deixa mais vítimas sem
+  pagamento que a atual (§10.6).
 - **Recrutar cria cooperação** quando os rivais não recrutam: com metade dos lados prontos, o moderador de linha de
   base realiza 91,8 cooperações, contra 50,5 do livro sem recrutador.
 - **Exploração só sem mecanismo crível:** no [torneio Axelrod](rl-env/torneio-axelrod.md), estratégias que
@@ -63,8 +64,8 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
 
 ## Próximos passos
 
-Grupos sybil e cooperação fabricada, o ciclo de RSI (§10.6), traders aprendizes e, depois, o nível 2: a
-mesma interface sobre a Bisq em regtest, com a API gRPC estendida (§11).
+Uma geração do ciclo de RSI no mundo escasso, grupos sybil e cooperação fabricada, traders aprendizes e, depois,
+o nível 2: a mesma interface sobre a Bisq em regtest, com a API gRPC estendida (§11).
 
 ## Licença
 
