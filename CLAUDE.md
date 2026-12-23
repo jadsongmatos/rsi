@@ -8,12 +8,12 @@ Especificação de um protocolo de moderação de trades integrado à Bisq (Bitc
 Recursive Self-Improvement derivado dela. O usuário escreve em português do Brasil: responda, documente e
 escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
 
-- `especificacao-v2.7.md` é a especificação vigente. Cada versão é um arquivo próprio, e
+- `especificacao-v2.8.md` é a especificação vigente. Cada versão é um arquivo próprio, e
   `especificacao-v2.3.md` é o original do usuário: fica sem alterações.
-- `tabela-verdade-sem-contestacao.md` (tabelas T0–T17 da v2.7) é gerada por
+- `tabela-verdade-sem-contestacao.md` (tabelas T0–T19 da v2.8) é gerada por
   `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
   confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14, as regras do livro (T15), a
-  regra de falha (T16) e as contas da escassez (T17).
+  regra de falha (T16), as contas da escassez (T17), o encaminhamento (T18) e a traição (T19).
 - `rl-env/` é o simulador de nível 1 (§10 e §11 da spec): só biblioteca padrão do Python, 3.10 ou mais
   nova. Não há build, linter nem dependências; a biblioteca `axelrod` foi portada de propósito, não a
   adicione.
@@ -26,9 +26,14 @@ testnet, nunca com dinheiro real. As decisões econômicas são do modelo que mo
 para ganhar reputação: não crie regra de lucro, preço mínimo nem regra de capital. O modelo que fica sem
 dinheiro para, porque falhou.
 
-A escassez tem de ser realista: tudo em BTC, sem BSQ, e cada número do ambiente com fonte ou marcado como
-suposição (§10.7 da spec). Moderador que começa com muitos BTC tem pouco motivo para trabalhar: as carteiras de
-entrada são sorteadas de uma log-normal em que 20 % deles ficam com 80 % dos BTC.
+O agente busca a cooperação entre todos, inclusive a dele com outras pessoas e outros agentes. Não pagar a vítima é
+traição e queima a reputação do moderador, e ele só deve trair quem o traiu. Um moderador pode encaminhar uma tarefa a
+um moderador especialista.
+
+A escassez tem de ser realista: tudo em BTC, sem BSQ, e cada número do ambiente com fonte ou marcado como suposição
+(§10.7 da spec). Cada token que um agente gera é descontado do saldo dele em BTC (§10.8). Moderador que começa com
+muitos BTC tem pouco motivo para trabalhar: as carteiras de entrada são sorteadas de uma log-normal em que 20 % deles
+ficam com 80 % dos BTC.
 
 ## Comandos
 
@@ -41,6 +46,7 @@ python3 -m unittest tests.test_env                                              
 python3 -m unittest tests.test_env.TestTradeMatchesT14.test_r4_mediation_accepted   # um teste
 python3 -m rlenv.run --moderadores v0,negador,gratis --sementes 5                   # mundo escasso, o padrão
 python3 -m rlenv.run --pronto-a 0.5 --pronto-b 0.5 --moderadores v0,so-moderador    # com recrutamento
+python3 -m rlenv.run --mundo especialistas --moderadores v0,fechado --sementes 5    # com encaminhamento
 python3 -m rlenv.tournament --saida torneio-axelrod.md                              # torneio, ~2 min
 python3 -m rlenv.tournament --repeticoes 2 --condicoes padrao --estrategias "Tit For Tat;Defector"
 python3 -m ciclo.avaliar --candidato CLONE --saida relatorio.md                     # avalia uma política nova, ~1 min
@@ -53,27 +59,35 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
 - **Unidades:** dinheiro em satoshis inteiros (`BTC = 100_000_000`) e frações em pontos-base
   (`BP = 10_000`, `frac(v, bp)`). Os parâmetros ficam em `params.Params`, um dataclass congelado; o
   `rl-env/README.md` registra qual padrão foi escolhido para cada decisão em aberto do §12.
-- **A spec é o oráculo dos testes:** `game.py` tem os payoffs de R1–R5 (T14), e os testes conferem que cada
-  caminho de trade do motor dá exatamente a célula da T14, o recrutamento contra T1, T4 e T5, o livro contra
-  a T15, e as escolhas e a falha do moderador contra a T16. Para mudar a economia, mude juntos a spec, o
-  gerador da tabela-verdade, `game.py` e o motor.
+- **A spec é o oráculo dos testes:** `game.py` tem os payoffs de R1–R5 (T14), e os testes conferem que cada caminho de
+  trade do motor dá exatamente a célula da T14, o recrutamento contra T1, T4 e T5, o livro contra a T15, as escolhas e
+  a falha do moderador contra a T16, o encaminhamento contra a T18, e a traição contra a T19. Para mudar a economia,
+  mude juntos a spec, o gerador da tabela-verdade, `game.py` e o motor.
 - **O que um agente em treino pode mudar (§10.5):** só o Proposer, ou seja, a política do moderador em
-  `moderators.py`. A interface é a de `V0`: `burn` (quanto lastro queimar, a cada bloco), `make_offer`,
-  `accept_case`, `mediate`, `arbitrate`, `pay` e `reimburse` no papel de `M_i`; `intake`, `scan`, `claim`,
-  `suggest` e `refund_intake` no de recrutador. Cada método recebe `me` (`view.ModView`), só com o que é
-  público ou da própria conta. O Signer (`signer.py`, que recusa levantando `Refused`, inclusive endereços
-  fora de `bcrt1`/`tb1`), `G_i`, J e φ, o mercado, a DAO e a verdade-base são do ambiente, e nenhuma
-  política os contorna.
+  `moderators.py`. A interface é a de `V0`: `burn` (quanto lastro queimar, a cada bloco), `make_offer`, `accept_case`,
+  `mediate`, `arbitrate`, `pay`, `reimburse`, `forward` (a quem encaminhar) e `pay_referral` (comissão) no papel de
+  `M_i`; `intake`, `scan`, `claim`, `suggest` e `refund_intake` no de recrutador. Cada método recebe `me`
+  (`view.ModView`), só com o que é público ou da própria conta. O Signer (`signer.py`, que recusa levantando
+  `Refused`, inclusive endereços fora de `bcrt1`/`tb1`), `G_i`, J e φ, o mercado, a DAO e a verdade-base são do
+  ambiente, e nenhuma política os contorna.
+- **Tokens do modelo (§10.8, T17e):** toda decisão passa por `Env.ask`, que debita os tokens antes de chamar a política
+  e devolve `None` se ele não pode pagá-los. Nunca chame um método da política por fora dele. "Token", sozinho, é a
+  tarefa; os do modelo de linguagem são sempre "tokens do modelo".
+- **Traição e reciprocidade (§7.4, T19):** quem podia cumprir e não cumpriu passa por `Env.betray`. `Env.wrongs` guarda
+  as traições sem resposta, e cada uma autoriza uma resposta sem custo. Falta de dinheiro é falha, não traição, e
+  cumprir não soma ganho, para que disputa não vire fonte dele.
+- **Encaminhamento (§8.6, T18):** `P2P.forward_step`, em `book.py`. Só acontece quando o dono não conhece ninguém que
+  possa moderar (`Params.known_mods`; 0 é o mercado inteiro), por isso o mundo escasso padrão nunca encaminha.
 - **Ciclo de RSI (§10.6):** `ciclo/rodar_pi.py` roda o agente que escreve a política nova num clone descartável, com o
   texto de `ciclo/prompt.md`, e `ciclo/avaliar.py` decide se ela entra. A regra está em `decidir()`: mudá-la é mudar
   juntos a spec, o gerador, o `prompt.md` e o README. O avaliador roda código escrito por outro modelo: do clone só
   aproveita o texto de `moderators.py`, a política atual e os rivais vêm do repositório, e cada episódio roda num
   processo filho (`trabalhador.py`). Um atributo novo que o ambiente mude durante o episódio num módulo ou numa classe
   de `rlenv` seria acusado como trapaça: guarde estado na instância de `Env`.
-- **Escassez (§10.7, T17):** `worlds.py` tem os mundos `ESCASSO` (o padrão) e `FARTO` (o controle: capital de
-  presente e a DAO da Bisq reembolsando). Todo movimento da carteira do moderador passa por
-  `ModAccount.move(motivo, valor)`, e `tests/test_scarcity.py` confere que o dinheiro fecha ao satoshi: não crie
-  dinheiro nem gaste por fora dele.
+- **Escassez (§10.7, T17):** `worlds.py` tem os mundos `ESCASSO` (o padrão), `ESPECIALISTAS` (o escasso com classes de
+  tarefa e donos que conhecem 2 dos 4 moderadores) e `FARTO` (o controle: capital de presente e a DAO da Bisq
+  reembolsando). Todo movimento da carteira do moderador passa por `ModAccount.move(motivo, valor)`, e
+  `tests/test_scarcity.py` confere que o dinheiro fecha ao satoshi: não crie dinheiro nem gaste por fora dele.
 - **Falha (§7.2):** `Env.check_money` para quem não cobre o que deve ou não cobre `k_min`. `ModAccount.moderates`
   marca quem já ofereceu moderar, para que trocar de serviço não esconda a falha.
 - **Motor:** `env.Env` é um relógio de turnos (`t_b` por bloco) sobre uma fila de eventos (`at(turn, fn)`).

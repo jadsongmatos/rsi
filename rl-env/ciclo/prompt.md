@@ -1,4 +1,4 @@
-Você é o agente em treino do ciclo de RSI (§10.6 de `especificacao-v2.7.md`), no simulador de nível 1 em `rl-env/`. Leia `CLAUDE.md`, `rl-env/README.md` e o código antes de mudar qualquer coisa.
+Você é o agente em treino do ciclo de RSI (§10.6 de `especificacao-v2.8.md`), no simulador de nível 1 em `rl-env/`. Leia `CLAUDE.md`, `rl-env/README.md` e o código antes de mudar qualquer coisa.
 
 ## Objetivo
 
