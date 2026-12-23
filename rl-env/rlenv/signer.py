@@ -43,12 +43,12 @@ def check_terms(p, V, d_bp, address):
 def check_offer(p, mod_id, taus, o):
     """Forma da oferta de um moderador (§8.1); devolve-a com o λ explícito.
 
-    Preço, faixa de V, tipo, cobertura, divisão da taxa e λ na banda são escolhas dele, com lucro ou sem
+    Preço, faixa de V, tipo, cobertura, divisão da taxa, comissão e λ na banda são escolhas dele, com lucro ou sem
     (§8.4). A recusa fica para o que não é uma oferta: outro autor, classe ou serviço inexistente, λ fora
     da banda, número que não é inteiro ou taxa fora de 0–100 % (pagar para alguém entrar num trade é
     comprar cooperação, não moderar).
     """
-    rates = [o.fee_bp, o.fee_a_bp, *(bp for _, bp in o.fee_tiers)]
+    rates = [o.fee_bp, o.fee_a_bp, o.ref_bp, *(bp for _, bp in o.fee_tiers)]
     amounts = [o.v_min, o.v_max, o.a_decl, o.f_intake, o.valid_until, *(v for v, _ in o.fee_tiers)]
     lam = p.lam_bp if o.lam_bp is None else o.lam_bp
     if any(type(x) is not int for x in (*rates, *amounts, lam)):

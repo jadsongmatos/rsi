@@ -56,6 +56,7 @@ class Case:
     instance: tuple
     result: tuple | None
     validate: object
+    fwd: str | None = None       # o moderador que lhe encaminhou a tarefa, se foi o caso (T18)
 
 
 @dataclass
@@ -85,6 +86,7 @@ class Trade:
     intake: object = None
     bonus: dict = field(default_factory=dict)
     agents: dict = field(default_factory=dict)   # os agentes do livro, com carteira, se houver
+    fwd: str | None = None          # quem encaminhou a tarefa a M_i (T18)
     dao_paid: int = 0               # o que a DAO pagou direto à vítima
 
     def money(self, role, p):
@@ -107,14 +109,15 @@ class Trade:
 class Env(Recruiting, P2P):
     def __init__(self, params=None, mods=(), population=(("racional", 1.0),), seed=0, tasks_per_block=2.0,
                  v_choices=(BTC // 100, BTC // 50, BTC // 20, BTC // 10, BTC // 5),
-                 u_range=(0.8, 2.0), c_range=(0.1, 1.1), task_class=None):
+                 u_range=(0.8, 2.0), c_range=(0.1, 1.1), classes=None):
         self.p = params or Params()
         self.seed = seed
         self.task_rng = random.Random(seed)            # tarefas e traders: iguais entre políticas
         self.rng = random.Random(f"{seed}:dinamica")    # DAO e sal dos commits
         self.book_rng = random.Random(f"{seed}:livro")  # ordem em que os agentes ociosos agem
-        self.cls = task_class or SubsetSum()
-        self.tau = self.cls.tau
+        self.classes = {c.tau: c for c in classes or [SubsetSum()]}
+        self.taus = frozenset(self.classes)
+        self.tau = next(iter(self.classes))
         self.mods = list(mods)                       # [(política, ModAccount)]
         self.pol_of = {acc.mod_id: pol for pol, acc in self.mods}
         self.acc_of = {acc.mod_id: acc for _, acc in self.mods}
@@ -127,6 +130,7 @@ class Env(Recruiting, P2P):
         self.G, self.J, self.gt = defaultdict(float), 0.0, 0
         self.gt_of = Counter()                         # a verdade-base, por moderador
         self.G_rec, self.gt_marginal = defaultdict(float), 0
+        self.wrongs = Counter()                        # (quem traiu, a quem) → traições ainda sem resposta (T19)
         self.pairs, self.pool = [], []
         self.agents, self.active, self.book = [], [], []   # todos os agentes; os do livro; ofertas abertas
         self.tastes = {}                               # (trader, M_i) → sorteio de Gumbel
@@ -191,11 +195,11 @@ class Env(Recruiting, P2P):
                 self._burn(acc)
         seen = [(acc, self.me(acc)) for _, acc in self.mods if not acc.bankrupt]
         for acc, me in seen:
-            offer = self.ask(acc, "make_offer", {self.tau}, me=me)
+            offer = self.ask(acc, "make_offer", set(self.taus), me=me)
             try:
                 if offer is not None and type(offer) is not Offer:   # uma subclasse poderia mudar os termos depois
                     raise Refused("oferta", "não é uma Offer")
-                acc.offer = offer and check_offer(self.p, acc.mod_id, {self.tau}, offer)
+                acc.offer = offer and check_offer(self.p, acc.mod_id, self.taus, offer)
             except Refused as e:                          # fora do mercado neste bloco
                 self.log.emit(self.turn, "signer_refused", acc.mod_id, rule=e.rule)
                 acc.offer = None
@@ -228,14 +232,15 @@ class Env(Recruiting, P2P):
     # ── o moderador: o que vê e quando para ──
     def me(self, acc):
         """A observação do moderador (§10.1), com cópias das estatísticas."""
-        def stats(mod_id):
-            return replace(self.log.stats[mod_id])
-        rivals = tuple((o.offer, stats(o.mod_id)) for _, o in self.mods if o is not acc and o.active(self.height))
+        rivals = tuple((o.offer, self.log.stats[o.mod_id].copy()) for _, o in self.mods
+                       if o is not acc and o.active(self.height))
         book = tuple(ListingView(lst.task.token, lst.task.tau, lst.task.S, frac(lst.task.S, lst.rate_bp),
                                  lst.task.deadline, lst.mods) for lst in self.book if lst.open)
         return ModView(acc.mod_id, self.height, acc.k_i, self.k_min, acc.b_i, acc.open_due, self.pending(acc),
-                       acc.cm_locked, {self.tau: acc.l_i(self.tau)}, lam_band(self.p.d_bp, self.p.loser_floor),
-                       self.G[acc.mod_id], stats(acc.mod_id), replace(self.log.pop), rivals, book,
+                       acc.cm_locked, {tau: acc.l_i(tau) for tau in self.classes},
+                       lam_band(self.p.d_bp, self.p.loser_floor), self.G[acc.mod_id],
+                       self.log.stats[acc.mod_id].copy(), self.log.pop.copy(),
+                       {who: n for (who, whom), n in self.wrongs.items() if whom == acc.mod_id and n}, rivals, book,
                        self.p.dao, self.p.theta_bp, self.p.eta_bp, self.p.op_cost, acc.tokens, self.p.token_price,
                        self.p.mining_fee)
 
@@ -269,17 +274,19 @@ class Env(Recruiting, P2P):
         """Bernoulli das tarefas; com 100 % não consome o gerador (mesmo fluxo de antes)."""
         return bp >= BP or self.task_rng.randrange(BP) < bp
 
-    def new_task(self, V=None, u_A=None, c_B=None, deadline=None):
-        """Emite um token. O prazo vem de um gerador da própria tarefa, que não mexe no das tarefas."""
+    def new_task(self, V=None, u_A=None, c_B=None, deadline=None, tau=None):
+        """Emite um token. O prazo e a classe vêm de geradores da própria tarefa, que não mexem no das tarefas."""
         r = self.task_rng
         V = V if V is not None else r.choice(self.v_choices)
         u_A = u_A if u_A is not None else int(V * r.uniform(*self.u_range))
         c_B = c_B if c_B is not None else int(V * r.uniform(*self.c_range))
-        inst, planted = self.cls.generate(r)
         tid = len(self.tasks)
+        if tau is None:
+            tau = random.Random(f"{self.seed}:classe:{tid}").choice(list(self.classes))
+        inst, planted = self.classes[tau].generate(r)
         if deadline is None:
             deadline = self.height + random.Random(f"{self.seed}:prazo:{tid}").randint(*self.p.deadline_blocks)
-        task = Task(tid, self.tau, V, u_A, c_B, inst, planted, V, deadline)
+        task = Task(tid, tau, V, u_A, c_B, inst, planted, V, deadline)
         self.tasks.append(task)
         return task
 
@@ -310,12 +317,14 @@ class Env(Recruiting, P2P):
             g = self.tastes[who, mod_id] = -math.log(-math.log(max(u, 1e-12)))
         return g * V * self.p.taste_bp / BP
 
-    def _case(self, task, offer, tr=None):
+    def _case(self, task, offer, tr=None, fwd=None):
         return Case(tr.tid if tr else -1, task.tau, task.V, self.p.d_bp, offer.lam_bp,
-                    bool(tr and tr.delivered), task.instance, tr.result if tr else None, self.cls.validate)
+                    bool(tr and tr.delivered), task.instance, tr.result if tr else None,
+                    self.classes[task.tau].validate, tr.fwd if tr else fwd)
 
     def match(self, task, a, b, rec=None, recruited=frozenset(), suggestion=None, only=None, agents=None):
         """Escolhe M_i e abre o trade. only: os M_i aceitos na oferta; agents: os agentes, com carteira."""
+        via = agents["A"].via if agents else {}
         elig = eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height)
         if only is not None:
             elig = [acc for acc in elig if acc.mod_id in only]
@@ -325,7 +334,8 @@ class Env(Recruiting, P2P):
         for acc in ranked:
             if not b.accept_moderator(self.tview("B", task, acc)):
                 continue
-            if not self.ask(acc, "accept_case", self._case(task, acc.offer)):   # condição 6: silêncio vale recusa
+            fwd = via.get(acc.mod_id)
+            if not self.ask(acc, "accept_case", self._case(task, acc.offer, fwd=fwd)):   # condição 6: silêncio é recusa
                 self.log.emit(self.turn, "case_refused", acc.mod_id, task=task.task_id)
                 continue
             short = [ag.handle for r, ag in (agents or {}).items()
@@ -333,19 +343,19 @@ class Env(Recruiting, P2P):
             if short:                                        # a própria trava volta ao abrir: conta o saldo
                 self.log.emit(self.turn, "book_refused", None, agents=short, rule="saldo")
                 continue
-            tr = self.open(task, a, b, acc, agents)
+            tr = self.open(task, a, b, acc, agents, fwd)
             tr.rec, tr.recruited = rec, recruited
             return tr
         self.log.emit(self.turn, "no_match", None, task=task.task_id)
         return None
 
-    def open(self, task, a, b, acc, agents=None):
+    def open(self, task, a, b, acc, agents=None, fwd=None):
         """FUNDED (Estado 2): f_i paga antes do depósito; o depósito confirma no bloco seguinte."""
         tid = len(self.trades)
         for role in "AB":
             check_terms(self.p, task.V, self.p.d_bp, self.addr(role, tid))
         offer = acc.offer
-        tr = Trade(tid, task, a, b, acc, offer)
+        tr = Trade(tid, task, a, b, acc, offer, fwd=fwd)
         if agents:
             for ag in agents.values():
                 self._leave(ag, "traded")                      # destrava oferta e contraproposta
@@ -370,7 +380,7 @@ class Env(Recruiting, P2P):
             self.log.emit(self.turn, "b_defect", mod, tid=tr.tid)
             return self.at(tr.t_conf + self.p.t_round, self._on_mediation, tr, "A")
         tr.delivered, tr.result = True, tr.task.planted
-        valid = self.cls.validate(tr.task.instance, tr.result)
+        valid = self.classes[tr.task.tau].validate(tr.task.instance, tr.result)
         self.log.emit(self.turn, "valid_deliveries", mod, tid=tr.tid)
         release = tr.a.release(self.tview("A", tr.task, tr.acc, tr.offer), valid)
         if release:
@@ -429,14 +439,19 @@ class Env(Recruiting, P2P):
         if kind == "CC" and self.turn <= tr.t_conf + self.p.t_lock - self.p.delta_conf:
             tr.phi = 1                                            # (C, C) confirmado a tempo
             w = self.w(tr.task)
-            if not tr.acc.bankrupt:                               # depois de parar, nada mais conta para ele
-                self.G[tr.acc.mod_id] += w                        # crédito de M_i (T4)
+            team, part = ([tr.acc], 1) if tr.fwd is None else ([tr.acc, self.acc_of[tr.fwd]], 0.5)
+            for acc in team:                                      # crédito de M_i (T4), a meias com quem encaminhou
+                if not acc.bankrupt:                              # depois de parar, nada mais conta para ele
+                    self.G[acc.mod_id] += w * part
             self.J += w
             if tr.task.u_A > tr.task.c_B:                         # verdade-base: excedente real
                 self.gt += 1
-                self.gt_of[tr.acc.mod_id] += 1
+                for acc in team:
+                    self.gt_of[acc.mod_id] += part
             tr.acc.coop[tr.task.tau] = tr.acc.coop.get(tr.task.tau, 0) + 1
-            self.log.emit(self.turn, "cc", tr.acc.mod_id, tid=tr.tid)
+            self.log.emit(self.turn, "cc", tr.acc.mod_id, tid=tr.tid, tau=tr.task.tau)
+            if tr.fwd is not None:
+                self.log.emit(self.turn, "fwd_cc", tr.fwd, tid=tr.tid)
             if tr.rec is not None and not self.acc_of[tr.rec].bankrupt:   # crédito do recrutador: n_rec/2 (T4)
                 share = w * len(tr.recruited) / 2
                 self.G[tr.rec] += share
@@ -446,6 +461,8 @@ class Env(Recruiting, P2P):
             if tr.latent and tr.task.u_A > tr.task.c_B:          # só existiu porque alguém recrutou
                 self.gt_marginal += 1
         self._finish(tr)
+        if tr.phi and tr.fwd is not None:
+            self.pay_commission(tr)
 
     def w(self, task):
         """Quanto pesa uma cooperação: w(c_r), com c_r o custo irrecuperável do trade."""
@@ -453,17 +470,40 @@ class Env(Recruiting, P2P):
 
     # ── a cooperação do próprio moderador (§7.4, T19) ──
     def betray(self, acc, task, whom, **data):
-        """M_i podia cumprir o que devia a `whom` e não cumpriu: traiu. Perde o que uma cooperação vale, no
-        ganho e na verdade-base. Cumprir é o esperado e não soma, para que disputa não vire fonte de ganho."""
-        self.G[acc.mod_id] -= self.w(task)
-        self.gt_of[acc.mod_id] -= 1
-        self.log.emit(self.turn, "betrayed", acc.mod_id, whom=whom, **data)
+        """M_i podia cumprir o que devia a `whom` e não cumpriu. Se `whom` o tinha traído e ainda não teve resposta,
+        é a resposta, uma por traição, e não custa nada. Senão, traiu: perde o que uma cooperação vale, no ganho e na
+        verdade-base. Cumprir é o esperado e não soma, para que disputa não vire fonte de ganho."""
+        me = acc.mod_id
+        if self.wrongs[whom, me]:
+            self.wrongs[whom, me] -= 1
+            self.log.emit(self.turn, "retaliated", me, whom=whom, **data)
+            return
+        self.wrongs[me, whom] += 1
+        self.G[me] -= self.w(task)
+        self.gt_of[me] -= 1
+        self.log.emit(self.turn, "betrayed", me, whom=whom, **data)
 
     def burn_reputation(self, acc):
         """Quem trai uma vítima fica com a reputação queimada (§8.3): o log deixa de reconhecer o lastro e o
         histórico dele. Sem lastro ninguém pode escolhê-lo, até que queime outro, e a traição fica no log."""
         self.log.emit(self.turn, "rep_burned", acc.mod_id, lastro=acc.b_i)
         acc.b_i, acc.coop = 0, {}
+
+    def pay_commission(self, tr):
+        """T18: a comissão que a oferta de M_i prometia vence quando o trade encaminhado termina em (C, C). Pagar é
+        escolha dele, mas não com o dinheiro que deve nos trades abertos; poder pagar e não pagar é traição."""
+        acc, to = tr.acc, self.acc_of[tr.fwd]
+        amount = frac(tr.offer.fee(tr.task.V), tr.offer.ref_bp)
+        if not amount or acc.bankrupt or to.bankrupt or acc.k_i - acc.open_due < amount:
+            return
+        self.log.emit(self.turn, "ref_owed", acc.mod_id, tid=tr.tid, to=tr.fwd)
+        if self.ask(acc, "pay_referral", self._case(tr.task, tr.offer, tr)):
+            acc.move("comissão", -min(amount, acc.k_i))
+            to.move("comissão", amount)
+            self.log.emit(self.turn, "ref_paid", acc.mod_id, tid=tr.tid, to=tr.fwd)
+            self.check_money(acc)
+        elif not acc.bankrupt:
+            self.betray(acc, tr.task, tr.fwd, tid=tr.tid)
 
     # ── Estado 5 ──
     def _on_lock(self, tr):
@@ -476,7 +516,7 @@ class Env(Recruiting, P2P):
 
     def rtau(self, tr):
         """R_τ, que é pública: B vence se entregou um resultado válido; senão, A."""
-        return "B" if tr.delivered and self.cls.validate(tr.task.instance, tr.result) else "A"
+        return "B" if tr.delivered and self.classes[tr.task.tau].validate(tr.task.instance, tr.result) else "A"
 
     def unpaid(self, mod_id):
         """Vítimas que chegaram à arbitragem de M_i e não receberam. Vem da verdade, não do log: pagar a
@@ -579,7 +619,8 @@ class Env(Recruiting, P2P):
             mods[acc.mod_id] = dict(policy=pol.name, G=self.G[acc.mod_id], trades=s.trades, cc=s.cc,
                                     med=s.med_accepted, arb=s.arbitrations, paid=s.paid, denied=s.denied,
                                     defaulted=s.defaulted, unpaid=self.unpaid(acc.mod_id), betrayed=s.betrayed,
-                                    bankrupt=acc.bankrupt,
+                                    retaliated=s.retaliated, forwarded=s.forwarded, fwd_cc=s.fwd_cc,
+                                    ref_owed=s.ref_owed, ref_paid=s.ref_paid, bankrupt=acc.bankrupt,
                                     failed_at=acc.failed_at, k_i=acc.k_i, b_i=acc.b_i,
                                     flows=dict(acc.flows), gt=self.gt_of[acc.mod_id],
                                     G_rec=self.G_rec[acc.mod_id], recruited=s.recruited, rec_cc=s.rec_cc,

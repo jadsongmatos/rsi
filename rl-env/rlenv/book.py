@@ -8,16 +8,21 @@ custo próprio em cada token e lança sobre um token específico: toma pelo pre�
 da Bisq sobre uma oferta indivisível, com min_amount = amount) ou manda uma contraproposta, que A aceita
 ou recusa no bloco seguinte. B não lista "capacidade": isso suporia tarefas intercambiáveis.
 
+Cada dono conhece alguns moderadores, ou todos. Se nenhum dos que conhece pode moderar a tarefa e outro do
+mercado pode, eles podem encaminhá-la (T18); o dono olha os termos, e quem foi indicado entra na listagem.
+
 Listar e contrapropor travam o depósito na carteira; cancelar, recusar ou vencer o prazo o destravam.
 Cada agente é uma identidade efêmera, sem cadastro, com carteira própria e um único trade.
 """
 import hashlib
 import random
+from collections import defaultdict
 from dataclasses import dataclass, field, replace
 
 from .market import eligible
 from .params import BP, frac
 from .signer import Refused
+from .view import AskView
 
 
 @dataclass
@@ -62,6 +67,9 @@ class Agent:
     proposal: object = None
     costs: dict = field(default_factory=dict)   # B: custo em cada token já avaliado (task_id → sats)
     tried: set = field(default_factory=set)     # B: listagens já recusadas ou sem preço que sirva
+    known: frozenset = frozenset()              # os moderadores que conhece
+    via: dict = field(default_factory=dict)     # A: moderador que lhe indicaram → quem indicou
+    declined: set = field(default_factory=set)  # A: indicados cujos termos recusou
     done: bool = False
 
 
@@ -108,7 +116,10 @@ class P2P:
             if self.p.wallet_x and task is not None:      # carteira desigual, de um gerador próprio
                 lo, hi = self.p.wallet_x
                 budget = int(task.S * lo * (hi / lo) ** random.Random(f"{self.seed}:carteira:{aid}").random())
-        ag = Agent(aid, role, trader, task, spread_bp, Wallet(budget), expires, handle, budget)
+        known = sorted(self.acc_of)
+        if 0 < self.p.known_mods < len(known):
+            known = random.Random(f"{self.seed}:conhece:{aid}").sample(known, self.p.known_mods)
+        ag = Agent(aid, role, trader, task, spread_bp, Wallet(budget), expires, handle, budget, known=frozenset(known))
         self.agents.append(ag)
         return ag
 
@@ -185,8 +196,9 @@ class P2P:
         return not ag.done and ag.listing is None and ag.proposal is None
 
     def book_step(self):
-        """Vencem os prazos; A responde às contrapropostas do bloco anterior; os ociosos agem. Os prazos vêm
-        antes: uma contraproposta feita no último bloco útil não abre trade no bloco seguinte."""
+        """Vencem os prazos; A responde às contrapropostas do bloco anterior; quem não achou moderador pode ser
+        encaminhado; os ociosos agem. Os prazos vêm antes: uma contraproposta feita no último bloco útil não abre
+        trade no bloco seguinte."""
         for ag in self.active:
             if not ag.done and self.height > ag.expires:
                 self._leave(ag, "expired")
@@ -194,6 +206,7 @@ class P2P:
             lst = ag.listing
             if not ag.done and lst is not None and lst.open and any(p.open for p in lst.proposals):
                 self.answer(ag)
+        self.forward_step()
         idle = [ag for ag in self.active if self._idle(ag)]
         self.book_rng.shuffle(idle)
         for ag in idle:
@@ -205,19 +218,71 @@ class P2P:
         self.active = [ag for ag in self.active if not ag.done]
         self.book = [lst for lst in self.book if lst.open]
 
-    def publish(self, a):
-        """A lista o token ao próprio preço; se ele não lhe der ganho, baixa-o na grade, dentro da banda."""
+    # ── encaminhamento (§8.7, T18) ──
+    def forward_step(self):
+        """Cada dono cujos conhecidos não podem moderar a tarefa agora pergunta a eles; cada um vê os pedidos que
+        recebeu de uma vez e diz a quem passa cada um, ou não passa. Só pergunta se alguém no mercado pode."""
+        accs, asks = [acc for _, acc in self.mods], defaultdict(list)
+        for a in self.active if self.p.forwarding else ():
+            if a.done or a.role != "A" or len(a.known) == len(accs):     # quem vê o mercado inteiro não precisa
+                continue
+            task = self.quote(a, a.listing.rate_bp if a.listing else BP + a.spread_bp)
+            can = {acc.mod_id for acc in eligible(self.p, accs, task.tau, task.V, self.height)}
+            able = sorted(can - a.known - a.declined)
+            if can & (a.known | a.via.keys()) or not able:
+                continue
+            random.Random(f"{self.seed}:encaminha:{self.height}:{a.aid}").shuffle(able)
+            ask = AskView(task.token, task.tau, task.S, task.V, task.deadline, tuple(able))
+            for m in a.known:
+                asks[m].append((a, ask))
+        order = sorted(asks)
+        random.Random(f"{self.seed}:encaminha:{self.height}").shuffle(order)     # quem indica primeiro leva
+        for m in order:
+            acc, mine = self.acc_of[m], [(a, ask) for a, ask in asks[m] if not a.via.keys() & set(ask.able)]
+            if not mine or not acc.active(self.height):
+                continue
+            answer = self.ask(acc, "forward", tuple(ask for _, ask in mine)) or {}
+            for a, ask in mine:
+                to = answer.get(ask.token)
+                if to is None:
+                    continue
+                if to not in ask.able:
+                    self.log.emit(self.turn, "signer_refused", m, token=ask.token, rule="encaminhar")
+                else:
+                    self.introduce(a, to, m)
+
+    def introduce(self, a, to, by):
+        """`by` indicou `to` ao dono: ele só entra se os termos da oferta dele derem ganho a A."""
+        lst = a.listing
+        ok = self.options(a, self.quote(a, lst.rate_bp), {to}) if lst else self.asking(a, {to})
+        self.log.emit(self.turn, "forwarded" if ok else "forward_declined", by, token=a.task.token, to=to)
+        if not ok:
+            return a.declined.add(to)
+        a.via[to] = by
+        if lst:
+            lst.mods |= {to}
+            for ag in self.active:                 # a listagem mudou: quem a tinha descartado olha de novo
+                ag.tried.discard(lst.oid)
+
+    def asking(self, a, only):
+        """(preço, opções): o preço de A; se ele não lhe der ganho com ninguém de `only`, baixa-o na grade, dentro da
+        banda. None se nenhum serve."""
         lo, _ = self.band()
         rate = BP + a.spread_bp
         while rate >= lo:
-            task = self.quote(a, rate)
-            opts = self.options(a, task, wallet=False)
+            opts = self.options(a, self.quote(a, rate), only, wallet=False)
             if opts:
-                break
+                return rate, opts
             rate -= self.p.price_step_bp
-        else:
+        return None
+
+    def publish(self, a):
+        """A lista o token, com os moderadores que lhe dão ganho entre os que conhece e os que lhe indicaram."""
+        found = self.asking(a, a.known | a.via.keys())
+        if found is None:
             return None                            # nenhum preço da banda lhe dá ganho: tenta no bloco seguinte
-        mods = frozenset(m for _, m in opts)
+        rate, opts = found
+        task, mods = self.quote(a, rate), frozenset(m for _, m in opts)
         fee = max(self.acc_of[m].offer.fee_share("A", task.V) for m in mods)
         lock = self.deposit("A", task)
         try:

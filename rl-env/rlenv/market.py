@@ -23,6 +23,7 @@ class Offer:
     lam_bp: int | None = None   # λ da mediação, na banda; None: o padrão da classe
     fee_a_bp: int = 5000        # parte de f_i que cabe a A; o resto é de B
     fee_tiers: tuple = ()       # ((a partir de V, bp), ...): taxa por faixa de valor; antes delas, fee_bp
+    ref_bp: int = 0             # comissão: a parte de f_i que promete a quem lhe encaminhar a tarefa (T18)
 
     def fee(self, V):
         bp = self.fee_bp

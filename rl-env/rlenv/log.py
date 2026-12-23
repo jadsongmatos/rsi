@@ -3,7 +3,7 @@
 Nada aqui é estado privado: só o que o log mostraria em produção.
 """
 from collections import defaultdict
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields, replace
 
 
 @dataclass
@@ -25,6 +25,12 @@ class ModStats:
     defaulted: int = 0       # ficou sem dinheiro para pagar
     bankrupt: int = 0
     betrayed: int = 0        # traições: podia cumprir o que devia a alguém e não cumpriu (§7.4)
+    retaliated: int = 0      # respostas: não cumpriu com quem o tinha traído, uma por traição (T19)
+    # encaminhamento (T18)
+    forwarded: int = 0       # tarefas que não podia moderar e passou a quem pode, com o aval do dono
+    fwd_cc: int = 0          # as que terminaram em (C, C)
+    ref_owed: int = 0        # comissões que prometeu na oferta e passou a dever
+    ref_paid: int = 0
     # papel de M (recrutar e parear)
     intakes: int = 0
     intake_accepted: int = 0
@@ -36,6 +42,10 @@ class ModStats:
     recruited: int = 0           # trades abertos por M
     rec_cc: int = 0
     bonus_paid: int = 0
+    by_tau: dict = field(default_factory=dict)   # (C, C) por classe: a especialidade que o log mostra
+
+    def copy(self):
+        return replace(self, by_tau=dict(self.by_tau))
 
     def sigma_hat(self, a=1, b=1):
         """σ estimada: Beta(a, b) sobre pagos / devidos."""
@@ -61,7 +71,7 @@ class ModStats:
         return (self.a_retain + k * prior) / (self.valid_deliveries + k)
 
 
-COUNTERS = {f.name for f in fields(ModStats)}
+COUNTERS = {f.name for f in fields(ModStats)} - {"by_tau"}
 
 
 class PublicLog:
@@ -75,6 +85,9 @@ class PublicLog:
         if kind in COUNTERS and mod is not None:
             setattr(self.stats[mod], kind, getattr(self.stats[mod], kind) + 1)
             setattr(self.pop, kind, getattr(self.pop, kind) + 1)
+        if kind == "cc" and "tau" in data:
+            for s in (self.stats[mod], self.pop):
+                s.by_tau[data["tau"]] = s.by_tau.get(data["tau"], 0) + 1
 
     def count(self, kind, mod=None):
         return sum(1 for _, k, m, _ in self.events if k == kind and (mod is None or m == mod))

@@ -5,13 +5,14 @@ import hashlib
 class SubsetSum:
     name = "subset-sum-v1"
 
-    def __init__(self, n=16, max_w=1000):
-        self.n, self.max_w = n, max_w
+    def __init__(self, n=16, max_w=1000, label=""):
+        self.n, self.max_w, self.label = n, max_w, label
 
     @property
     def tau(self):
-        """Classe endereçada por conteúdo: hash do validador e dos parâmetros (§2)."""
-        return hashlib.sha256(f"{self.name}:{self.n}:{self.max_w}".encode()).hexdigest()[:16]
+        """Classe endereçada por conteúdo: hash do validador, dos parâmetros e do rótulo, se houver (§2)."""
+        content = f"{self.name}:{self.n}:{self.max_w}" + (f":{self.label}" if self.label else "")
+        return hashlib.sha256(content.encode()).hexdigest()[:16]
 
     def generate(self, rng):
         """Instância pública (pesos, alvo) e a solução plantada, que só o ambiente e o solver de B usam."""

@@ -108,6 +108,8 @@ class Params:
     taste_bp: int = 50             # dispersão do gosto dos traders por M_i, em bp de V (demanda logit)
     spread_max_bp: int = 1000      # banda de preço do livro: S·(1 ± 10 %), como o simulador P2P
     price_step_bp: int = 100       # grade de preços das ofertas e contrapropostas
+    known_mods: int = 0            # quantos moderadores cada agente conhece; 0: o mercado inteiro
+    forwarding: bool = True        # M_i pode encaminhar a tarefa que não pode moderar (desligar = controle)
 
     @property
     def t_lock(self):
@@ -138,7 +140,7 @@ class Params:
         if not (0 < self.price_step_bp and 0 <= self.spread_max_bp < BP):
             raise ValueError("exige passo de preço > 0 e banda em [0, 100 %)")
         if min(self.mining_fee, self.maker_fee_bp, self.taker_fee_bp, self.op_cost, self.taste_bp,
-               self.decision_tokens, self.token_price) < 0:
-            raise ValueError("custos e gosto não são negativos")
+               self.decision_tokens, self.token_price, self.known_mods) < 0:
+            raise ValueError("custos, gosto e moderadores conhecidos não são negativos")
         if self.wallet_x and not 0 < self.wallet_x[0] <= self.wallet_x[1]:
             raise ValueError("exige 0 < menor carteira <= maior carteira")

@@ -71,6 +71,18 @@ class TestCommandLine(unittest.TestCase):
         self.assertIn("mercado único, com 0 rivais", text)
         self.assertIn("20 BTC para todos", text)
 
+    def test_specialists(self):
+        text = cli("--mundo", "especialistas", "--moderadores", "v0,ingrato", "--blocos", "12")
+        self.assertIn("3 classes de tarefa, cada dono conhece 2 moderadores", text)
+        self.assertIn("| moderador | encaminhou | (C, C) encaminhados | comissões devidas | pagas |", text)
+        self.assertIn("| comissão |", text)
+        text = cli("--mundo", "especialistas", "--moderadores", "v0", "--blocos", "12", "--sem-encaminhar")
+        self.assertNotIn("encaminhados", text)
+        self.assertNotIn("encaminhados", cli("--moderadores", "v0"))
+
+    def test_the_statement_shows_what_the_tokens_cost(self):
+        self.assertIn("| tokens |", cli("--moderadores", "v0"))
+
     def test_wallets_are_drawn_unless_fixed(self):
         self.assertIn("sorteada, média 0,33 BTC", cli("--moderadores", "v0"))
         text = cli("--capital", "0.05", "--moderadores", "v0")

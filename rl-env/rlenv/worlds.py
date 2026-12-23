@@ -11,13 +11,14 @@ As fontes, com data e link, estão no §10.7 da spec. O que não tem fonte está
 """
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from statistics import NormalDist
 
 from .env import Env
 from .market import ModAccount
-from .moderators import V0
+from .moderators import V0, Especialista
 from .params import BTC, Params
+from .tasks import SubsetSum
 
 SATS_PER_USD = 1_471      # US$ 68.000 por BTC (média de novembro de 2026)
 BSQ_SATS = 1_260          # sats por BSQ no ciclo 87: só converte o bond da Bisq, que é a régua do capital
@@ -33,6 +34,7 @@ class World:
     rate: float               # tarefas novas por bloco, no mercado inteiro
     capital: int              # a carteira média com que os moderadores entram
     rivals: int = 0           # moderadores v0 que disputam o mesmo mercado
+    classes: tuple = ()       # rótulos das classes de tarefa; com eles, cada rival só modera uma
     lastro: int = 0           # lastro já queimado na entrada, fora do capital: só o controle dá isso
     sigma: float = 0.0        # dispersão (log-normal) das carteiras de entrada; 0: todas iguais à média
     floor: int = 0            # ninguém entra com menos que isto
@@ -57,9 +59,12 @@ class World:
 
     def env(self, policies, seed):
         """O mercado com as políticas dadas ({mod_id: política}) mais os rivais do mundo."""
-        mods = {**policies, **{f"rival{k}": V0() for k in range(1, self.rivals + 1)}}
+        classes = [SubsetSum(label=x) for x in self.classes]
+        rivals = {f"rival{k + 1}": Especialista(classes[k % len(classes)].tau) if classes else V0()
+                  for k in range(self.rivals)}
+        mods = {**policies, **rivals}
         return Env(self.params, [(pol, self.account(m, seed)) for m, pol in mods.items()], self.population, seed,
-                   self.rate, v_choices=self.sizes)
+                   self.rate, v_choices=self.sizes, classes=classes)
 
 
 ESCASSO = World(
@@ -82,6 +87,12 @@ ESCASSO = World(
     floor=1_964_475,                          # cobre o menor trade (D/θ + D/η) e um trimestre no ar
     rivals=3)
 
+ESPECIALISTAS = replace(
+    ESCASSO,
+    name="especialistas",
+    classes=("código", "contrato", "pintura"),     # suposição, como tudo o que muda aqui
+    params=replace(ESCASSO.params, known_mods=2))   # cada dono só conhece metade dos moderadores
+
 FARTO = World(
     name="farto",
     params=Params(dao=True),
@@ -91,4 +102,4 @@ FARTO = World(
     capital=20 * BTC,
     lastro=20 * BTC)
 
-WORLDS = {w.name: w for w in (ESCASSO, FARTO)}
+WORLDS = {w.name: w for w in (ESCASSO, ESPECIALISTAS, FARTO)}

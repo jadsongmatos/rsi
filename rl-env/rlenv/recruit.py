@@ -68,10 +68,10 @@ class Recruiting:
 
     def send_intake(self, pair, role):
         """Estado 0A: o lado pronto pede a um recrutador e paga F_intake."""
-        options = self.recruiters()
+        trader, ag = pair.a if role == "A" else pair.b, pair.agents.get(role)
+        options = [acc for acc in self.recruiters() if ag is None or acc.mod_id in ag.known]
         if not options:
             return None
-        trader, ag = pair.a if role == "A" else pair.b, pair.agents.get(role)
         who = f"p{pair.pid}{role}" if ag is None else ag.aid
         options.sort(key=lambda acc: -self.taste(who, acc.mod_id, 1))    # o empate não é ordem de entrada
         acc = trader.choose_recruiter([(acc, self.log.stats[acc.mod_id]) for acc in options])
@@ -173,7 +173,7 @@ class Recruiting:
             self.log.emit(self.turn, "signer_refused", acc.mod_id, pid=pair.pid, rule="origem")
         pair.done = True
         tr = self.match(task, pair.a, pair.b, rec=acc.mod_id, recruited=recruited,
-                        suggestion=self.ask(acc, "suggest"), agents=pair.agents or None)
+                        suggestion=self.ask(acc, "suggest", self.info(pair)), agents=pair.agents or None)
         if tr is None:
             if pair.intake and pair.intake.accepted:
                 self.refund(pair)

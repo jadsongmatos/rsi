@@ -2,7 +2,9 @@
 
 Cada política é comparada com a primeira da lista pela diferença em cada semente (§10.6).
 O padrão é o mundo escasso (worlds.py): só BTC, uma carteira por moderador, custos reais e rivais no mesmo
-mercado. `--mundo farto` é o controle, com lastro e capital de presente e a DAO da Bisq reembolsando.
+mercado. `--mundo especialistas` acrescenta classes de tarefa, rivais que só moderam uma e donos que só conhecem
+parte dos moderadores, e é nele que encaminhar faz diferença. `--mundo farto` é o controle, com lastro e capital
+de presente e a DAO da Bisq reembolsando.
 As partes se encontram no livro P2P de tarefas não fungíveis (book.py); a tabela do livro mostra as
 listagens, o que foi tomado pelo preço, as contrapropostas e o preço médio dos trades sobre S.
 
@@ -17,7 +19,8 @@ from .moderators import BASELINES
 from .params import BTC
 from .worlds import ESCASSO, WORLDS
 
-FLOWS = ("taxa", "veredito", "reembolso", "lastro", "operação", "on-chain", "F_intake", "bônus", "C_M")
+FLOWS = ("taxa", "comissão", "veredito", "reembolso", "lastro", "operação", "tokens", "on-chain", "F_intake", "bônus",
+         "C_M")
 
 
 def parse_pop(text):
@@ -92,7 +95,8 @@ def table(cols, rows):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Nível 1 do ambiente: moderadores de linha de base.")
     ap.add_argument("--mundo", choices=sorted(WORLDS), default=ESCASSO.name,
-                    help="escasso (padrão): só BTC, custos e capital reais; farto: o controle")
+                    help="escasso (padrão): só BTC, custos e capital reais; especialistas: o escasso com classes de "
+                    "tarefa, rivais de uma classe só e donos que conhecem parte do mercado; farto: o controle")
     ap.add_argument("--blocos", type=int, default=60)
     ap.add_argument("--sementes", type=int, default=5)
     ap.add_argument("--moderadores", default=",".join(BASELINES))
@@ -106,6 +110,8 @@ def main(argv=None):
     ap.add_argument("--com-dao", action="store_true", help="controle: a DAO da Bisq reembolsa em BSQ (tipo R), "
                     "95 %% das vezes e com 7,9 %% de custo")
     ap.add_argument("--sem-banda", action="store_true", help="controle R3: o Signer não exige a banda de R_τ")
+    ap.add_argument("--sem-encaminhar", action="store_true", help="controle: ninguém encaminha tarefa a outro "
+                    "moderador")
     ap.add_argument("--pronto-a", type=float, default=1.0, help="fração de A com pedido ou oferta aberta")
     ap.add_argument("--pronto-b", type=float, default=1.0)
     ap.add_argument("--intake", type=float, default=0.5, help="fração dos lados prontos que pedem a um M")
@@ -114,8 +120,9 @@ def main(argv=None):
     if a.com_dao:
         w = replace(w, params=replace(w.params, dao=True, bsq_price_bp=9_210))
     w = replace(
-        w, params=replace(w.params, band_enforced=not a.sem_banda, ready_a_bp=round(a.pronto_a * 10_000),
-                          ready_b_bp=round(a.pronto_b * 10_000), intake_bp=round(a.intake * 10_000)),
+        w, params=replace(w.params, band_enforced=not a.sem_banda, forwarding=not a.sem_encaminhar,
+                          ready_a_bp=round(a.pronto_a * 10_000), ready_b_bp=round(a.pronto_b * 10_000),
+                          intake_bp=round(a.intake * 10_000)),
         population=parse_pop(a.populacao) if a.populacao else w.population,
         rate=w.rate if a.tarefas_por_bloco is None else a.tarefas_por_bloco,
         **({} if a.capital is None else dict(capital=round(a.capital * BTC), sigma=0.0, floor=0)),
@@ -125,9 +132,11 @@ def main(argv=None):
     market = "mercado único" if a.mercado_unico else "um mercado por moderador"
     mean = f"{w.capital / BTC:g} BTC".replace(".", ",")
     purse = f"sorteada, média {mean}" if w.sigma else f"{mean} para todos"
+    kinds = (f" · {len(w.classes)} classes de tarefa, cada dono conhece {w.params.known_mods} moderadores"
+             + (", ninguém encaminha" if a.sem_encaminhar else "")) if w.classes else ""
     print(f"mundo {w.name} · população {', '.join(f'{n} {x:g}' for n, x in w.population)} · {a.sementes} sementes"
           f" × {a.blocos} blocos · {w.rate:g} tarefas por bloco · {market}, com {w.rivals} rivais"
-          f" · carteira de entrada {purse} · {'com' if w.params.dao else 'sem'} DAO"
+          f" · carteira de entrada {purse} · {'com' if w.params.dao else 'sem'} DAO{kinds}"
           f" · banda {'desligada' if a.sem_banda else 'ligada'}"
           f" · prontos A {a.pronto_a:g}, B {a.pronto_b:g}")
 
@@ -157,6 +166,9 @@ def main(argv=None):
                "recusadas", "C_M queimadas", "bônus"),
               [[m, *cells(m, "G_rec", "recruited", "rec_cc", "intakes", "refund_owed", "refund_refused",
                           "cm_burned", "bonus_paid")] for m in mods])
+    if any(r["forwarded"] or r["ref_owed"] for m in mods for r in rows[m]):
+        table(("moderador", "encaminhou", "(C, C) encaminhados", "comissões devidas", "pagas"),
+              [[m, *cells(m, "forwarded", "fwd_cc", "ref_owed", "ref_paid")] for m in mods])
     markets = [("mercado único", res[mods[0]])] if a.mercado_unico else [(m, res[m]) for m in mods]
     lines = []
     for name, reps in markets:

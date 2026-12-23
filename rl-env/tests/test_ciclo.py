@@ -295,6 +295,11 @@ class TestRodarPi(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()):
                     run.main(["--moderadores", "v0", "--sementes", "1", "--blocos", "2", *args])
 
+    def test_validation_includes_the_specialists(self):
+        """Sem esse cenário, nada do que a política faz ao encaminhar ou ao pagar comissão seria medido."""
+        self.assertIn("especialistas", [c.get("mundo") for c in CENARIOS.values()])
+        self.assertIn("--mundo especialistas", rodar_pi.pedido())
+
     def test_summary_of_a_log(self):
         def fim(ts, **msg):
             return json.dumps({"type": "message_end", "message": dict(role="assistant", timestamp=ts, **msg)})

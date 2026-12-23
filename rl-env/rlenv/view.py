@@ -20,6 +20,17 @@ class ListingView:
 
 
 @dataclass(frozen=True)
+class AskView:
+    """O pedido de um dono a quem não pode moderar a tarefa dele, nem ninguém que ele conheça (T18)."""
+    token: str
+    tau: str
+    S: int
+    V: int                # preço pedido
+    deadline: int
+    able: tuple           # os M_i do mercado que podem moderá-la agora, em ordem sorteada
+
+
+@dataclass(frozen=True)
 class ModView:
     mod_id: str
     height: int
@@ -34,6 +45,7 @@ class ModView:
     G: float              # o ganho até aqui, que sai do log
     stats: ModStats       # as próprias estatísticas públicas: a reputação que os traders leem
     pop: ModStats         # o agregado de todos os moderadores
+    wronged: dict         # quem o traiu e ainda não teve resposta → quantas vezes (T19)
     rivals: tuple         # ((oferta, estatísticas), ...) dos outros moderadores no mercado
     book: tuple           # as listagens abertas
     dao: bool             # a DAO da Bisq está no laço? Só com ela existe o tipo R

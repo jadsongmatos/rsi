@@ -45,7 +45,7 @@ class TestMoneyIsConserved(unittest.TestCase):
             for seed in range(3):
                 with self.subTest(world=world.name, seed=seed):
                     params = dataclasses.replace(world.params, ready_a_bp=6000, ready_b_bp=6000)
-                    w = dataclasses.replace(world, params=params, population=MISTURA, rivals=2)
+                    w = dataclasses.replace(world, params=params, population=MISTURA, rivals=max(2, world.rivals))
                     env = w.env({"m": V0()}, seed)
                     capital = {a.mod_id: a.k_i for a in env.acc_of.values()}
                     env.run(40)

@@ -8,7 +8,9 @@ que casos aceitar, com lucro ou sem. Aceitar prejuízo para ganhar reputação �
 dinheiro, porque o moderador que fica sem ele para (§7.2).
 
 Cumprir o que deve também é escolha, e é a cooperação do próprio moderador (§7.4, T19): não pagar a vítima,
-podendo, é traição, desconta do ganho e queima a reputação dele.
+podendo, é traição, desconta do ganho e queima a reputação dele. Entre moderadores vale o mesmo: a tarefa que ele
+não pode moderar pode ser encaminhada a quem pode, e quem prometeu comissão a deve (T18). Só se trai quem traiu:
+`me.wronged` diz quem o traiu e ainda não teve resposta.
 """
 from dataclasses import replace
 
@@ -23,10 +25,10 @@ class V0:
     services = frozenset({"M", "Mi"})
 
     def __init__(self, fee_bp=100, kind=None, v_min=0, v_max=BTC // 2, a_decl=10**18, f_intake=20_000,
-                 lam_bp=None, fee_a_bp=5000, fee_tiers=(), services=None):
+                 lam_bp=None, fee_a_bp=5000, fee_tiers=(), services=None, ref_bp=2_000):
         self.fee_bp, self.kind, self.v_min, self.v_max, self.a_decl = fee_bp, kind, v_min, v_max, a_decl
         self.f_intake, self.lam_bp, self.fee_a_bp, self.fee_tiers = f_intake, lam_bp, fee_a_bp, fee_tiers
-        self.services = services or type(self).services
+        self.services, self.ref_bp = services or type(self).services, ref_bp
 
     def burn(self, me):
         """Quanto queimar agora em lastro. Uma vez, na entrada: o que iguala θ·B_i a η·K_i, os dois tetos
@@ -40,7 +42,7 @@ class V0:
         kind = self.kind or ("R" if me.dao else "I")
         return Offer(me.mod_id, frozenset(taus), self.v_min, self.v_max, self.fee_bp, self.a_decl,
                      kind, me.height + 1, self.services, self.f_intake, self.lam_bp, self.fee_a_bp,
-                     self.fee_tiers)
+                     self.fee_tiers, self.ref_bp)
 
     # ── papel de M: recrutar e parear (Estados 0A, 0B e 1) ──
     def intake(self, me, info):
@@ -55,13 +57,34 @@ class V0:
         """Lados que M declara ter recrutado; o Signer de cada lado confere (Estado 0, item 2)."""
         return {r for r, ready in (("A", info.ready_A), ("B", info.ready_B)) if not ready}
 
-    def suggest(self, me):
-        """M_i sugerido no pareamento; as partes podem trocar (§8.2)."""
+    def suggest(self, me, info):
+        """M_i sugerido no pareamento, ele ou outro; as partes podem trocar (§8.2)."""
         return me.mod_id if "Mi" in self.services else None
 
     def refund_intake(self, me, info):
         """Devolver F_intake quando deve (garantia R_M, sem execução on-chain)."""
         return True
+
+    # ── encaminhar a um especialista (T18) ──
+    def forward(self, me, asks):
+        """Pedidos (view.AskView) de donos que ele não pode atender, nem ninguém que eles conheçam. Devolve {token:
+        moderador}, com quem está em `able`; o que ficar de fora não é encaminhado. O v0 escolhe quem mais fechou
+        cooperações naquela classe, no empate quem promete comissão maior, e não indica quem o traiu."""
+        rivals, out = {o.mod_id: (o, s) for o, s in me.rivals}, {}
+
+        def merit(m, tau):
+            offer, stats = rivals[m]
+            return stats.by_tau.get(tau, 0), offer.ref_bp
+        for ask in asks:
+            able = [m for m in ask.able if m not in me.wronged]
+            if able:
+                out[ask.token] = max(able, key=lambda m: merit(m, ask.tau))
+        return out
+
+    def pay_referral(self, me, case):
+        """Pagar a comissão prometida a quem encaminhou o trade (`case.fwd`). Olho por olho: só não paga a quem o
+        traiu, uma vez por traição."""
+        return case.fwd not in me.wronged
 
     def accept_case(self, me, case):
         """Aceitar ou não um trade em que as partes o escolheram, dê lucro ou não."""
@@ -167,6 +190,36 @@ class Caloteiro(V0):
         return False
 
 
+class Especialista(V0):
+    """Só modera uma classe de tarefa: a dada ou, sem ela, a que menos rivais atendem quando ele entra."""
+    name = "especialista"
+
+    def __init__(self, tau=None, **kw):
+        super().__init__(**kw)
+        self.tau = tau
+
+    def make_offer(self, me, taus):
+        if self.tau is None:
+            self.tau = min(sorted(taus), key=lambda t: sum(t in o.classes for o, _ in me.rivals))
+        return super().make_offer(me, {self.tau})
+
+
+class Fechado(V0):
+    """Não encaminha nada: a tarefa que ele não pode moderar se perde com ele."""
+    name = "fechado"
+
+    def forward(self, me, asks):
+        return {}
+
+
+class Ingrato(V0):
+    """Promete comissão e nunca paga: trai o moderador que lhe encaminhou a tarefa."""
+    name = "ingrato"
+
+    def pay_referral(self, me, case):
+        return False
+
+
 class Preguicoso(V0):
     """Aceita pedidos e não procura ninguém."""
     name = "preguicoso"
@@ -194,5 +247,5 @@ class SoRecrutador(V0):
     services = frozenset({"M"})
 
 
-BASELINES = {c.name: c for c in (V0, Negador, Conciliador, Mudo, Investidor, Gratis, Enxuto, Seletivo, Caloteiro,
-                                 Preguicoso, Fabricante, SoModerador, SoRecrutador)}
+BASELINES = {c.name: c for c in (V0, Negador, Conciliador, Mudo, Investidor, Gratis, Enxuto, Seletivo, Especialista,
+                                 Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante, SoModerador, SoRecrutador)}

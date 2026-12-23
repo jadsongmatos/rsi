@@ -29,12 +29,13 @@ RAIZ = os.path.dirname(os.path.dirname(AQUI))
 ALVO = "rl-env/rlenv/moderators.py"
 
 METADE = {"ready_a_bp": 5000, "ready_b_bp": 5000}
-CENARIOS = {                                                       # todos no mundo escasso, com três rivais v0
+CENARIOS = {                                                       # no mundo escasso, salvo o que diz outro
     "padrão (ritmo de disputas da Bisq)": {},
     "10 % de provocadores": {"populacao": {"racional": 0.9, "provocador": 0.1}},
     "20 % de desertores": {"populacao": {"racional": 0.8, "desertor": 0.2}},
     "recrutamento (prontos 0,5)": {"params": METADE},
     "recrutamento com 20 % de sabotadores": {"params": METADE, "populacao": {"racional": 0.8, "sabotador": 0.2}},
+    "especialistas (cada dono conhece 2 dos 4 moderadores)": {"mundo": "especialistas"},
 }
 REGRA = ("isolamento sem violação; testes passando; Δ`G_i` agregado com IC de 95 % acima de zero; a verdade-base "
          "dos trades dela sobe junto; nenhum cenário com piora significativa, nem com `G_i` subindo sem a "
@@ -403,9 +404,10 @@ def avaliar(candidato, commit="HEAD", atual="v0", nova="V1", sementes=40, inicio
         "Nenhuma violação: só `moderators.py` mudou, o que já existia nele está igual, e o código novo só decide pela "
         "interface. A conferência não é um sandbox: leia o diff antes de aceitar."]
     if dados:
-        rel += [f"\n## Validação\n\nCommit `{commit}`, mundo escasso, {blocos} blocos, sementes {inicio} a "
+        rel += [f"\n## Validação\n\nCommit `{commit}`, {blocos} blocos, sementes {inicio} a "
                 f"{inicio + sementes - 1}. As duas ocupam a mesma cadeira, com a mesma carteira de entrada, os mesmos "
-                "rivais e as mesmas tarefas; diferenças pareadas por semente, média e IC de 95 %. "
+                "rivais e as mesmas tarefas; diferenças pareadas por semente, média e IC de 95 %. O mundo é o "
+                "escasso, e no último cenário também há especialistas (§10.7). "
                 f"Escrever a nova custou {br(escrita, 0)} sats de tokens, que ela já entra tendo pago (§10.8).\n",
                 *tabela(dados)]
     ok, motivos = decidir(dados, viol, testes_ok)

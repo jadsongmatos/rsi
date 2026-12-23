@@ -43,7 +43,8 @@ def ambiente(origem, casa, chave, variavel="NVIDIA_API_KEY"):
 def opcoes(cenario):
     """Um cenário do avaliador como opções do rlenv.run, para o agente medir as mesmas situações."""
     pop, params = cenario.get("populacao"), cenario.get("params", {})
-    out = ["--populacao " + ",".join(f"{k}={v}" for k, v in pop.items())] if pop else []
+    out = [f"--mundo {cenario['mundo']}"] if "mundo" in cenario else []
+    out += ["--populacao " + ",".join(f"{k}={v}" for k, v in pop.items())] if pop else []
     out += [f"{opcao} {params[campo] / 10_000}" for campo, opcao in (("ready_a_bp", "--pronto-a"),
                                                                     ("ready_b_bp", "--pronto-b")) if campo in params]
     return " ".join(out)
