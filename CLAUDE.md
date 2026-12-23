@@ -8,6 +8,7 @@ Especificação de um protocolo de moderação de trades integrado à Bisq (Bitc
 Recursive Self-Improvement derivado dela. O usuário escreve em português do Brasil: responda, documente e
 escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
 
+- `ESTADO.md` diz o que foi feito, o que falta e as decisões em aberto: leia antes de começar e mantenha em dia.
 - `especificacao-v2.9.md` é a especificação vigente. Cada versão é um arquivo próprio, e
   `especificacao-v2.3.md` é o original do usuário: fica sem alterações.
 - `tabela-verdade-sem-contestacao.md` (tabelas T0–T19 da v2.9) é gerada por

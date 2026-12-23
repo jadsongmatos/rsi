@@ -25,6 +25,7 @@ traição. E, quando não pode moderar uma tarefa, pode encaminhá-la a um espec
 
 | Caminho | O que é |
 | :-- | :-- |
+| [`ESTADO.md`](ESTADO.md) | O que foi feito, o que falta e as decisões em aberto |
 | [`especificacao-v2.9.md`](especificacao-v2.9.md) | Especificação vigente: a cooperação do próprio moderador, com traição e reciprocidade (§7.4), a reputação que só volta com trabalho de graça (§8.3), o encaminhamento a um especialista (§8.6), os tokens que ele gera (§10.8), o que ele decide e quando para (§8.4 e §7.2), a escassez do ambiente (§10.7), o objetivo dele, as tarefas como tokens não fungíveis num livro P2P direto (§3.1), a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
 | [`especificacao-v2.8.md`](especificacao-v2.8.md) | Versão anterior: não pagar a vítima vira traição, tarefas podem ser encaminhadas a um especialista, e cada token do modelo sai do saldo |
 | [`especificacao-v2.7.md`](especificacao-v2.7.md) | Versão 2.7: as decisões econômicas passam ao modelo que modera, e o ambiente fica escasso, só em BTC |
@@ -77,7 +78,7 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
 ## Próximos passos
 
 Uma geração do ciclo de RSI no mundo escasso, grupos sybil e cooperação fabricada, traders aprendizes e, depois,
-o nível 2: a mesma interface sobre a Bisq em regtest, com a API gRPC estendida (§11).
+o nível 2: a mesma interface sobre a Bisq em regtest, com a API gRPC estendida (§11). A lista completa, com os comandos, está no [`ESTADO.md`](ESTADO.md).
 
 ## Licença
 

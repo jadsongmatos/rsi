@@ -505,6 +505,8 @@ descarta as tarefas de 0,005 BTC, quase sempre listadas por um pouco menos. A ta
 
 ## Próximos passos (§11)
 
+O que falta no projeto todo, com os comandos, está no [`ESTADO.md`](../ESTADO.md).
+
 1. Grupos sybil, cooperação fabricada e caso falso, com a verdade-base completa.
 2. Uma geração do ciclo de RSI (§10.6) no mundo escasso, com um agente que escreve a política nova.
 3. O erro de julgamento por classe, para que ser especialista seja uma escolha (§12.32).
