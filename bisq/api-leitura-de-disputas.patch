@@ -1,0 +1,813 @@
+Protótipo da API de leitura de disputas da Bisq: Disputes.GetDisputes e Disputes.GetDispute, só em regtest.
+
+Base: bisq-network/bisq, commit c277a8adf38be492a467edf4aaa4cddab1e63f80 (11/12/2026). Licença: AGPL-3.0, a da Bisq.
+Aplicar, da raiz de um clone da Bisq nesse commit: git apply CAMINHO/api-leitura-de-disputas.patch
+Como compilar e testar, o que falta e as regras de contribuição da Bisq: ESTADO.md, na raiz deste repositório.
+
+diff --git a/core/src/main/java/bisq/core/api/CoreApi.java b/core/src/main/java/bisq/core/api/CoreApi.java
+index aee12b1..3d93bfb 100644
+--- a/core/src/main/java/bisq/core/api/CoreApi.java
++++ b/core/src/main/java/bisq/core/api/CoreApi.java
+@@ -33,6 +33,7 @@ import bisq.core.offer.Offer;
+ import bisq.core.offer.OpenOffer;
+ import bisq.core.payment.PaymentAccount;
+ import bisq.core.payment.payload.PaymentMethod;
++import bisq.core.support.dispute.Dispute;
+ import bisq.core.trade.bisq_v1.TradeResultHandler;
+ import bisq.core.trade.model.Tradable;
+ import bisq.core.trade.model.TradeModel;
+@@ -81,6 +82,7 @@ public class CoreApi {
+     private final Config config;
+     private final CoreDaoService coreDaoService;
+     private final CoreDisputeAgentsService coreDisputeAgentsService;
++    private final CoreDisputesService coreDisputesService;
+     private final CoreHelpService coreHelpService;
+     private final CoreOffersService coreOffersService;
+     private final CorePaymentAccountsService paymentAccountsService;
+@@ -93,6 +95,7 @@ public class CoreApi {
+     public CoreApi(Config config,
+                    CoreDaoService coreDaoService,
+                    CoreDisputeAgentsService coreDisputeAgentsService,
++                   CoreDisputesService coreDisputesService,
+                    CoreHelpService coreHelpService,
+                    CoreOffersService coreOffersService,
+                    CorePaymentAccountsService paymentAccountsService,
+@@ -103,6 +106,7 @@ public class CoreApi {
+         this.config = config;
+         this.coreDaoService = coreDaoService;
+         this.coreDisputeAgentsService = coreDisputeAgentsService;
++        this.coreDisputesService = coreDisputesService;
+         this.coreHelpService = coreHelpService;
+         this.coreOffersService = coreOffersService;
+         this.paymentAccountsService = paymentAccountsService;
+@@ -126,6 +130,19 @@ public class CoreApi {
+     }
+ 
+ 
++    ///////////////////////////////////////////////////////////////////////////////////////////
++    // Disputes
++    ///////////////////////////////////////////////////////////////////////////////////////////
++
++    public List<Dispute> getDisputes(String supportType, boolean includeClosed) {
++        return coreDisputesService.getDisputes(supportType, includeClosed);
++    }
++
++    public Dispute getDispute(String disputeId) {
++        return coreDisputesService.getDispute(disputeId);
++    }
++
++
+     ///////////////////////////////////////////////////////////////////////////////////////////
+     // Help
+     ///////////////////////////////////////////////////////////////////////////////////////////
+diff --git a/core/src/main/java/bisq/core/api/CoreDisputesService.java b/core/src/main/java/bisq/core/api/CoreDisputesService.java
+new file mode 100644
+index 0000000..67a1a0e
+--- /dev/null
++++ b/core/src/main/java/bisq/core/api/CoreDisputesService.java
+@@ -0,0 +1,114 @@
++/*
++ * This file is part of Bisq.
++ *
++ * Bisq is free software: you can redistribute it and/or modify it
++ * under the terms of the GNU Affero General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or (at
++ * your option) any later version.
++ *
++ * Bisq is distributed in the hope that it will be useful, but WITHOUT
++ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
++ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public
++ * License for more details.
++ *
++ * You should have received a copy of the GNU Affero General Public License
++ * along with Bisq. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++package bisq.core.api;
++
++import bisq.core.api.exception.NotFoundException;
++import bisq.core.support.SupportType;
++import bisq.core.support.dispute.Dispute;
++import bisq.core.support.dispute.mediation.MediationManager;
++import bisq.core.support.dispute.refund.RefundManager;
++
++import bisq.common.config.Config;
++
++import javax.inject.Inject;
++import javax.inject.Singleton;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Locale;
++import java.util.Optional;
++import java.util.stream.Collectors;
++import java.util.stream.Stream;
++
++import lombok.extern.slf4j.Slf4j;
++
++import static java.lang.String.format;
++import static java.util.Comparator.comparing;
++
++/**
++ * Reads the mediation and refund disputes which the node holds, so that a mediator, a refund agent or a trader
++ * can work with them through the API instead of the user interface. It only reads, and it only works in regtest
++ * mode, like the registration of dispute agents.
++ */
++@Singleton
++@Slf4j
++class CoreDisputesService {
++
++    private final Config config;
++    private final MediationManager mediationManager;
++    private final RefundManager refundManager;
++
++    @Inject
++    public CoreDisputesService(Config config,
++                               MediationManager mediationManager,
++                               RefundManager refundManager) {
++        this.config = config;
++        this.mediationManager = mediationManager;
++        this.refundManager = refundManager;
++    }
++
++    /**
++     * @param supportType   "mediation", "refund" or empty for both
++     * @param includeClosed whether the closed disputes are listed too
++     * @return the disputes, the oldest first
++     */
++    List<Dispute> getDisputes(String supportType, boolean includeClosed) {
++        verifyRegtest();
++        Optional<SupportType> type = parseSupportType(supportType);
++        List<Dispute> disputes = new ArrayList<>();
++        if (type.isEmpty() || type.get() == SupportType.MEDIATION) {
++            disputes.addAll(mediationManager.getDisputesAsObservableList());
++        }
++        if (type.isEmpty() || type.get() == SupportType.REFUND) {
++            disputes.addAll(refundManager.getDisputesAsObservableList());
++        }
++        return disputes.stream()
++                .filter(dispute -> includeClosed || !dispute.isClosed())
++                .sorted(comparing(Dispute::getOpeningDate))
++                .collect(Collectors.toList());
++    }
++
++    Dispute getDispute(String disputeId) {
++        verifyRegtest();
++        return Stream.concat(mediationManager.getDisputesAsObservableList().stream(),
++                        refundManager.getDisputesAsObservableList().stream())
++                .filter(dispute -> dispute.getId().equals(disputeId))
++                .findFirst()
++                .orElseThrow(() -> new NotFoundException("dispute with id '%s' not found", disputeId));
++    }
++
++    private void verifyRegtest() {
++        if (!config.getBaseCurrencyNetwork().isRegtest()) {
++            throw new UnsupportedOperationException("the disputes API can only be used when running in regtest mode");
++        }
++    }
++
++    private static Optional<SupportType> parseSupportType(String supportType) {
++        switch (supportType.toLowerCase(Locale.ROOT)) {
++            case "":
++                return Optional.empty();
++            case "mediation":
++                return Optional.of(SupportType.MEDIATION);
++            case "refund":
++                return Optional.of(SupportType.REFUND);
++            default:
++                throw new IllegalArgumentException(format("unknown support type '%s', use mediation or refund",
++                        supportType));
++        }
++    }
++}
+diff --git a/core/src/main/java/bisq/core/api/model/DisputeInfo.java b/core/src/main/java/bisq/core/api/model/DisputeInfo.java
+new file mode 100644
+index 0000000..c52fb3c
+--- /dev/null
++++ b/core/src/main/java/bisq/core/api/model/DisputeInfo.java
+@@ -0,0 +1,92 @@
++/*
++ * This file is part of Bisq.
++ *
++ * Bisq is free software: you can redistribute it and/or modify it
++ * under the terms of the GNU Affero General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or (at
++ * your option) any later version.
++ *
++ * Bisq is distributed in the hope that it will be useful, but WITHOUT
++ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
++ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public
++ * License for more details.
++ *
++ * You should have received a copy of the GNU Affero General Public License
++ * along with Bisq. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++package bisq.core.api.model;
++
++import bisq.core.support.SupportType;
++import bisq.core.support.dispute.Dispute;
++import bisq.core.support.dispute.DisputeResult;
++import bisq.core.trade.model.bisq_v1.Contract;
++
++import bisq.common.Payload;
++import bisq.common.util.Hex;
++
++import com.google.common.base.Strings;
++
++import java.util.Optional;
++
++/**
++ * A read-only view of a {@link Dispute} for the gRPC API. It only reads the dispute and changes nothing.
++ */
++public final class DisputeInfo implements Payload {
++
++    private final bisq.proto.grpc.DisputeInfo proto;
++
++    private DisputeInfo(bisq.proto.grpc.DisputeInfo proto) {
++        this.proto = proto;
++    }
++
++    public static DisputeInfo toDisputeInfo(Dispute dispute) {
++        Contract contract = dispute.getContract();
++        bisq.proto.grpc.DisputeInfo.Builder builder = bisq.proto.grpc.DisputeInfo.newBuilder()
++                .setTradeId(dispute.getTradeId())
++                .setDisputeId(dispute.getId())
++                .setSupportType(Optional.ofNullable(dispute.getSupportType()).map(SupportType::name).orElse(""))
++                .setState(dispute.getDisputeState().name())
++                .setTraderId(dispute.getTraderId())
++                .setOpenerIsBuyer(dispute.isDisputeOpenerIsBuyer())
++                .setOpenerIsMaker(dispute.isDisputeOpenerIsMaker())
++                .setOpeningDate(dispute.getOpeningDate().getTime())
++                .setTradeDate(dispute.getTradeDate().getTime())
++                .setTradeAmount(contract.getTradeAmount().value)
++                .setBuyerPayoutAddress(Strings.nullToEmpty(contract.getBuyerPayoutAddressString()))
++                .setSellerPayoutAddress(Strings.nullToEmpty(contract.getSellerPayoutAddressString()))
++                .setDepositTxId(Strings.nullToEmpty(dispute.getDepositTxId()))
++                .setDelayedPayoutTxId(Strings.nullToEmpty(dispute.getDelayedPayoutTxId()))
++                .setPayoutTxId(Strings.nullToEmpty(dispute.getPayoutTxId()))
++                .setDisputePayoutTxId(Strings.nullToEmpty(dispute.getDisputePayoutTxId()))
++                .setContractHash(Optional.ofNullable(dispute.getContractHash()).map(Hex::encode).orElse(""))
++                .setIsSupportTicket(dispute.isSupportTicket())
++                .setChatMessageCount(dispute.getChatMessages().size())
++                .setHasRefundClaim(!Strings.isNullOrEmpty(dispute.getRefundClaimSignature()));
++        DisputeResult result = dispute.getDisputeResultProperty().get();
++        if (result != null) {
++            builder.setResult(toDisputeResultInfo(result));
++        }
++        return new DisputeInfo(builder.build());
++    }
++
++    private static bisq.proto.grpc.DisputeResultInfo toDisputeResultInfo(DisputeResult result) {
++        return bisq.proto.grpc.DisputeResultInfo.newBuilder()
++                .setWinner(Optional.ofNullable(result.getWinner()).map(Enum::name).orElse(""))
++                .setReason(result.getReason().name())
++                .setBuyerPayoutAmount(result.getBuyerPayoutAmount().value)
++                .setSellerPayoutAmount(result.getSellerPayoutAmount().value)
++                .setSummaryNotes(Strings.nullToEmpty(result.summaryNotesProperty().get()))
++                .setCloseDate(result.getCloseDate().getTime())
++                .build();
++    }
++
++    ///////////////////////////////////////////////////////////////////////////////////////////
++    // PROTO BUFFER
++    ///////////////////////////////////////////////////////////////////////////////////////////
++
++    @Override
++    public bisq.proto.grpc.DisputeInfo toProtoMessage() {
++        return proto;
++    }
++}
+diff --git a/core/src/test/java/bisq/core/api/CoreDisputesServiceTest.java b/core/src/test/java/bisq/core/api/CoreDisputesServiceTest.java
+new file mode 100644
+index 0000000..ac6cd3c
+--- /dev/null
++++ b/core/src/test/java/bisq/core/api/CoreDisputesServiceTest.java
+@@ -0,0 +1,139 @@
++/*
++ * This file is part of Bisq.
++ *
++ * Bisq is free software: you can redistribute it and/or modify it
++ * under the terms of the GNU Affero General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or (at
++ * your option) any later version.
++ *
++ * Bisq is distributed in the hope that it will be useful, but WITHOUT
++ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
++ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public
++ * License for more details.
++ *
++ * You should have received a copy of the GNU Affero General Public License
++ * along with Bisq. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++package bisq.core.api;
++
++import bisq.core.api.exception.NotFoundException;
++import bisq.core.support.dispute.Dispute;
++import bisq.core.support.dispute.mediation.MediationManager;
++import bisq.core.support.dispute.refund.RefundManager;
++
++import bisq.common.config.Config;
++
++import javafx.collections.FXCollections;
++
++import java.nio.file.Path;
++
++import java.util.Date;
++import java.util.List;
++
++import org.junit.jupiter.api.AfterEach;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.io.TempDir;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertSame;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.when;
++
++class CoreDisputesServiceTest {
++
++    @TempDir
++    Path userDataDir;
++
++    private MediationManager mediationManager;
++    private RefundManager refundManager;
++    private Dispute openMediation;
++    private Dispute closedMediation;
++    private Dispute openRefund;
++
++    @BeforeEach
++    void setUp() {
++        openMediation = dispute("trade1_1", 30L, false);
++        closedMediation = dispute("trade2_1", 10L, true);
++        openRefund = dispute("trade3_1", 20L, false);
++        mediationManager = mock(MediationManager.class);
++        when(mediationManager.getDisputesAsObservableList())
++                .thenReturn(FXCollections.observableArrayList(openMediation, closedMediation));
++        refundManager = mock(RefundManager.class);
++        when(refundManager.getDisputesAsObservableList())
++                .thenReturn(FXCollections.observableArrayList(openRefund));
++    }
++
++    @AfterEach
++    void resetNetwork() {
++        // The config sets the network of the JVM; the other tests expect the default, mainnet
++        new Config("--" + Config.USER_DATA_DIR + "=" + userDataDir);
++    }
++
++    @Test
++    void theDisputesApiRefusesEveryNetworkButRegtest() {
++        for (String network : new String[]{"BTC_MAINNET", "BTC_TESTNET"}) {
++            CoreDisputesService service = service(network);
++            assertThrows(UnsupportedOperationException.class, () -> service.getDisputes("", true), network);
++            assertThrows(UnsupportedOperationException.class, () -> service.getDispute("trade1_1"), network);
++        }
++    }
++
++    @Test
++    void listsTheOpenDisputesOfBothSupportTypesOldestFirst() {
++        CoreDisputesService service = service("BTC_REGTEST");
++
++        assertEquals(List.of(openRefund, openMediation), service.getDisputes("", false));
++    }
++
++    @Test
++    void listsTheClosedDisputesToo() {
++        CoreDisputesService service = service("BTC_REGTEST");
++
++        assertEquals(List.of(closedMediation, openRefund, openMediation), service.getDisputes("", true));
++    }
++
++    @Test
++    void filtersBySupportTypeIgnoringCase() {
++        CoreDisputesService service = service("BTC_REGTEST");
++
++        assertEquals(List.of(openMediation), service.getDisputes("mediation", false));
++        assertEquals(List.of(closedMediation, openMediation), service.getDisputes("Mediation", true));
++        assertEquals(List.of(openRefund), service.getDisputes("REFUND", true));
++    }
++
++    @Test
++    void refusesAnUnknownSupportType() {
++        CoreDisputesService service = service("BTC_REGTEST");
++
++        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
++                () -> service.getDisputes("arbitration", false));
++        assertEquals("unknown support type 'arbitration', use mediation or refund", exception.getMessage());
++    }
++
++    @Test
++    void findsADisputeByIdAtEitherAgentAndFailsOnAnUnknownId() {
++        CoreDisputesService service = service("BTC_REGTEST");
++
++        assertSame(closedMediation, service.getDispute("trade2_1"));
++        assertSame(openRefund, service.getDispute("trade3_1"));
++        NotFoundException exception = assertThrows(NotFoundException.class, () -> service.getDispute("trade9_1"));
++        assertEquals("dispute with id 'trade9_1' not found", exception.getMessage());
++    }
++
++    private CoreDisputesService service(String network) {
++        Config config = new Config("--" + Config.USER_DATA_DIR + "=" + userDataDir,
++                "--" + Config.BASE_CURRENCY_NETWORK + "=" + network);
++        return new CoreDisputesService(config, mediationManager, refundManager);
++    }
++
++    private static Dispute dispute(String id, long openingDate, boolean closed) {
++        Dispute dispute = mock(Dispute.class);
++        when(dispute.getId()).thenReturn(id);
++        when(dispute.getOpeningDate()).thenReturn(new Date(openingDate));
++        when(dispute.isClosed()).thenReturn(closed);
++        return dispute;
++    }
++}
+diff --git a/core/src/test/java/bisq/core/api/DisputeInfoTest.java b/core/src/test/java/bisq/core/api/DisputeInfoTest.java
+new file mode 100644
+index 0000000..d6132f2
+--- /dev/null
++++ b/core/src/test/java/bisq/core/api/DisputeInfoTest.java
+@@ -0,0 +1,147 @@
++/*
++ * This file is part of Bisq.
++ *
++ * Bisq is free software: you can redistribute it and/or modify it
++ * under the terms of the GNU Affero General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or (at
++ * your option) any later version.
++ *
++ * Bisq is distributed in the hope that it will be useful, but WITHOUT
++ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
++ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public
++ * License for more details.
++ *
++ * You should have received a copy of the GNU Affero General Public License
++ * along with Bisq. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++package bisq.core.api;
++
++import bisq.core.api.model.DisputeInfo;
++import bisq.core.support.SupportType;
++import bisq.core.support.dispute.Dispute;
++import bisq.core.support.dispute.DisputeResult;
++import bisq.core.trade.model.bisq_v1.Contract;
++
++import org.bitcoinj.core.Coin;
++
++import javafx.beans.property.SimpleObjectProperty;
++import javafx.beans.property.SimpleStringProperty;
++import javafx.collections.FXCollections;
++
++import java.util.Date;
++
++import org.junit.jupiter.api.Test;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.when;
++
++class DisputeInfoTest {
++
++    @Test
++    void aDisputeWithoutResultOrOptionalDataHasEmptyStringsAndNoResult() {
++        Dispute dispute = dispute();
++
++        bisq.proto.grpc.DisputeInfo info = DisputeInfo.toDisputeInfo(dispute).toProtoMessage();
++
++        assertEquals("trade1", info.getTradeId());
++        assertEquals("trade1_7", info.getDisputeId());
++        assertEquals("REFUND", info.getSupportType());
++        assertEquals("OPEN", info.getState());
++        assertEquals(7, info.getTraderId());
++        assertTrue(info.getOpenerIsBuyer());
++        assertFalse(info.getOpenerIsMaker());
++        assertEquals(1_000L, info.getOpeningDate());
++        assertEquals(500L, info.getTradeDate());
++        assertEquals(10_000_000L, info.getTradeAmount());
++        assertEquals("bcrt1buyer", info.getBuyerPayoutAddress());
++        assertEquals("bcrt1seller", info.getSellerPayoutAddress());
++        assertEquals("", info.getDepositTxId());
++        assertEquals("", info.getDelayedPayoutTxId());
++        assertEquals("", info.getPayoutTxId());
++        assertEquals("", info.getDisputePayoutTxId());
++        assertEquals("", info.getContractHash());
++        assertEquals(0, info.getChatMessageCount());
++        assertFalse(info.getHasRefundClaim());
++        assertFalse(info.hasResult());
++    }
++
++    @Test
++    void copiesTheTransactionIdsTheContractHashAndTheRefundClaimFlag() {
++        Dispute dispute = dispute();
++        when(dispute.getDepositTxId()).thenReturn("deposit");
++        when(dispute.getDelayedPayoutTxId()).thenReturn("delayed");
++        when(dispute.getPayoutTxId()).thenReturn("payout");
++        when(dispute.getDisputePayoutTxId()).thenReturn("disputePayout");
++        when(dispute.getContractHash()).thenReturn(new byte[]{0x0a, (byte) 0xff});
++        when(dispute.getRefundClaimSignature()).thenReturn("signature");
++
++        bisq.proto.grpc.DisputeInfo info = DisputeInfo.toDisputeInfo(dispute).toProtoMessage();
++
++        assertEquals("deposit", info.getDepositTxId());
++        assertEquals("delayed", info.getDelayedPayoutTxId());
++        assertEquals("payout", info.getPayoutTxId());
++        assertEquals("disputePayout", info.getDisputePayoutTxId());
++        assertEquals("0aff", info.getContractHash());
++        assertTrue(info.getHasRefundClaim());
++    }
++
++    @Test
++    void copiesTheResultOfAClosedDispute() {
++        Dispute dispute = dispute();
++        DisputeResult result = mock(DisputeResult.class);
++        when(result.getWinner()).thenReturn(DisputeResult.Winner.BUYER);
++        when(result.getReason()).thenReturn(DisputeResult.Reason.BANK_PROBLEMS);
++        when(result.getBuyerPayoutAmount()).thenReturn(Coin.valueOf(12_000_000L));
++        when(result.getSellerPayoutAmount()).thenReturn(Coin.valueOf(300_000L));
++        when(result.summaryNotesProperty()).thenReturn(new SimpleStringProperty("notes"));
++        when(result.getCloseDate()).thenReturn(new Date(2_000L));
++        when(dispute.getDisputeResultProperty()).thenReturn(new SimpleObjectProperty<>(result));
++
++        bisq.proto.grpc.DisputeResultInfo info = DisputeInfo.toDisputeInfo(dispute).toProtoMessage().getResult();
++
++        assertEquals("BUYER", info.getWinner());
++        assertEquals("BANK_PROBLEMS", info.getReason());
++        assertEquals(12_000_000L, info.getBuyerPayoutAmount());
++        assertEquals(300_000L, info.getSellerPayoutAmount());
++        assertEquals("notes", info.getSummaryNotes());
++        assertEquals(2_000L, info.getCloseDate());
++    }
++
++    @Test
++    void aResultWithoutWinnerHasAnEmptyWinner() {
++        Dispute dispute = dispute();
++        DisputeResult result = mock(DisputeResult.class);
++        when(result.getReason()).thenReturn(DisputeResult.Reason.OTHER);
++        when(result.getBuyerPayoutAmount()).thenReturn(Coin.ZERO);
++        when(result.getSellerPayoutAmount()).thenReturn(Coin.ZERO);
++        when(result.summaryNotesProperty()).thenReturn(new SimpleStringProperty(""));
++        when(result.getCloseDate()).thenReturn(new Date(0L));
++        when(dispute.getDisputeResultProperty()).thenReturn(new SimpleObjectProperty<>(result));
++
++        assertEquals("", DisputeInfo.toDisputeInfo(dispute).toProtoMessage().getResult().getWinner());
++    }
++
++    private static Dispute dispute() {
++        Contract contract = mock(Contract.class);
++        when(contract.getTradeAmount()).thenReturn(Coin.valueOf(10_000_000L));
++        when(contract.getBuyerPayoutAddressString()).thenReturn("bcrt1buyer");
++        when(contract.getSellerPayoutAddressString()).thenReturn("bcrt1seller");
++        Dispute dispute = mock(Dispute.class);
++        when(dispute.getContract()).thenReturn(contract);
++        when(dispute.getTradeId()).thenReturn("trade1");
++        when(dispute.getId()).thenReturn("trade1_7");
++        when(dispute.getSupportType()).thenReturn(SupportType.REFUND);
++        when(dispute.getDisputeState()).thenReturn(Dispute.State.OPEN);
++        when(dispute.getTraderId()).thenReturn(7);
++        when(dispute.isDisputeOpenerIsBuyer()).thenReturn(true);
++        when(dispute.getOpeningDate()).thenReturn(new Date(1_000L));
++        when(dispute.getTradeDate()).thenReturn(new Date(500L));
++        when(dispute.getChatMessages()).thenReturn(FXCollections.observableArrayList());
++        when(dispute.getDisputeResultProperty()).thenReturn(new SimpleObjectProperty<>());
++        return dispute;
++    }
++}
+diff --git a/daemon/src/main/java/bisq/daemon/grpc/GrpcDisputesService.java b/daemon/src/main/java/bisq/daemon/grpc/GrpcDisputesService.java
+new file mode 100644
+index 0000000..e3d2e10
+--- /dev/null
++++ b/daemon/src/main/java/bisq/daemon/grpc/GrpcDisputesService.java
+@@ -0,0 +1,110 @@
++/*
++ * This file is part of Bisq.
++ *
++ * Bisq is free software: you can redistribute it and/or modify it
++ * under the terms of the GNU Affero General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or (at
++ * your option) any later version.
++ *
++ * Bisq is distributed in the hope that it will be useful, but WITHOUT
++ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
++ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public
++ * License for more details.
++ *
++ * You should have received a copy of the GNU Affero General Public License
++ * along with Bisq. If not, see <http://www.gnu.org/licenses/>.
++ */
++
++package bisq.daemon.grpc;
++
++import bisq.core.api.CoreApi;
++import bisq.core.api.model.DisputeInfo;
++
++import bisq.proto.grpc.GetDisputeReply;
++import bisq.proto.grpc.GetDisputeRequest;
++import bisq.proto.grpc.GetDisputesReply;
++import bisq.proto.grpc.GetDisputesRequest;
++
++import io.grpc.ServerInterceptor;
++import io.grpc.stub.StreamObserver;
++
++import javax.inject.Inject;
++
++import java.util.HashMap;
++import java.util.Optional;
++import java.util.stream.Collectors;
++
++import lombok.extern.slf4j.Slf4j;
++
++import static bisq.core.api.model.DisputeInfo.toDisputeInfo;
++import static bisq.daemon.grpc.interceptor.GrpcServiceRateMeteringConfig.getCustomRateMeteringInterceptor;
++import static bisq.proto.grpc.DisputesGrpc.DisputesImplBase;
++import static bisq.proto.grpc.DisputesGrpc.getGetDisputeMethod;
++import static bisq.proto.grpc.DisputesGrpc.getGetDisputesMethod;
++import static java.util.concurrent.TimeUnit.SECONDS;
++
++
++
++import bisq.daemon.grpc.interceptor.CallRateMeteringInterceptor;
++import bisq.daemon.grpc.interceptor.GrpcCallRateMeter;
++
++@Slf4j
++class GrpcDisputesService extends DisputesImplBase {
++
++    private final CoreApi coreApi;
++    private final GrpcExceptionHandler exceptionHandler;
++
++    @Inject
++    public GrpcDisputesService(CoreApi coreApi, GrpcExceptionHandler exceptionHandler) {
++        this.coreApi = coreApi;
++        this.exceptionHandler = exceptionHandler;
++    }
++
++    @Override
++    public void getDisputes(GetDisputesRequest req,
++                            StreamObserver<GetDisputesReply> responseObserver) {
++        try {
++            var disputes = coreApi.getDisputes(req.getSupportType(), req.getIncludeClosed()).stream()
++                    .map(dispute -> toDisputeInfo(dispute).toProtoMessage())
++                    .collect(Collectors.toList());
++            var reply = GetDisputesReply.newBuilder()
++                    .addAllDisputes(disputes)
++                    .build();
++            responseObserver.onNext(reply);
++            responseObserver.onCompleted();
++        } catch (Throwable cause) {
++            exceptionHandler.handleException(log, cause, responseObserver);
++        }
++    }
++
++    @Override
++    public void getDispute(GetDisputeRequest req,
++                           StreamObserver<GetDisputeReply> responseObserver) {
++        try {
++            DisputeInfo disputeInfo = toDisputeInfo(coreApi.getDispute(req.getDisputeId()));
++            var reply = GetDisputeReply.newBuilder()
++                    .setDispute(disputeInfo.toProtoMessage())
++                    .build();
++            responseObserver.onNext(reply);
++            responseObserver.onCompleted();
++        } catch (Throwable cause) {
++            exceptionHandler.handleException(log, cause, responseObserver);
++        }
++    }
++
++    final ServerInterceptor[] interceptors() {
++        Optional<ServerInterceptor> rateMeteringInterceptor = rateMeteringInterceptor();
++        return rateMeteringInterceptor.map(serverInterceptor ->
++                new ServerInterceptor[]{serverInterceptor}).orElseGet(() -> new ServerInterceptor[0]);
++    }
++
++    final Optional<ServerInterceptor> rateMeteringInterceptor() {
++        return getCustomRateMeteringInterceptor(coreApi.getConfig().appDataDir, this.getClass())
++                .or(() -> Optional.of(CallRateMeteringInterceptor.valueOf(
++                        new HashMap<>() {{
++                            put(getGetDisputesMethod().getFullMethodName(), new GrpcCallRateMeter(1, SECONDS));
++                            put(getGetDisputeMethod().getFullMethodName(), new GrpcCallRateMeter(1, SECONDS));
++                        }}
++                )));
++    }
++}
+diff --git a/daemon/src/main/java/bisq/daemon/grpc/GrpcServer.java b/daemon/src/main/java/bisq/daemon/grpc/GrpcServer.java
+index 6ec7b39..a2b5b9d 100644
+--- a/daemon/src/main/java/bisq/daemon/grpc/GrpcServer.java
++++ b/daemon/src/main/java/bisq/daemon/grpc/GrpcServer.java
+@@ -66,6 +66,7 @@ public class GrpcServer {
+                       PasswordAuthInterceptor passwordAuthInterceptor,
+                       GrpcDaoService daoService,
+                       GrpcDisputeAgentsService disputeAgentsService,
++                      GrpcDisputesService disputesService,
+                       GrpcHelpService helpService,
+                       GrpcOffersService offersService,
+                       GrpcPaymentAccountsService paymentAccountsService,
+@@ -90,6 +91,7 @@ public class GrpcServer {
+                 .executor(UserThread.getExecutor())
+                 .addService(interceptForward(daoService, daoService.interceptors()))
+                 .addService(interceptForward(disputeAgentsService, disputeAgentsService.interceptors()))
++                .addService(interceptForward(disputesService, disputesService.interceptors()))
+                 .addService(interceptForward(helpService, helpService.interceptors()))
+                 .addService(interceptForward(offersService, offersService.interceptors()))
+                 .addService(interceptForward(paymentAccountsService, paymentAccountsService.interceptors()))
+diff --git a/daemon/src/test/java/bisq/daemon/grpc/GrpcServerTest.java b/daemon/src/test/java/bisq/daemon/grpc/GrpcServerTest.java
+index a2be22f..ae30ae0 100644
+--- a/daemon/src/test/java/bisq/daemon/grpc/GrpcServerTest.java
++++ b/daemon/src/test/java/bisq/daemon/grpc/GrpcServerTest.java
+@@ -191,6 +191,7 @@ class GrpcServerTest {
+                 new PasswordAuthInterceptor(config),
+                 new GrpcDaoService(coreApi, exceptionHandler),
+                 new GrpcDisputeAgentsService(coreApi, exceptionHandler),
++                new GrpcDisputesService(coreApi, exceptionHandler),
+                 new GrpcHelpService(coreApi, exceptionHandler),
+                 new GrpcOffersService(coreApi, exceptionHandler),
+                 new GrpcPaymentAccountsService(coreApi, exceptionHandler),
+diff --git a/proto-grpc/src/main/proto/grpc_services.proto b/proto-grpc/src/main/proto/grpc_services.proto
+index 2e940d9..79bcb6d 100644
+--- a/proto-grpc/src/main/proto/grpc_services.proto
++++ b/proto-grpc/src/main/proto/grpc_services.proto
+@@ -31,6 +31,19 @@ service DisputeAgents {
+     }
+ }
+ 
++/*
++* The Disputes service lets a mediator, a refund agent or a trader read the disputes its node holds.  Like the
++* DisputeAgents service, it can only be used when running in regtest mode.
++*/
++service Disputes {
++    // List the mediation and refund disputes the node holds, by default without the closed ones.
++    rpc GetDisputes (GetDisputesRequest) returns (GetDisputesReply) {
++    }
++    // Get one dispute by its dispute_id.
++    rpc GetDispute (GetDisputeRequest) returns (GetDisputeReply) {
++    }
++}
++
+ service Help {
+     // Returns a CLI command man page.
+     rpc GetMethodHelp (GetMethodHelpRequest) returns (GetMethodHelpReply) {
+diff --git a/proto/src/main/proto/grpc.proto b/proto/src/main/proto/grpc.proto
+index 3253281..3935a8e 100644
+--- a/proto/src/main/proto/grpc.proto
++++ b/proto/src/main/proto/grpc.proto
+@@ -31,6 +31,58 @@ message RegisterDisputeAgentRequest {
+ message RegisterDisputeAgentReply {
+ }
+ 
++// A dispute, that is a mediation ticket or a refund request, as the node holds it.  The node of a mediator or of a
++// refund agent holds two disputes for a trade, one for each trader.
++message DisputeInfo {
++    string trade_id = 1;                // The ID of the trade which the dispute is about.
++    string dispute_id = 2;              // The trade ID and the ID of the trader whom the dispute belongs to.
++    string support_type = 3;            // One of MEDIATION or REFUND.
++    string state = 4;                   // One of NEEDS_UPGRADE, NEW, OPEN, REOPENED, RESULT_PROPOSED or CLOSED.
++    int32 trader_id = 5;                // The ID of the trader whom the dispute belongs to.
++    bool opener_is_buyer = 6;           // Whether the BTC buyer opened the dispute.
++    bool opener_is_maker = 7;           // Whether the maker opened the dispute.
++    uint64 opening_date = 8;            // Milliseconds since the epoch.
++    uint64 trade_date = 9;              // Milliseconds since the epoch.
++    uint64 trade_amount = 10;           // The BTC amount of the trade, in satoshis.
++    string buyer_payout_address = 11;   // The payout address of the BTC buyer, from the contract.
++    string seller_payout_address = 12;  // The payout address of the BTC seller, from the contract.
++    string deposit_tx_id = 13;          // Empty if the dispute has none.
++    string delayed_payout_tx_id = 14;   // Empty if the dispute has none.
++    string payout_tx_id = 15;           // The payout transaction of the trade, empty if the dispute has none.
++    string dispute_payout_tx_id = 16;   // The direct payout of a refund agent for the dispute, empty if there is none.
++    string contract_hash = 17;          // In hex, empty if the dispute has none.
++    bool is_support_ticket = 18;        // Whether the dispute is a support ticket, not a dispute about a payout.
++    uint32 chat_message_count = 19;
++    bool has_refund_claim = 20;         // Whether the dispute carries the signed refund claim of a trader.
++    DisputeResultInfo result = 21;      // Not set until the dispute has a result.
++}
++
++message DisputeResultInfo {
++    string winner = 1;                  // One of BUYER or SELLER, empty if the result names none.
++    string reason = 2;                  // The reason of the result, e.g. OTHER or BANK_PROBLEMS.
++    uint64 buyer_payout_amount = 3;     // In satoshis.
++    uint64 seller_payout_amount = 4;    // In satoshis.
++    string summary_notes = 5;
++    uint64 close_date = 6;              // Milliseconds since the epoch.
++}
++
++message GetDisputesRequest {
++    string support_type = 1;            // One of "mediation" or "refund".  Empty lists both.
++    bool include_closed = 2;            // Whether the closed disputes are listed too.
++}
++
++message GetDisputesReply {
++    repeated DisputeInfo disputes = 1;
++}
++
++message GetDisputeRequest {
++    string dispute_id = 1;              // The dispute_id of a DisputeInfo.
++}
++
++message GetDisputeReply {
++    DisputeInfo dispute = 1;
++}
++
+ 
+ message GetMethodHelpRequest {
+     string method_name = 1;  // The CLI command name.
