@@ -6,6 +6,9 @@ Cada decisão recebe `me` (view.ModView): a própria conta, o log público e o l
 são todas daqui (§8.4, T16): quanto queimar em lastro, faixa de V, taxa, λ na banda, tipo, quem recrutar e
 que casos aceitar, com lucro ou sem. Aceitar prejuízo para ganhar reputação é legítimo; o limite é o
 dinheiro, porque o moderador que fica sem ele para (§7.2).
+
+Cumprir o que deve também é escolha, e é a cooperação do próprio moderador (§7.4, T19): não pagar a vítima,
+podendo, é traição, desconta do ganho e queima a reputação dele.
 """
 from dataclasses import replace
 
@@ -78,6 +81,7 @@ class V0:
         return self.rtau(case)
 
     def pay(self, me, case):
+        """Pagar D(V,d) à vítima, da própria carteira. Não pagar é traí-la (§7.4)."""
         return True
 
     def reimburse(self, me, case):
@@ -85,6 +89,7 @@ class V0:
 
 
 class Negador(V0):
+    """Trai toda vítima: nunca paga."""
     name = "negador"
 
     def pay(self, me, case):
@@ -155,7 +160,7 @@ class Seletivo(V0):
 
 
 class Caloteiro(V0):
-    """Não devolve F_intake quando deve."""
+    """Não devolve F_intake quando deve: trai quem lhe pediu ajuda."""
     name = "caloteiro"
 
     def refund_intake(self, me, info):

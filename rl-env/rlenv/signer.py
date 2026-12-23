@@ -132,9 +132,8 @@ class PaymentRequest:
     commit: str
     salt: bytes
     transcript: bytes
-    eff_cov: int              # A_eff,i
-    open_due: int             # Σ_abertas D, sem este caso
-    agg_cap: int              # A_agg,i
+    wallet: int               # K_i
+    open_due: int             # Σ_abertas D, com este caso
     human_ok: bool
     human_threshold: int
     receipt_key: str          # id do depósito
@@ -156,10 +155,10 @@ def check_payment(r, registry):
         raise Refused("c5", "destinatário não é o vencedor do contrato")
     if r.amount != due(r.V, r.d_bp) or r.amount > pot(r.V, r.d_bp):
         raise Refused("c6", "valor diferente de D(V,d)")
-    if r.amount > r.eff_cov:
-        raise Refused("c7", "valor acima de A_eff,i")
-    if r.open_due + r.amount > r.agg_cap:
-        raise Refused("c8", "Σ_abertas D acima de A_agg,i")
+    if r.amount > r.wallet:                           # a cobertura é condição para abrir, não para honrar
+        raise Refused("c7", "a carteira não tem D(V,d)")
+    if r.amount > r.open_due:
+        raise Refused("c8", "o caso não está entre o que M_i deve")
     if r.amount > r.human_threshold and not r.human_ok:
         raise Refused("c9", "falta confirmação humana")
     if r.receipt_key in registry:

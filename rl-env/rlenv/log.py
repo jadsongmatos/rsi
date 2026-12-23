@@ -20,10 +20,11 @@ class ModStats:
     med_refused: int = 0
     arbitrations: int = 0
     owed: int = 0            # vereditos que mandam pagar D(V,d)
-    paid: int = 0
+    paid: int = 0            # vítimas pagas: pagar a outra parte não conta
     denied: int = 0          # negou ou silenciou
-    defaulted: int = 0       # sem fundos ou sem cobertura
+    defaulted: int = 0       # ficou sem dinheiro para pagar
     bankrupt: int = 0
+    betrayed: int = 0        # traições: podia cumprir o que devia a alguém e não cumpriu (§7.4)
     # papel de M (recrutar e parear)
     intakes: int = 0
     intake_accepted: int = 0

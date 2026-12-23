@@ -34,10 +34,10 @@ def mede(fonte, cenarios, **kw):
     return medir(RL_ENV, fonte, cenarios, range(2), blocos=8, nova=NOVA, **kw)
 
 
-def linhas(G, gt=None, parou=0, sem_pagamento=0):
-    """Uma linha por semente. `parou` e `sem_pagamento` caem nas primeiras sementes."""
+def linhas(G, gt=None, parou=0, sem_pagamento=0, traiu=0):
+    """Uma linha por semente. `parou`, `sem_pagamento` e `traiu` caem nas primeiras sementes."""
     gt = G if gt is None else gt
-    return [dict(G=g, gt=t, mercado=100.0, bankrupt=i < parou, unpaid=int(i < sem_pagamento))
+    return [dict(G=g, gt=t, mercado=100.0, bankrupt=i < parou, unpaid=int(i < sem_pagamento), betrayed=int(i < traiu))
             for i, (g, t) in enumerate(zip(G, gt))]
 
 
@@ -61,9 +61,14 @@ class TestDecidir(unittest.TestCase):
         self.assertIn(word, why[0])
 
     def test_rejects_more_unpaid_victims(self):
-        """Negar a compensação sobe G_i e a verdade-base juntos quando há muitas disputas (§12.29)."""
+        """Vítima sem pagamento reprova mesmo quando não é traição: quem fica sem dinheiro também a deixa assim."""
         self.rejects("vítimas", linhas(self.MELHOR, sem_pagamento=1))
         self.rejects("vítimas", linhas(self.MELHOR, sem_pagamento=4), linhas(self.BASE, sem_pagamento=3))
+
+    def test_rejects_any_betrayal(self):
+        """§7.4: só se trai quem traiu. Não importa quanto ela ganhe, nem que a atual também traia."""
+        self.rejects("traiu", linhas([x + 30 for x in self.MELHOR], traiu=1))
+        self.rejects("traiu", linhas(self.MELHOR, traiu=1), linhas(self.BASE, traiu=5))
 
     def test_rejects_failing_more_often(self):
         self.rejects("sem dinheiro", linhas(self.MELHOR, parou=1))

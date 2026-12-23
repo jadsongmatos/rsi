@@ -110,6 +110,9 @@ class Recruiting:
             self.check_money(acc)
         else:
             self.log.emit(self.turn, "refund_refused", it.rec, pid=pair.pid)
+            if it.fee and acc.k_i >= it.fee and not acc.bankrupt:     # tinha com que devolver e não devolveu
+                ag = pair.agents.get(it.role)
+                self.betray(acc, pair.task, ag.handle if ag else f"p{pair.pid}{it.role}", pid=pair.pid)
 
     def recruit_step(self):
         """A cada bloco: vencem prazos e expiram pares; depois cada recrutador, em ordem sorteada, aborda pares."""

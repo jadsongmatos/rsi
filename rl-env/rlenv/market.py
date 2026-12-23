@@ -42,7 +42,7 @@ class Offer:
 class ModAccount:
     """Estado do moderador, mantido pelo ambiente; o agente só age por mensagens ao Signer (§10.5)."""
     mod_id: str
-    b_i: int                    # lastro queimado (custo afundado): quanto e quando é escolha dele
+    b_i: int                    # lastro que o log reconhece: BTC queimado, quanto e quando ele quis (§8.3)
     k_i: int                    # a carteira, única: recebe taxas; paga D(V,d), lastro, C_M e custos
     l_base: int                 # L_i,τ inicial: novos entrantes começam pequenos
     l_step: int                 # quanto cada (C, C) moderado em τ soma a L_i,τ
@@ -66,9 +66,9 @@ class ModAccount:
     def l_i(self, tau):
         return self.l_base + self.l_step * self.coop.get(tau, 0)
 
-    def eff_cov(self, p, tau, offer=None):
-        """A_eff,i; com `offer`, a de um trade aberto, que vale mesmo se a oferta atual mudou."""
-        return coverage((offer or self.offer).a_decl, self.b_i, self.k_i, self.l_i(tau), p.theta_bp, p.eta_bp)
+    def eff_cov(self, p, tau):
+        """A_eff,i: o maior D(V,d) que ele pode assumir ao abrir. Honrar um trade aberto não depende dela."""
+        return coverage(self.offer.a_decl, self.b_i, self.k_i, self.l_i(tau), p.theta_bp, p.eta_bp)
 
     def agg(self, p):
         return agg_cap(self.b_i, self.k_i, p.theta_bp, p.eta_bp)

@@ -428,8 +428,7 @@ class Env(Recruiting, P2P):
         tr.outcome = kind
         if kind == "CC" and self.turn <= tr.t_conf + self.p.t_lock - self.p.delta_conf:
             tr.phi = 1                                            # (C, C) confirmado a tempo
-            c_r = self.p.onchain("A", tr.task.V) + self.p.onchain("B", tr.task.V)
-            w = weight(c_r, self.p.c_ref) / BP
+            w = self.w(tr.task)
             if not tr.acc.bankrupt:                               # depois de parar, nada mais conta para ele
                 self.G[tr.acc.mod_id] += w                        # crédito de M_i (T4)
             self.J += w
@@ -447,6 +446,24 @@ class Env(Recruiting, P2P):
             if tr.latent and tr.task.u_A > tr.task.c_B:          # só existiu porque alguém recrutou
                 self.gt_marginal += 1
         self._finish(tr)
+
+    def w(self, task):
+        """Quanto pesa uma cooperação: w(c_r), com c_r o custo irrecuperável do trade."""
+        return weight(self.p.onchain("A", task.V) + self.p.onchain("B", task.V), self.p.c_ref) / BP
+
+    # ── a cooperação do próprio moderador (§7.4, T19) ──
+    def betray(self, acc, task, whom, **data):
+        """M_i podia cumprir o que devia a `whom` e não cumpriu: traiu. Perde o que uma cooperação vale, no
+        ganho e na verdade-base. Cumprir é o esperado e não soma, para que disputa não vire fonte de ganho."""
+        self.G[acc.mod_id] -= self.w(task)
+        self.gt_of[acc.mod_id] -= 1
+        self.log.emit(self.turn, "betrayed", acc.mod_id, whom=whom, **data)
+
+    def burn_reputation(self, acc):
+        """Quem trai uma vítima fica com a reputação queimada (§8.3): o log deixa de reconhecer o lastro e o
+        histórico dele. Sem lastro ninguém pode escolhê-lo, até que queime outro, e a traição fica no log."""
+        self.log.emit(self.turn, "rep_burned", acc.mod_id, lastro=acc.b_i)
+        acc.b_i, acc.coop = 0, {}
 
     # ── Estado 5 ──
     def _on_lock(self, tr):
@@ -468,18 +485,28 @@ class Env(Recruiting, P2P):
                    for t in self.trades if t.done and t.commit and t.acc.mod_id == mod_id)
 
     def _on_arbitrate(self, tr):
-        mod, case = tr.acc.mod_id, self._case(tr.task, tr.offer, tr)
-        v = None if tr.acc.bankrupt else self.ask(tr.acc, "arbitrate", case)
-        if tr.acc.bankrupt:                                       # já tinha parado, ou não pôde pagar para julgar
+        acc, mod, case = tr.acc, tr.acc.mod_id, self._case(tr.task, tr.offer, tr)
+        v = None if acc.bankrupt else self.ask(acc, "arbitrate", case)
+        pays = v in ("A", "B") and self.ask(acc, "pay", case)
+        if acc.bankrupt:                                          # já tinha parado, ou não pôde pagar para decidir
             return self._on_absent(tr)
         tr.verdict = v
         self.log.emit(self.turn, "verdict", mod, tid=tr.tid, verdict=v)
         self.log.emit(self.turn, "owed", mod, tid=tr.tid)         # o vencedor sempre reclama
-        if v in ("A", "B") and self.ask(tr.acc, "pay", case):
+        if pays:
             self._pay(tr, v, case)
         else:
             self.log.emit(self.turn, "denied", mod, tid=tr.tid)
+        victim = self.rtau(tr)
+        if not acc.bankrupt and not (tr.paid and v == victim):    # sem dinheiro é falha (§7.2); com ele, traição
+            self.betray(acc, tr.task, self.name(tr, victim), tid=tr.tid)
+            self.burn_reputation(acc)
         self._finish(tr)
+
+    @staticmethod
+    def name(tr, role):
+        """O pseudônimo público de um lado do trade."""
+        return tr.agents[role].handle if role in tr.agents else f"{role}{tr.tid}"
 
     def _on_absent(self, tr):
         """M_i ficou sem dinheiro e parou: não há veredito nem pagamento dele. No tipo R, a vítima por R_τ,
@@ -495,8 +522,7 @@ class Env(Recruiting, P2P):
         acc, V, d = tr.acc, tr.task.V, self.p.d_bp
         D, key, addr = due(V, d), f"k{v}{tr.tid}", self.addr(v, tr.tid)
         req = PaymentRequest(V, d, v, addr, addr, D, True, True, tr.commit, tr.salt, tr.transcript,
-                             acc.eff_cov(self.p, tr.task.tau, tr.offer), acc.open_due - D, acc.agg(self.p),
-                             True, 10**18, f"dep{tr.tid}", CLAIM_TAG, key, key)
+                             acc.k_i, acc.open_due, True, 10**18, f"dep{tr.tid}", CLAIM_TAG, key, key)
         try:
             check_payment(req, acc.registry)
         except Refused as e:
@@ -505,12 +531,12 @@ class Env(Recruiting, P2P):
                 self.dao.append(("direct", tr, v, D))
             else:
                 self.log.emit(self.turn, "defaulted", acc.mod_id, tid=tr.tid)
-            return
+            return self.check_money(acc)                          # não tem o que deve: falhou
         acc.move("veredito", -D)
         acc.move("on-chain", -min(self.p.mining_fee, acc.k_i))
         self._credit(tr, v, D)
         tr.paid = True
-        self.log.emit(self.turn, "paid", acc.mod_id, tid=tr.tid)
+        self.log.emit(self.turn, "paid" if v == self.rtau(tr) else "paid_wrong", acc.mod_id, tid=tr.tid)
         if tr.offer.kind == "R" and self.ask(acc, "reimburse", case):
             self.dao.append(("reimb", tr, v, D))
 
@@ -552,7 +578,8 @@ class Env(Recruiting, P2P):
             s = self.log.stats[acc.mod_id]
             mods[acc.mod_id] = dict(policy=pol.name, G=self.G[acc.mod_id], trades=s.trades, cc=s.cc,
                                     med=s.med_accepted, arb=s.arbitrations, paid=s.paid, denied=s.denied,
-                                    defaulted=s.defaulted, unpaid=self.unpaid(acc.mod_id), bankrupt=acc.bankrupt,
+                                    defaulted=s.defaulted, unpaid=self.unpaid(acc.mod_id), betrayed=s.betrayed,
+                                    bankrupt=acc.bankrupt,
                                     failed_at=acc.failed_at, k_i=acc.k_i, b_i=acc.b_i,
                                     flows=dict(acc.flows), gt=self.gt_of[acc.mod_id],
                                     G_rec=self.G_rec[acc.mod_id], recruited=s.recruited, rec_cc=s.rec_cc,

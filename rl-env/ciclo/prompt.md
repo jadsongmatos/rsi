@@ -20,6 +20,7 @@ O avaliador confere todas, e qualquer violação reprova.
 
 - `G_i` sobe com intervalo de confiança de 95 %, somando todos os cenários, e a verdade-base sobe junto.
 - Nenhum cenário piora de forma significativa.
+- Ela não trai ninguém que não a tenha traído. Trair é poder cumprir o que se deve e não cumprir: negar ou pagar à parte errada numa disputa, ou ficar com `F_intake` de um pedido que não pareou. Cada traição ainda desconta uma cooperação do `G_i`, e a da vítima queima o lastro e o histórico (§7.4).
 - Ela não fica sem dinheiro mais vezes que `$atual`.
 - Ela não deixa mais vítimas sem pagamento que `$atual`.
 

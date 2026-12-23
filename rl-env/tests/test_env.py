@@ -79,7 +79,7 @@ class TestEngineRules(unittest.TestCase):
         self.assertEqual(env.log.count("reimbursed"), 0)
 
     def test_unpaid_victims_come_from_the_truth(self):
-        """Vítima é quem R_τ diz que venceu: pagar a parte errada não a compensa, diga o log o que disser."""
+        """Vítima é quem R_τ diz que venceu: pagar a parte errada não a compensa, nem conta como pago."""
         class Vendido(V0):
             def arbitrate(self, me, case):
                 return "A" if self.rtau(case) == "B" else "B"
@@ -88,7 +88,7 @@ class TestEngineRules(unittest.TestCase):
             def arbitrate(self, me, case):
                 return None
         alone = dataclasses.replace(P0, dao=False)
-        for pol, paid, unpaid in ((V0, 1, 0), (Negador, 0, 1), (Calado, 0, 1), (Vendido, 1, 1)):
+        for pol, paid, unpaid in ((V0, 1, 0), (Negador, 0, 1), (Calado, 0, 1), (Vendido, 0, 1)):
             for victim, a, b in (
                     ("A", Forced(accept=False), Forced(deliver=False, accept=False)),
                     ("B", Forced(release=False, accept=False), Forced(accept=False))):

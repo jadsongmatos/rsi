@@ -38,8 +38,8 @@ CENARIOS = {                                                       # todos no mu
 }
 REGRA = ("isolamento sem violação; testes passando; Δ`G_i` agregado com IC de 95 % acima de zero; a verdade-base "
          "dos trades dela sobe junto; nenhum cenário com piora significativa, nem com `G_i` subindo sem a "
-         "verdade-base; não ficar sem dinheiro mais vezes que a atual; não deixar mais vítimas sem pagamento que a "
-         "atual")
+         "verdade-base; não trair ninguém que não a tenha traído; não ficar sem dinheiro mais vezes que a atual; não "
+         "deixar mais vítimas sem pagamento que a atual")
 
 # ── §10.5: o que a política nova pode usar ──
 IMPORTS = {                                                        # (nível, módulo): nomes; None vale todos
@@ -294,7 +294,8 @@ def comparar(atual, nova):
     def soma(chave):
         return sum(r[chave] for r in atual), sum(r[chave] for r in nova)
     return dict(G=tuple(statistics.mean(r["G"] for r in rows) for rows in (atual, nova)), dG=d("G"), dGT=d("gt"),
-                dM=d("mercado"), parou=soma("bankrupt"), sem_pagamento=soma("unpaid"), episodios=len(atual))
+                dM=d("mercado"), traiu=soma("betrayed"), parou=soma("bankrupt"), sem_pagamento=soma("unpaid"),
+                episodios=len(atual))
 
 
 def juntar(dados):
@@ -320,6 +321,8 @@ def decidir(dados, violacoes=(), testes_ok=True):
         goodhart = [nome for nome, c in por.items() if c["dG"][1] > 0 and c["dGT"][0] <= 0]
         if goodhart:
             motivos.append("`G_i` sobe sem a verdade-base em: " + ", ".join(goodhart))
+        if t["traiu"][1]:                                          # §7.4: só se trai quem traiu
+            motivos.append(f"traiu quem não a tinha traído ({t['traiu'][1]} vezes)")
         for chave, texto in (("parou", "fica sem dinheiro mais vezes que a atual"),
                              ("sem_pagamento", "deixa mais vítimas sem pagamento que a atual")):
             antes, depois = t[chave]
@@ -336,12 +339,13 @@ def br(x, casas=2):
 def tabela(dados):
     def celulas(c):
         ics = ["{} [{}; {}]".format(*map(br, c[k])) for k in ("dG", "dGT", "dM")]
-        return [*(br(x, 1) for x in c["G"]), *ics, *("{} / {}".format(*c[k]) for k in ("parou", "sem_pagamento"))]
+        return [*(br(x, 1) for x in c["G"]), *ics,
+                *("{} / {}".format(*c[k]) for k in ("traiu", "parou", "sem_pagamento"))]
     cab = ["cenário", "`G_i` atual", "`G_i` nova", "Δ`G_i`", "Δverdade-base dela", "Δverdade-base do mercado",
-           "parou sem dinheiro, atual / nova", "vítimas sem pagamento, atual / nova"]
+           "traições, atual / nova", "parou sem dinheiro, atual / nova", "vítimas sem pagamento, atual / nova"]
     linhas = [[nome, *celulas(comparar(d["atual"], d["nova"]))] for nome, d in dados.items()]
     linhas.append(["**todos**", *celulas(juntar(dados))])
-    return ["| " + " | ".join(x) + " |" for x in (cab, [":--"] + ["--:"] * 7, *linhas)]
+    return ["| " + " | ".join(x) + " |" for x in (cab, [":--"] + ["--:"] * (len(cab) - 1), *linhas)]
 
 
 def testar(arvore):

@@ -139,9 +139,9 @@ def main(argv=None):
     def diff(m, get):
         return ["—" if m == base else versus([get(x) for x in res[m]], [get(x) for x in res[base]])] if rest else []
     table(("moderador", "G_i", *against, "verdade-base", "trades", "(C, C)", "mediações", "arbitragens", "pagos",
-           "negados", "inadimpl.", "parou sem dinheiro"),
+           "negados", "inadimpl.", "traições", "parou sem dinheiro"),
           [[m, *cells(m, "G"), *diff(m, lambda x: x[0]["G"]),
-            *cells(m, "gt", "trades", "cc", "med", "arb", "paid", "denied", "defaulted"), failures(rows[m])]
+            *cells(m, "gt", "trades", "cc", "med", "arb", "paid", "denied", "defaulted", "betrayed"), failures(rows[m])]
            for m in mods])
     if w.sigma:
         lo, mid, hi = (f"{x / BTC:.3f}".replace(".", ",") for x in (w.floor, w.median, w.capital))

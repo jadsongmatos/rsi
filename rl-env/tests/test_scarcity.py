@@ -267,7 +267,7 @@ class TestScarceDemand(unittest.TestCase):
     def test_true_cooperation_is_counted_per_moderator(self):
         env = ESCASSO.env({"m": V0()}, 0)
         rep = env.run(30)
-        self.assertEqual(sum(m["gt"] for m in rep["mods"].values()), rep["gt"])
+        self.assertEqual(sum(m["gt"] + m["betrayed"] for m in rep["mods"].values()), rep["gt"])
         self.assertGreater(rep["gt"], 0)
 
 

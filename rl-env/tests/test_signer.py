@@ -12,7 +12,7 @@ def ok_request(**kw):
     base = dict(V=V, d_bp=D_BP, verdict="B", recipient="bcrt1qwinner", winner_address="bcrt1qwinner",
                 amount=due(V, D_BP), dpt_confirmed=True, lock_expired=True,
                 commit=digest(b"sal", b"transcricao"), salt=b"sal", transcript=b"transcricao",
-                eff_cov=BTC, open_due=0, agg_cap=BTC, human_ok=False, human_threshold=BTC,
+                wallet=BTC, open_due=due(V, D_BP), human_ok=False, human_threshold=BTC,
                 receipt_key="dep1", claim_tag=CLAIM_TAG, claimant="kB", winner_key="kB")
     base.update(kw)
     return PaymentRequest(**base)
@@ -62,8 +62,8 @@ class TestSigner(unittest.TestCase):
             "c4": dict(verdict="NONE"),
             "c5": dict(recipient="bcrt1qoutro"),
             "c6": dict(amount=due(V, D_BP) + 1),
-            "c7": dict(eff_cov=due(V, D_BP) - 1),
-            "c8": dict(open_due=BTC),
+            "c7": dict(wallet=due(V, D_BP) - 1),
+            "c8": dict(open_due=due(V, D_BP) - 1),
             "c9": dict(human_threshold=0),
             "c10": dict(receipt_key="dep1"),
             "c11": dict(claimant="kA"),
