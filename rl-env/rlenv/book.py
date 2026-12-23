@@ -218,7 +218,7 @@ class P2P:
         self.active = [ag for ag in self.active if not ag.done]
         self.book = [lst for lst in self.book if lst.open]
 
-    # ── encaminhamento (§8.7, T18) ──
+    # ── encaminhamento (§8.6, T18) ──
     def forward_step(self):
         """Cada dono cujos conhecidos não podem moderar a tarefa agora pergunta a eles; cada um vê os pedidos que
         recebeu de uma vez e diz a quem passa cada um, ou não passa. Só pergunta se alguém no mercado pode."""

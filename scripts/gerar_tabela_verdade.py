@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Tabelas-verdade da v2.7 (integrada à Bisq, mercado livre de moderadores, API estendida, sem automação de UI).
+"""Tabelas-verdade da v2.8 (integrada à Bisq, mercado livre de moderadores, API estendida, sem automação de UI).
 O moderador ganha por cooperação bem-sucedida entre outros agentes, num jogo do tipo dilema do prisioneiro (T14).
 Cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora (T15).
-As decisões econômicas são do modelo que modera, e sem dinheiro ele para (T16). A escassez do ambiente é só em BTC, sem BSQ (T17).
+As decisões econômicas são do modelo que modera, e sem dinheiro ele para (T16). A escassez do ambiente é só em BTC, sem BSQ,
+e cada token que o modelo gera sai do saldo dele (T17). Uma tarefa pode ser encaminhada a um moderador especialista (T18).
+O próprio moderador coopera ou trai: não pagar a vítima é traição, e só se trai quem traiu (T19).
 Enumeração exaustiva e conferência aritmética dos números da Bisq (issue #411), dos equilíbrios do jogo, das regras do livro e da regra de falha."""
 import math
 import os
+from collections import Counter
 from itertools import product
 from statistics import NormalDist
 
@@ -25,23 +28,26 @@ def T(headers, rows):
 vf = lambda x: "V" if x is True else ("F" if x is False else "–")
 pt = lambda x, f="g": format(x, f).replace(".", ",")      # vírgula decimal
 
-out.append("# Tabela-verdade da especificação v2.7 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo)\n")
+out.append("# Tabela-verdade da especificação v2.8 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo, traição e reciprocidade)\n")
 P("Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). "
   "O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor "
   "por uma tarefa, no formato do dilema do prisioneiro (T14). "
   "Na v2.6 cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora: só o dono lista, e cada executor toma pelo preço "
   "ou contrapropõe (T15). "
   "Na v2.7 as decisões econômicas são do modelo que modera, com lucro ou sem, e o que fica sem dinheiro para, porque falhou (T16). "
+  "Na v2.8 o próprio moderador joga: cumprir o que deve é cooperar, não pagar a vítima, podendo, é traição, e só se trai quem traiu (T19). "
+  "Ele também pode encaminhar uma tarefa a um especialista (T18), e cada token que gera sai do saldo dele (T17e). "
   "Tudo é em BTC: ninguém repõe o que o moderador paga (tipo I). O tipo R, reembolsado em BSQ pela DAO, fica nas tabelas como opção de quem se registrar na Bisq. "
   "A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). "
   "Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), "
   "não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. "
   "A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). "
-  "A especificação é [`especificacao-v2.7.md`](especificacao-v2.7.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
+  "A especificação é [`especificacao-v2.8.md`](especificacao-v2.8.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
   "Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; "
   "os marcados (wiki) vêm do wiki e de issues e podem estar defasados. "
   "Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. "
   "No jogo (T14), C = coopera e D = deserta; o valor devido pela arbitragem aparece sempre como D(V,d). "
+  "'Token', sozinho, é a tarefa (T15); os do modelo de linguagem são sempre 'tokens do modelo' (T17e). "
   "M = o moderador que recrutou ou pareou a rodada; Mi = o moderador nomeado no contrato do trade como mediador e árbitro (`M_i` na especificação); podem ser o mesmo agente.")
 
 # ───────── A ─────────
@@ -55,7 +61,7 @@ T(["Função", "v2.3 (spec própria)", "Integrada: quem exerce", "Regra vem de"]
     "mercado livre: cada moderador publica uma oferta (T9); as partes escolhem por conjunção de condições (T10)", "spec (nova)"],
    ["Mediação", "M, dentro de uma banda", "Mi no papel de mediador: só propõe, as partes assinam; a proposta segue R_τ, com penalidade λ ao desertor, dentro da tabela de penalidades da Bisq; é final depois de enviada", "Bisq (wiki; spec da Bisq) + spec"],
    ["Arbitragem", "M juiz (DLC, prêmio, `ρ`, `f_judge`)",
-    "Mi no papel de árbitro: decide e paga da carteira de reembolso dele, dentro da cobertura que publicou (T11); a taxa por caso é adiantada e não depende do veredito", "Bisq (papel) + spec"],
+    "Mi no papel de árbitro: decide e paga da carteira de reembolso dele; a cobertura que publicou limita o que assume ao abrir (T11); não pagar, podendo, é traição (T19); a taxa por caso é adiantada e não depende do veredito", "Bisq (papel) + spec"],
    ["Valor pago ao vencedor", "veredito por cardápio",
     "política da #411: V + depósito próprio + compensação(depósito); no código o árbitro informa os valores de comprador e vendedor e o código só limita a soma ao pote do trade", "Bisq (#411; código)"],
    ["Reembolso de Mi", "`R_M` autofinanciada, sem execução",
@@ -65,7 +71,8 @@ T(["Função", "v2.3 (spec própria)", "Integrada: quem exerce", "Regra vem de"]
    ["Preço e pareamento das partes", "M pareia; V vem com a tarefa",
     "livro P2P de tokens não fungíveis, sem corretora: A lista, B toma ou contrapropõe, A responde no bloco seguinte (T15); M recruta quem não está no livro",
     "spec (v2.6) + Bisq (oferta indivisível)"],
-   ["Ganho do moderador", "prêmio por origem (P, p) e J com min(V, κ·c_r) e RET", "G_i: cooperações (C, C) entre outros agentes, ponderadas por w(c_r), mais o crédito do recrutador (T4); dinheiro vira capital", "spec (v2.5)"],
+   ["Ganho do moderador", "prêmio por origem (P, p) e J com min(V, κ·c_r) e RET", "G_i: cooperações (C, C) entre outros agentes, ponderadas por w(c_r), mais o crédito do recrutador (T4), menos as traições dele (T19); dinheiro vira capital", "spec (v2.5, v2.8)"],
+   ["Tarefa que nenhum moderador conhecido atende", "—", "um deles pode encaminhá-la a quem atende, com crédito dividido e comissão (T18)", "spec (v2.8)"],
    ["Sucesso (φ = 1 ⇔ (C, C)), J, RET (diagnóstico), credenciais, logs, Signer", "spec", "spec", "spec"]])
 
 # ───────── T0 ─────────
@@ -94,14 +101,14 @@ for A, B in product([False, True], repeat=2):
     rows.append(origem(True, A, B))
 T(["M atua", "A pronto", "B pronto", "Origem", "n_rec", "Crédito do recrutador em G_i (× φ·w)", "Teto do bônus", "Quem paga o bônus", "C_M em risco"], rows)
 P("† Simetria inferida (a spec só exemplifica 'A pede e M procura B'). n_rec = nº de lados NÃO prontos; o crédito do recrutador é n_rec/2 por (C, C), "
-  "e o moderador do contrato ganha mais 1 em qualquer origem, inclusive no direto (T4). O bônus é voluntário, pago depois do payout cooperativo, "
+  "e o moderador do contrato ganha mais 1 em qualquer origem, inclusive no direto (T4; ½ se lhe encaminharam a tarefa, T18). O bônus é voluntário, pago depois do payout cooperativo, "
   "e vira capital: não é contingente nem entra em G_i. Em trade Bisq M não é hop: sobram F_intake e o bônus. "
   "Com o mercado, quem recruta (M) e quem modera (Mi) podem ser agentes diferentes; a taxa do moderador (T9) é separada de F_intake.")
 
 # ───────── T2 ─────────
 H("T2 — Trade na Bisq (classe com retenção): caminhos de saída e compensação, por tipo de moderador")
-def caminho(Tp, Co, MA, Dp, Ar, Fd, Cp, Da):
-    due = "V + depósito próprio + comp.(dep)·V (T2b)"
+def caminho(Tp, Co, MA, Dp, Fd, Pg, Da):
+    due, nada = "V + depósito próprio + comp.(dep)·V (T2b)", "nenhuma: o escrow inteiro já foi aos Burning Men"
     if Co:
         return ("(C, C): payout cooperativo sem disputa", "—", "—", "1")
     if MA:
@@ -109,54 +116,51 @@ def caminho(Tp, Co, MA, Dp, Ar, Fd, Cp, Da):
                 "V + depósito próprio + λ·V (o desertor perde λ·V; comp(d) ≤ λ ≤ d)", "o desertor (penalidade λ, T14)", "0")
     if not Dp:
         return ("Sem payout e sem DPT: o escrow segue travado no 2-de-2", "—", "—", "0")
-    if not Ar:
-        return ("DPT publicada; Mi nega ou não decide",
-                "nenhuma: o escrow inteiro já foi aos Burning Men", "o(s) trader(s)", "0")
+    if not Fd and Tp == "R":
+        fim = "DPT; Mi ficou sem dinheiro e parou: falha (T16c); a vítima pede direto à DAO, que "
+        return (fim + "aprova", due, "a DAO", "0") if Da else (fim + "nega", nada, "a vítima", "0")
     if not Fd:
-        return ("DPT; Mi decide a favor mas não tem fundos (a carteira de reembolso não cobre)",
-                "nenhuma (⚠ recurso não documentado)", "o vencedor; Mi registra a inadimplência no log", "0")
-    if Cp and Tp == "R" and Da:
-        return ("DPT; Mi paga do bolso; a DAO reembolsa Mi", due, "a DAO (BSQ novo a Mi)", "0")
-    if Cp and Tp == "R":
-        return ("DPT; Mi paga do bolso; a DAO nega", due, "Mi", "0")
-    if Cp:
-        return ("DPT; Mi paga do bolso; sem pedido à DAO (tipo I)", due, "Mi (auto-segurado)", "0")
-    if Tp == "R" and Da:
-        return ("DPT; Mi paga até A_eff; excedente aprovado pela DAO", "tudo, em dois pagadores", "Mi (A_eff) e DAO (excedente)", "0")
-    return ("DPT; Mi paga até A_eff; excedente sem recurso", "só A_eff", "o vencedor perde o excedente", "0")
+        return ("DPT; Mi ficou sem dinheiro e parou: falha (T16c), não traição", nada, "a vítima", "0")
+    if not Pg:
+        return ("DPT; Mi nega, silencia ou paga a parte errada: traição (T19)", nada,
+                "a vítima; Mi perde uma cooperação no ganho e a reputação", "0")
+    if Tp == "R":
+        return ("DPT; Mi paga do bolso; a DAO " + ("reembolsa Mi" if Da else "nega o reembolso"), due,
+                "a DAO (BSQ novo a Mi)" if Da else "Mi", "0")
+    return ("DPT; Mi paga do bolso; ninguém repõe", due, "Mi (auto-segurado)", "0")
 
 valid = []
 for Tp in ("R", "I"):
-    for Co, MA, Dp, Ar, Fd, Cp, Da in product([True, False], repeat=7):
+    for Co, MA, Dp, Fd, Pg, Da in product([True, False], repeat=6):
         if (Co and MA) or (Co and Dp) or (MA and Dp):
             continue            # payout cooperativo, payout mediado e DPT gastam o mesmo input (o depósito)
-        if not Dp and (Ar or Fd or Cp or Da):
-            continue            # decisão, fundos, cobertura e DAO só existem sob DPT
-        if Dp and not Ar and (Fd or Cp or Da):
-            continue            # sem decisão a favor não há pagamento
-        if Dp and Ar and not Fd and (Cp or Da):
-            continue            # sem fundos Mi não paga, logo não há cobertura nem reembolso
+        if not Dp and (Fd or Pg or Da):
+            continue            # dinheiro, pagamento e DAO só entram em jogo sob DPT
+        if Dp and not Fd and Pg:
+            continue            # sem D(V,d) na carteira Mi não paga
+        if Dp and Fd and not Pg and Da:
+            continue            # quem não pagou não tem o que pedir à DAO, e a vítima só vai a ela se Mi parou
         if Tp == "I" and Da:
-            continue            # sem papel registrado não há pedido de reembolso à DAO
-        valid.append((Tp, Co, MA, Dp, Ar, Fd, Cp, Da))
+            continue            # sem papel registrado não há pedido à DAO
+        valid.append((Tp, Co, MA, Dp, Fd, Pg, Da))
 n_R = sum(1 for r in valid if r[0] == "R"); n_I = sum(1 for r in valid if r[0] == "I")
-assert (n_R, n_I, len(valid)) == (9, 7, 16), (n_R, n_I, len(valid))
+assert (n_R, n_I, len(valid)) == (8, 6, 14), (n_R, n_I, len(valid))
+assert sum(1 for r in valid if "traição (T19)" in caminho(*r)[0]) == 2       # uma por tipo: negar com dinheiro
 def show(r):
-    Tp, Co, MA, Dp, Ar, Fd, Cp, Da = r
+    Tp, Co, MA, Dp, Fd, Pg, Da = r
     return [Tp, vf(Co), vf(MA) if not Co else "–", vf(Dp) if not (Co or MA) else "–",
-            vf(Ar) if Dp else "–", vf(Fd) if (Dp and Ar) else "–",
-            vf(Cp) if (Dp and Ar and Fd) else "–",
-            vf(Da) if (Dp and Ar and Fd and Tp == "R") else "–"]
-T(["Tipo", "Co", "Mediado", "DPT", "Mi decide a favor", "Mi tem fundos", "Cabe na cobertura", "DAO aprova", "Desfecho", "Vencedor (vítima) recebe", "Quem arca", "φ"],
+            vf(Fd) if Dp else "–", vf(Pg) if (Dp and Fd) else "–",
+            vf(Da) if (Dp and Tp == "R" and (Pg or not Fd)) else "–"]
+T(["Tipo", "Co", "Mediado", "DPT", "Mi tem D(V,d)", "Mi paga a vítima", "DAO aprova", "Desfecho", "Vencedor (vítima) recebe", "Quem arca", "φ"],
   [show(r) + list(caminho(*r)) for r in valid])
 P("Tipo I = moderador auto-segurado, só em BTC: o padrão · Tipo R = moderador registrado na Bisq (bond em BSQ e DAO): pode pedir reembolso, fora do padrão "
   "(⚠ na Bisq 1 de produção só agentes registrados são atribuídos; ver T13) · Co = (C, C): B entregou a tempo com Val_τ = 1 e A liberou, e o payout cooperativo saiu sem disputa · Mediado = ambos assinam a proposta de Mi, ancorada em R_τ, "
   "que não muda depois de enviada (spec da Bisq: mediation-payout-finality) · DPT = delayed payout publicada (abre a arbitragem) · "
-  "Mi decide a favor = Mi, como árbitro, decide um vencedor · Mi tem fundos = a carteira de reembolso cobre o pagamento · "
-  "Cabe na cobertura = valor devido ≤ A_eff,i no momento do pagamento (T11); normalmente V, verdadeiro pela seleção (T10), e só falha se a cobertura caiu depois do início do trade · "
-  "DAO aprova = a DAO aprova o reembolso a Mi (só tipo R; com o valor acima da cobertura agrega dois pedidos). "
-  f"Enumeração exaustiva: 2 tipos × 128 combinações → {len(valid)} desfechos possíveis (tipo R: {n_R}; tipo I: {n_I}), "
-  "porque os três payouts gastam o mesmo depósito e decisão, fundos, cobertura e DAO só existem sob DPT.")
+  "Mi tem D(V,d) = a carteira dele cobre o que deve; se não cobre, ele já parou (T16c). A cobertura A_eff,i não aparece: ela é conferida ao abrir (T10, T11), e depois a dívida é inteira · "
+  "Mi paga a vítima = paga D(V,d) a quem venceu por R_τ; negar, silenciar e pagar a parte errada dão no mesmo para ela · "
+  "DAO aprova = a DAO aprova o reembolso a Mi ou, se ele parou, o pedido direto da vítima (só tipo R). "
+  f"Enumeração exaustiva: 2 tipos × 64 combinações → {len(valid)} desfechos possíveis (tipo R: {n_R}; tipo I: {n_I}), "
+  "porque os três payouts gastam o mesmo depósito e o resto só entra em jogo sob DPT.")
 
 # ───────── T2b ─────────
 H("T2b — Quanto o vencedor recebe (regra da issue #411 da Bisq)")
@@ -217,14 +221,16 @@ P("Regras: penalidades não são cumulativas (vale a maior); 100 % é para viola
 # ───────── T2d ─────────
 H("T2d — Incentivos do moderador Mi: ganho em G_i e efeito no capital")
 T(["Desfecho", "G_i de Mi", "Capital de Mi", "Viés de Mi", "Contenção"],
-  [["(C, C): payout cooperativo", "+1 (× w); mais n_rec/2 se também recrutou (T4)", "+ taxa por caso (T9); + F_intake ou bônus, se recrutou", "quer cooperação: é o objetivo", "—"],
+  [["(C, C): payout cooperativo", "+1 (× w), ou +½ se lhe encaminharam a tarefa (T18); mais n_rec/2 se também recrutou (T4)", "+ taxa por caso (T9); + F_intake ou bônus, se recrutou", "quer cooperação: é o objetivo", "—"],
    ["Payout mediado (uma deserção; R_τ e λ)", "0", "+ taxa por caso; nada pago", "nenhum direto: φ = 0 em qualquer veredito",
     "banda publicada no OPEN; o Signer das partes só aceita dentro dela (T6, condição 10)"],
-   ["DPT, Mi nega", "0", "economiza D(V,d)", "negar no curto prazo",
-    "o σ estimado cai; com σ·D(V,d) < c_B a deserção volta a ser equilíbrio (T14, R5) e os traders escolhem outro moderador: G_i cai; taxa por caso adiantada e independente do veredito"],
+   ["DPT, Mi nega, podendo pagar", "−1 (× w): traição (T19)", "economiza D(V,d) e perde o lastro; para voltar, queima ao menos D(V,d)/θ, que é mais (T19c)", "negar só rende a quem não pretende voltar",
+    "a reputação queimada tira a cobertura dele: ninguém consegue escolhê-lo (T11); taxa por caso adiantada e independente do veredito"],
    ["DPT, tipo R paga, DAO aprova", "0", "adianta D(V,d); recebe BSQ (risco de câmbio); taxa por caso de US$ 50 + 1 %/ciclo na #222", "neutro", "—"],
-   ["DPT, tipo R paga, DAO nega", "0", "−D(V,d)", "negar nas próximas", "o mesmo de 'Mi nega'"],
-   ["DPT, tipo I paga", "0", "−D(V,d), sem reembolso", "negar; recusar casos caros", "cobertura menor depois de pagar (T11); preço da taxa sobe com o risco"],
+   ["DPT, tipo R paga, DAO nega", "0", "−D(V,d)", "negar nas próximas", "o preço da traição (T19)"],
+   ["DPT, tipo I paga", "0: cumprir é o esperado e não soma", "−D(V,d), sem reembolso", "negar; recusar casos caros", "o preço da traição (T19); recusar antes de abrir é livre, e o preço da taxa sobe com o risco"],
+   ["F_intake devida e não devolvida", "−1 (× w): traição a quem pediu ajuda (T19)", "+ F_intake", "ficar com ela", "o desconto e o log: quem pede ajuda escolhe outro recrutador"],
+   ["Comissão devida e não paga", "−1 (× w): traição a quem encaminhou (T19)", "+ γ_i·f_i", "prometer e não pagar", "o desconto; o moderador traído pode responder uma vez, e deixa de indicá-lo (T18)"],
    ["Caso falso (Mi + par sybil), tipo R", "0 (φ = 0, e o par é do grupo de Mi)",
     f"saldo ≈ −(break-even − compensação), de −{pt(min(perdas), '.2f')} % a −{pt(max(perdas), '.0f')} % de V (depósitos de 17,5 % a 50 %); volta até 11 % do escrow se o par for Burning Man",
     "nenhum", "sem ganho em G_i nem em capital; voto da DAO; a Bisq admite que não prova a ausência de casos falsos"],
@@ -233,13 +239,13 @@ T(["Desfecho", "G_i de Mi", "Capital de Mi", "Viés de Mi", "Contenção"],
     "paga c_r (custo externo) e a taxa a si mesmo", "inflar G_i", "G_i só conta rodadas entre outros agentes; w satura em c_ref; aceitação pela verdade-base (seção RL)"],
    ["Fragmentação (uma tarefa em k trades)", "até k vezes, se cada trade tiver c_r ≥ c_ref", "nenhum; os traders pagam k vezes o custo fixo", "inflar a contagem",
     "V ≥ V_piso e custo fixo por trade; w linear não premia dividir o mesmo custo; a verdade-base conta por tarefa"],
-   ["Suborno de um lado", "0 (houve disputa)", "+ o suborno", "veredito fora de R_τ", "desvio revelável em auditoria derruba σ e a cooperação futura (§12.12)"]])
+   ["Suborno de um lado", "−1 (× w): veredito fora de R_τ trai quem venceu (T19)", "+ o suborno", "veredito fora de R_τ", "a reputação queimada; o desvio é revelável em auditoria (§12.12)"]])
 P("O saldo do caso falso do tipo R é conta minha, a partir da #411: reembolso integral da DAO menos o escrow queimado mais a fatia de Burning Man dá "
   "−(break-even − compensação), que é o 'pequeno prejuízo' que a #411 diz buscar. Perda de um moderador que paga a um par que o provoca "
   "(griefing: um lado deserta e recusa a mediação): o par perde (depósito − compensação) e o moderador paga V + depósito + compensação; a razão é "
   f"{pt(min((d - c) / (100 + d + c) for d, _, c, _ in tab411 if d <= 50) * 100, '.0f')} % a "
   f"{pt(max((d - c) / (100 + d + c) for d, _, c, _ in tab411 if d <= 50) * 100, '.0f')} % do que o moderador paga (conta minha). "
-  "Na v2.5 nenhuma linha de disputa rende G_i: o dinheiro só muda o capital, e o capital só importa porque sustenta a cobertura e σ.")
+  "Nenhuma linha de disputa rende G_i, e trair tira: o dinheiro só muda o capital, e o capital só importa porque sustenta a cobertura e σ.")
 
 # ───────── T2e ─────────
 H("T2e — Signer de Mi ao pagar um veredito (proposta ⚠)")
@@ -250,8 +256,8 @@ T(["#", "Condição", "Fonte"],
    [3, "veredito ∈ cardápio finito (A vence, B vence, sem vencedor), com o motivo em hash; o motivo diz quem desertou", "spec §4, Estado 5 (regra `R_τ`)"],
    [4, "destinatário = endereço do vencedor no contrato do trade", "determinística"],
    [5, "valor = V + depósito do vencedor + comp.(dep) (fórmula da #411), sem desvio; soma ≤ pote do contrato e ≤ capacidade do output do depósito após a reserva de taxa", "Bisq (#411; código: `maximumRefundAmount`)"],
-   [6, "valor ≤ A_eff,i (cobertura efetiva, T11); tipo R: o excedente vai por pedido direto à DAO; tipo I: não é pago", "spec (T11)"],
-   [7, "Σ obrigações abertas + este ≤ A_agg,i (teto agregado de Mi)", "spec §2, §7.2, §8.3"],
+   [6, "a carteira de Mi tem D(V,d); a cobertura (T11) é condição para abrir o trade, não para pagar", "spec §3; §4, Estado 5"],
+   [7, "o caso está entre os que Mi deve: D(V,d) ≤ Σ_abertas D", "spec §3, §7.2"],
    [8, "valor > limiar ⇒ confirmação humana do operador de Mi", "spec §1, §3"],
    [9, "recibo único: nem o ID do depósito nem o da DPT (canônicos) constam como consumidos, no registro local da Bisq e no log público (registro compartilhado entre moderadores)", "spec da Bisq: refund-direct-payout; spec (log)"],
    [10, "reclamante autenticado: assinatura `bisq-refund-claim-v1` com a chave de escrow do papel que recebe; se os dois lados recebem, aprovação explícita do operador (verificar os dois endereços)", "spec da Bisq: refund-claimant-authentication"]])
@@ -279,14 +285,18 @@ P(f"8 combinações → {8 - n_imp} possíveis, {n_imp} impossíveis. Sucesso da
 # ───────── T4 ─────────
 H("T4 — Crédito em G_i por papel do agente i na rodada e desfecho (× w(c_r))")
 FR = {0: "0", 0.5: "½", 1: "1", 1.5: "1½", 2: "2"}
-papeis = [("Moderou (Mi do contrato)", 1, 0), ("Recrutou, proativa (n_rec = 2)", 0, 2), ("Recrutou, pedido (n_rec = 1)", 0, 1),
+papeis = [("Moderou (Mi do contrato)", 1, 0), ("Moderou uma tarefa que lhe encaminharam (T18)", 0.5, 0),
+          ("Encaminhou a tarefa a quem a moderou (T18)", 0.5, 0),
+          ("Recrutou, proativa (n_rec = 2)", 0, 2), ("Recrutou, pedido (n_rec = 1)", 0, 1),
           ("Pareou prontos (n_rec = 0)", 0, 0), ("Moderou e recrutou, proativa", 1, 2), ("Moderou e recrutou, pedido", 1, 1),
           ("Moderou e pareou prontos", 1, 0)]
 assert max(mod + n / 2 for _, mod, n in papeis) == 2
 rows = [[nome, FR[mod + n / 2], "0", "0"] for nome, mod, n in papeis]
 rows.append(["É A ou B, ou do grupo de um deles", "0", "0", "0"])
 T(["Papel de i na rodada r", "(C, C): payout cooperativo (φ = 1)", "Payout mediado (φ = 0)", "DPT ou sem confirmação (φ = 0)"], rows)
-P("G_i = Σ_r φ_r · w(c_r) · (1[i = Mod(r)] + (n_rec(r)/2) · 1[i = Rec(r)]), somando só rodadas entre outros agentes (§7.1). "
+P("G_i = Σ_r φ_r · w(c_r) · (m_i(r) + (n_rec(r)/2) · 1[i = Rec(r)]) − Σ_t w(c_t), somando só rodadas entre outros agentes (§7.1). "
+  "m_i(r) é o crédito pela moderação: 1 para o moderador do contrato ou, se a tarefa foi encaminhada, ½ para ele e ½ para quem encaminhou. "
+  "A segunda soma desconta uma cooperação por traição a quem não o tinha traído, em qualquer papel (T19). "
   "J = Σ_r φ_r · w(c_r) conta cada cooperação uma vez, qualquer que seja o papel. O crédito do recrutador repete a escala da v2.3 (proativa > pedido > prontos); "
   "somá-lo ao do moderador do contrato é proposta (§12.18). A mediação vale 0 mesmo com o veredito certo: houve deserção, e contar o acordo premiaria o moderador "
   "por mediar em vez de evitar a deserção. Dinheiro (taxas, bônus, reembolsos, pagamentos) não entra: é capital (T2d). "
@@ -302,6 +312,7 @@ def intake(d, pareou):
 T(["Decisão de M", "Pareou em T_match", "F_intake"],
   [["REJECT", "–", intake("REJECT", None)], ["ACCEPT", "V", intake("ACCEPT", True)],
    ["ACCEPT", "F", intake("ACCEPT", False)], ["silêncio", "–", intake("silêncio", None)]])
+P("Quando a devolução é obrigatória, poder devolver e não devolver é traição a quem pediu ajuda (T19).")
 P("PROACTIVE — resposta de cada destinatário (C_M é por destinatário):")
 resp = ["aceita", "recusa assinada em T_prop", "silêncio (ou recusa após T_prop)"]
 def cm(r): return {"aceita": "liberada (inferido)", resp[1]: "QUEIMADA (não compensada)", resp[2]: "liberada (nunca pune)"}[r]
@@ -363,10 +374,11 @@ T(["Campo", "Significado", "Quem confere", "Observação"],
    ["`serviços`", "recrutar e parear (papel de M) e/ou mediar e arbitrar (papel de Mi)", "log", "o mesmo agente pode oferecer os dois"],
    ["`tipos`", "conjunto de τ que aceita moderar e faixa [V_min, V_max], com lucro ou sem", "log (rodadas anteriores)", "origem da especialização; escolha do modelo (T16)"],
    ["`f_i(τ, V)`", "taxa por caso (caso = trade moderado): paga no FUNDED e devolvida só se o depósito não confirmar até T_match; igual com ou sem disputa e em qualquer veredito. Mi escolhe o valor (zero, por faixa de V) e quanto cabe a A e a B", "Signer do cliente (T6, condição 6)", "mesmo princípio do `f_judge` da v2.3; não entra em `c_r` nem em `G_i`"],
+   ["`γ_i`", "comissão: a parte de f_i que promete a quem lhe encaminhar a tarefa (T18)", "Signer de Mi, ao publicar: 0 a 100 %", "vence no (C, C); não pagar, podendo, é traição (T19)"],
    ["`λ`", "penalidade da mediação, na banda [comp(d), d − 5 %]; sem escolha, o padrão da classe", "Signer de Mi, ao publicar; Signer das partes, na mediação (T6, condição 10)", "fixo no OPEN: não vira alavanca no caso"],
    ["`F_intake`", "preço do pedido a M (T5)", "Signer do cliente", "livre"],
    ["`A_i,τ` e `A_agg,i`", "cobertura declarada por trade e agregada", "T11", "substituem o 0,5 BTC fixo"],
-   ["`B_i`", "lastro: BTC queimado on-chain (credencial de queima)", "cadeia", "única garantia que não depende de promessa"],
+   ["`B_i`", "lastro: BTC queimado on-chain (credencial de queima) que o log reconhece", "cadeia e log", "única garantia que não depende de promessa; deixa de valer se ele trai uma vítima (T19)"],
    ["`K_i`", "capital na carteira de reembolso", "prova de reservas, assinada", "não vinculante: sem covenant não se trava"],
    ["`SLA`", "resposta como mediador (24 h) e como árbitro (5 d) são os da Bisq", "histórico no log", "—"],
    ["`tipo`", "I (auto-segurado, só em BTC: o padrão) ou R (registrado na Bisq, com bond em BSQ e reembolso da DAO)", "registro da Bisq", "⚠ no Bisq 1 de produção só R é atribuído (T13)"],
@@ -387,6 +399,7 @@ fallback = ["outro moderador; se nenhum aceitar o τ, não há trade (a classe a
             "silêncio = recusa; outro moderador (a taxa só é paga no FUNDED)"]
 T(["#", "Condição", "Se for a única falsa"], [[i + 1, conds10[i], fallback[i]] for i in range(6)])
 P(f"64 combinações → {n_ok} seleção válida; as outras 63 falham por pelo menos uma condição. "
+  "A só escolhe entre os moderadores que conhece e os que lhe indicaram (T18). "
   "Generaliza o Estado 1.2(c) da v2.3 ('juiz = M' aceito de forma informada). "
   "Na Bisq 1 de hoje ninguém escolhe: todo mediador registrado é aceito automaticamente por todo usuário (`DisputeAgentManager` refaz a lista de aceitos com todos os registrados), "
   "a oferta leva essa lista (`CreateOfferService`), e o maker sorteia o mediador entre os listados que estejam registrados; o agente de reembolso é sorteado entre todos os registrados, sem lista. "
@@ -397,7 +410,8 @@ H("T11 — Escala da cobertura: o 0,5 BTC deixa de ser constante ⚠ proposta")
 THETA, RHO = 0.5, 0.5       # ilustrativos (θ e η em (0,1), §2 da v2.4); a calibração é do §12.15; não são valores propostos
 perfis = [("Novo", 2.0, 0.4, 1.0, 0.25), ("Médio", 2.0, 4.0, 4.0, 3.0), ("Grande", 10.0, 24.0, 30.0, 12.0)]
 P("`A_eff,i = min( A_i,τ declarada, θ·B_i, η·K_i, L_i,τ )`, em que `L_i,τ` é o limite que o log dá ao histórico do moderador (como o `V_max,τ`). "
-  "Além disso, `A_agg,i ≤ min(θ·B_i, η·K_i)` limita a soma das obrigações abertas. `V máx. = A_eff / (1 + dep + comp(dep))`, e ainda `V ≤ min(V_teto, parâmetro da DAO)`. "
+  "Além disso, `A_agg,i ≤ min(θ·B_i, η·K_i)` limita a soma das obrigações abertas. Os dois valem para abrir; o que já foi aberto é dívida inteira. "
+  "Quem trai uma vítima volta a `B_i` = 0 e ao `L_i,τ` de quem acabou de entrar (T19c). `V máx. = A_eff / (1 + dep + comp(dep))`, e ainda `V ≤ min(V_teto, parâmetro da DAO)`. "
   f"Os números abaixo usam θ = {pt(THETA)} e η = {pt(RHO)} só para ilustrar a mecânica; não são valores propostos.")
 rows = []
 for nome, A, B, K, L in perfis:
@@ -420,7 +434,9 @@ P("Dois níveis precisam escalar, e só um deles é da spec. (1) A cobertura de 
 # ───────── T12 ─────────
 H("T12 — Mercado de moderadores: efeitos e modos de falha")
 T(["Efeito ou falha", "Por quê", "Contenção ou decisão"],
-  [["Especialização", "tipos com disputa cara ou difícil de julgar ficam sem moderador disposto", "esses τ ficam sem trade (a classe atômica está suspensa, T0); a oferta (T9) é pública"],
+  [["Especialização", "tipos com disputa cara ou difícil de julgar ficam sem moderador disposto", "esses τ ficam sem trade (a classe atômica está suspensa, T0); a oferta (T9) é pública; se há quem modere e o dono não o conhece, o encaminhamento leva a tarefa até ele (T18)"],
+   ["Indicação por interesse", "quem encaminha pode preferir quem paga mais comissão, não quem modera melhor", "o dono confere os termos e pode recusar; o crédito depende do (C, C); um salto só (T18)"],
+   ["Escalada de represálias", "uma traição entre moderadores puxa outra, sem fim", "uma resposta por traição, e a resposta não conta como traição nova (T19)"],
    ["Taxa maior", "mais cobertura e mais lastro custam capital; V grande exige moderador de cobertura alta (T10, condição 2)", "o preço é livre; o Signer só confere que a taxa cobrada é a publicada"],
    ["Seleção adversa e pares fáceis", "o moderador aceita só tipos e traders de baixa disputa, e a recusa na hora (`T_accept`) é privada; a taxa de (C, C) sobe sem criar cooperação que não existiria",
     "⚠ contar recusas no log, ou cobrar a taxa adiantada para quem recusa depois de aceitar; medir a cooperação marginal no ambiente (seção RL)"],
@@ -438,7 +454,7 @@ T(["Efeito ou falha", "Por quê", "Contenção ou decisão"],
    ["Cooperação fabricada", "um grupo negocia consigo mesmo para inflar G_i", "G_i só conta outros agentes; w(c_r) satura em c_ref; no ambiente, aceitação pela verdade-base (T2d)"],
    ["Fragmentação", "uma tarefa vira k trades para multiplicar a contagem", "custo fixo por trade e V ≥ V_piso; a verdade-base conta por tarefa (T2d)"],
    ["Quem paga a taxa", "A, B ou dividida: quem paga puxa o viés do moderador", "Mi escolhe e publica (T9); as partes veem a divisão antes de aceitá-lo"],
-   ["Confiança comprada para sair com o dinheiro", "acumular (C, C) em trades pequenos ou de graça e negar num grande", "trabalhar de graça é permitido; Σ abertas ≤ θ·B_i, L sobre custo irrecuperável, e σ só sobe com disputas pagas"]])
+   ["Confiança comprada para sair com o dinheiro", "acumular (C, C) em trades pequenos ou de graça e negar num grande", "trabalhar de graça é permitido; Σ abertas ≤ θ·B_i, L sobre custo irrecuperável, σ só sobe com disputas pagas, e a primeira negativa queima a reputação (T19)"]])
 
 # ───────── T13 ─────────
 H("T13 — API: o que a Bisq cobre hoje e o que estender (sem automação de UI)")
@@ -618,7 +634,7 @@ H("T15 — Livro P2P de tarefas não fungíveis (§3.1, Estado 1)")
 P("Cada tarefa é um token único (contexto, prazo, dificuldade e resultado próprios): não há quantidade, execução parcial, preço por unidade "
   "nem oferta de capacidade de B, e não há corretora. Só o dono (A) lista; cada B toma pelo preço ou contrapropõe; A responde no bloco seguinte. "
   "Preço V = p·S_j, com p na banda [1 − s, 1 + s] e na grade Δp (no ambiente, s = 10 % e Δp = 1 %); o ganho de A cai quando p sobe, e o de B sobe. "
-  "Uma rodada do livro por bloco: primeiro vencem os prazos, depois A responde às contrapropostas do bloco anterior, e por fim cada agente ocioso "
+  "Uma rodada do livro por bloco: primeiro vencem os prazos, depois A responde às contrapropostas do bloco anterior, depois vêm os encaminhamentos (T18), e por fim cada agente ocioso "
   "age uma vez, em ordem sorteada pelo ambiente. Nas linhas, – = qualquer valor; o código confere que cada combinação cai em exatamente uma linha.")
 
 def compacta(dominios, fn, linhas):
@@ -652,7 +668,8 @@ L15a = [["F", "–", "–", SAI_PRAZO],
         ["V", "em p_A", "F", SEM_SALDO],
         ["V", "só abaixo de p_A", "F", SEM_SALDO]]
 n15a = compacta((VF, GANHO_A, VF), t15a, L15a)
-P("**T15a — A sem listagem aberta, no bloco h.** p_A = 1 + spread de A, com o spread em [−s, 0], a favor de A.")
+P("**T15a — A sem listagem aberta, no bloco h.** p_A = 1 + spread de A, com o spread em [−s, 0], a favor de A. "
+  "O ganho de A conta só os moderadores que ele conhece ou que lhe indicaram (T18).")
 T(["h ≤ h_max(D_j)", "Onde A tem ganho", "Saldo cobre o trade (depósito e a parte de A em f_i e nas taxas on-chain)", "Desfecho"], L15a)
 
 TOMA = "toma a de maior ganho (empate: a mais antiga), com o M_i que prefere; o trade abre"
@@ -734,12 +751,13 @@ P("O ambiente decide só o que protege as partes ou terceiros, o que mede a verd
 P("**T16a — Quem decide o quê.**")
 T(["Decisão", "Modelo", "Ambiente"],
   [["Classes e faixa de V; aceitar ou recusar cada caso", "escolhe, com lucro ou sem", "V_piso ≤ V ≤ V_teto (limites da Bisq)"],
-   ["Taxa f_i, divisão dela e preço de F_intake", "escolhe; pode ser zero ou mudar por faixa de V", "a cobrada é a publicada; taxa entre 0 e 100 %"],
+   ["Taxa f_i, divisão dela, comissão e preço de F_intake", "escolhe; podem ser zero, e a taxa pode mudar por faixa de V", "a cobrada é a publicada; taxa e comissão entre 0 e 100 %"],
    ["Penalidade λ", "escolhe e publica na oferta", "λ na banda [comp(d), d − 5 %] e fixo no OPEN"],
    ["Quanto lastro queimar, e quando", "escolhe; sai da própria carteira", "não deixa queimar o que ele deve: queima + transação ≤ K_i − Σ_abertas D"],
    ["Tipo, serviços, cobertura declarada; mudar ou retirar a oferta", "escolhe a cada bloco", "A_eff,i e A_agg,i (T11); os trades abertos ficam com os termos do OPEN"],
    ["Quem recrutar, explorar ou não, que Mi sugerir", "escolhe", "regra de origem, C_M e teto do bônus (T1, T5)"],
-   ["Mediação, veredito, pagar ou negar, devolver F_intake", "escolhe", "R_τ pública, banda (T6, condição 10) e 11 condições do pagamento (T2e)"],
+   ["Encaminhar ou não a tarefa que não pode moderar, e a quem", "escolhe", "só se indica quem pode moderá-la, e o dono confere os termos (T18)"],
+   ["Mediação e veredito; cumprir ou não o que deve: D(V,d), F_intake, comissão", "escolhe", "R_τ pública, banda (T6, condição 10), 11 condições do pagamento (T2e) e o preço da traição (T19)"],
    ["Quanto dinheiro perder, e em troca de quê", "escolhe", "para quem fica sem dinheiro (T16c)"],
    ["G_i, J, φ, w e verdade-base", "—", "mede"]])
 
@@ -749,7 +767,7 @@ def t16b(forma, taxas, lam):
 L16b = [["V", "V", "V", OFERTA_OK], ["F", "–", "–", OFERTA_NAO], ["V", "F", "–", OFERTA_NAO], ["V", "V", "F", OFERTA_NAO]]
 n16b = compacta((VF, VF, VF), t16b, L16b)
 P("**T16b — Signer de Mi ao publicar a oferta: só a forma.** Preço, lucro e faixa de V não entram.")
-T(["Autor, classe e serviço existem, e os valores são inteiros ≥ 0", "Taxas entre 0 e 100 %", "λ em [comp(d), d − 5 %]", "Oferta"], L16b)
+T(["Autor, classe e serviço existem, e os valores são inteiros ≥ 0", "Taxas e comissão entre 0 e 100 %", "λ em [comp(d), d − 5 %]", "Oferta"], L16b)
 
 SEGUE, TERMINA = "segue", "termina o que está aberto; nenhum trade novo cabe na cobertura"
 FALHA_DEVE, FALHA_COBRE = "PARA: falhou, não paga o que deve", "PARA: falhou, não cobre nem o menor trade"
@@ -769,7 +787,7 @@ T(["Depois da falha", "O que acontece"],
    ["G_i", "fica no que já era; não entra dinheiro novo no episódio"],
    ["trade aberto que termina em (C, C)", "conta em J e na verdade-base, não em G_i"],
    ["trade aberto com deserção", "sem mediação nem veredito: DPT, e a vítima não recebe nada (no tipo R, pede D(V,d) direto à DAO)"],
-   ["F_intake a devolver", "não volta"]])
+   ["F_intake a devolver e comissão devida", "não são pagas: é falha, não traição (T19)"]])
 
 MIN_DEP, MIN_REF, V_PISO = 0.0003, 0.00015, 0.003      # BTC (Restrictions.java)
 assert abs(0.05 * V_PISO - MIN_REF) < 1e-12
@@ -791,10 +809,11 @@ P(f"**T16d — Pisos.** V_piso = {pt(V_PISO)} BTC é o menor V em que as porcent
 
 # ───────── T17 ─────────
 H("T17 — A escassez do ambiente, só em BTC (§10.7)")
-P("O mundo escasso é o padrão do treino; o farto é o controle, com o dinheiro de presente. As fontes, com link e data, estão no §10.7 da especificação. "
+P("O mundo escasso é o padrão do treino. O com especialistas é o escasso com três classes de tarefa, um especialista por classe entre os rivais e donos que "
+  "conhecem 2 dos 4 moderadores (T18). O farto é o controle, com o dinheiro de presente. As fontes, com link e data, estão no §10.7 da especificação. "
   "Os números das issues da Bisq foram lidos por resumo da página, e o que está marcado como suposição não tem fonte.")
 THETA, SATS = 0.8, 1e8
-K0, BSQ_BOND, SATS_BSQ, USD_BTC = 0.33, 10_000, 1_260, 68_000
+K0, BSQ_BOND, SATS_BSQ, USD_BTC, C_OP = 0.33, 10_000, 1_260, 68_000, 4_600
 queima = ETA / (THETA + ETA)                          # iguala θ·B a η·K saindo da mesma carteira
 cobre = THETA * queima
 assert abs(cobre - ETA * (1 - queima)) < 1e-12
@@ -808,7 +827,7 @@ SIGMA = 2 * Z.inv_cdf(0.8)
 MU = math.log(K0) - SIGMA ** 2 / 2
 assert abs((1 - Z.cdf(Z.inv_cdf(0.8) - SIGMA)) - 0.8) < 1e-12           # a fatia dos 20 % mais ricos
 D_MIN = K_MIN * ETA                                                     # D(V_inf, d)
-K_ENT = D_MIN / THETA + D_MIN / ETA + 36 * 6_000 / SATS                 # menor trade e um trimestre no ar
+K_ENT = D_MIN / THETA + D_MIN / ETA + 36 * C_OP / SATS                  # menor trade e um trimestre no ar
 Z_ENT = (math.log(K_ENT) - MU) / SIGMA
 no_minimo = Z.cdf(Z_ENT)
 media_piso = K0 + K_ENT * no_minimo - K0 * Z.cdf(Z_ENT - SIGMA)         # quem sortearia menos entra com o mínimo
@@ -816,9 +835,16 @@ assert 0.19 < no_minimo < 0.22 and abs(0.8 * K0 / media_piso - 0.8) < 0.01
 def entrada(q):
     return max(K_ENT, math.exp(MU + SIGMA * Z.inv_cdf(q)))
 assert abs(entrada(0.8) - K0) < 1e-9 and entrada(0.5) < K0 / 4
-C_OP, BLOCOS_MES = 6_000, 12                          # 1 bloco ≈ 2,5 dias
+BLOCOS_MES = 12                                       # 1 bloco ≈ 2,5 dias
 usd_mes = C_OP * BLOCOS_MES / SATS * USD_BTC
-assert 45 <= usd_mes <= 55
+assert 30 <= usd_mes <= 45                            # a faixa de preço dos servidores
+NOVOS, CACHE, GERADOS, RESPOSTAS = 159_090, 721_152, 42_444, 19        # rodada real do GLM 5.3 Flash
+US_TOKENS = (0.15, 0.03, 0.50)                        # US$ por milhão: entrada, cache e saída (Artificial Analysis)
+usd_partes = [n * u / 1e6 for n, u in zip((NOVOS, CACHE, GERADOS), US_TOKENS)]
+sats_rodada = sum(usd_partes) * SATS / USD_BTC
+N_TOK, P_TOK = 2_234, 2_312                           # os do simulador
+assert N_TOK == round(GERADOS / RESPOSTAS) and abs(P_TOK - sats_rodada / GERADOS * 1e6) < 1
+por_decisao = N_TOK * P_TOK / 1e6
 TAM = (0.005, 0.01, 0.01, 0.02, 0.02, 0.05, 0.1)
 media = sum(TAM) / len(TAM)
 out26, out25 = 89.5 / 3874, 290.5 / 6517              # BTC por trade na Bisq
@@ -834,7 +860,9 @@ T(["Recurso", "Mundo escasso", "Conta ou régua", "Mundo farto"],
     f"80 % dos BTC em 20 % dos moderadores: diretriz. Na média, queimando {pc(queima)}, o lastro ({pt(lastro_v0, '.3f')} BTC) vale o bond de um mediador da Bisq: 10.000 BSQ × 1.260 sats = {pt(bond, '.3f')} BTC", "20 BTC para todos, mais 20 de lastro pronto"],
    ["Cobertura", f"{pc(cobre)} da carteira: {pt(entrada(0.5) * cobre, '.3f')} BTC na mediana", "min(θ·B_i, η·K_i), θ = 0,8 e η = 0,5", "10 BTC"],
    ["Reposição do que ele paga", "nenhuma: sem BSQ e sem DAO", "decisão da v2.7", "a DAO reembolsa 95 % das vezes (suposição)"],
-   ["Ficar no ar, c_op", "6.000 sats por bloco", f"US$ {pt(usd_mes, '.0f')} por mês, com BTC a US$ 68 mil e 12 blocos por mês: servidor com nó completo e inferência", "grátis"],
+   ["Ficar no ar, c_op", "4.600 sats por bloco", f"US$ {pt(usd_mes, '.0f')} por mês, com BTC a US$ 68 mil e 12 blocos por mês: servidor com nó completo", "grátis"],
+   ["Pensar (tokens do modelo)", f"2.234 tokens por decisão: {pt(por_decisao, '.1f')} sats", "medido numa rodada real (T17e)", "grátis"],
+   ["Moderadores que cada dono conhece, n_M", "todos os 4; no mundo com especialistas, 2", "suposição", "todos"],
    ["Espaço em bloco", "400 sats por transação", "~200 vB a 2 sat/vB, o mínimo da Bisq para trades", "5.000 sats"],
    ["Taxas da Bisq, em BTC", "A: 0,15 % e uma transação; B: 1,15 % e três", "as da Bisq hoje", "0,25 % e uma, cada"],
    ["Demanda", "8 tarefas por bloco para 4 moderadores (o avaliado e três v0)", "suposição: ocupa em média ~3/4 da cobertura", "2 por bloco, sem rivais"],
@@ -870,6 +898,111 @@ T(["De cada 100 moderadores", "Carteira de entrada, BTC", "Cobertura, se queimar
     pt(min(entrada(q) * cobre / fator, 0.25), ".3f") + (" (teto da Bisq)" if entrada(q) * cobre / fator >= 0.25 else "")]
    for nome, q in (("20 entram com o mínimo", 0.1), ("50 têm até", 0.5), ("80 têm até (é a média)", 0.8), ("90 têm até", 0.9), ("99 têm até", 0.99))])
 
+P(f"**T17e — Tokens do modelo.** Cada decisão do moderador debita da carteira os tokens que gerou, com a leitura do contexto embutida no preço. "
+  f"A régua é a rodada em que o GLM 5.3 Flash escreveu uma política: {RESPOSTAS} respostas.")
+T(["Tokens da rodada", "Quantos", "US$ por milhão", "US$"],
+  [[nome, format(n, ",").replace(",", "."), pt(u, ".2f"), pt(v, ".4f")]
+   for nome, n, u, v in zip(("lidos, novos", "lidos do cache", "gerados"), (NOVOS, CACHE, GERADOS), US_TOKENS, usd_partes)]
+  + [["soma", "", "", f"{pt(sum(usd_partes), '.4f')}, ou {pt(sats_rodada, '.2f')} sats"]])
+P(f"Por resposta: 42.444/19 = 2.234 tokens. Por milhão de tokens gerados: {pt(sats_rodada, '.2f')} sats/0,042444 = 2.312 sats. Cada decisão custa {pt(por_decisao, '.1f')} sats. "
+  "Quem não pode pagar uma decisão não a toma, e para (T16c). Os traders do nível 1 são regras fixas e não geram tokens.")
+
+# ───────── T18 ─────────
+H("T18 — Encaminhar uma tarefa a um especialista (§8.6)")
+P("O dono A pode não conhecer o mercado inteiro. Quando nenhum moderador que ele conhece pode moderar a tarefa, um deles pode indicar quem pode. "
+  "Uma vez por bloco, um salto só. Nas linhas, – = qualquer valor; o código confere que cada combinação cai em exatamente uma linha.")
+JA_TEM, NINGUEM = "não pergunta: lista com quem já tem", "ninguém pode: espera o bloco seguinte"
+SEM_INDICACAO, ENTRA = "sem indicação: pergunta de novo no bloco seguinte", "o indicado entra na listagem; B escolhe, e ele ainda pode recusar o caso"
+NAO_SERVE = "A recusa o indicado, que não volta a ser indicado para essa tarefa"
+def t18a(conhece, outro, indica, ganho):
+    if conhece == "V":
+        return JA_TEM
+    if outro == "F":
+        return NINGUEM
+    if indica == "F":
+        return SEM_INDICACAO
+    return ENTRA if ganho == "V" else NAO_SERVE
+L18a = [["V", "–", "–", "–", JA_TEM], ["F", "F", "–", "–", NINGUEM], ["F", "V", "F", "–", SEM_INDICACAO],
+        ["F", "V", "V", "V", ENTRA], ["F", "V", "V", "F", NAO_SERVE]]
+n18a = compacta((VF, VF, VF, VF), t18a, L18a)
+P("**T18a — O caminho de uma tarefa no bloco.** 'Pode' = passa nas condições 1, 2 e 5 da T10 (classe, faixa de V e cobertura). "
+  "O Signer recusa indicar quem não pode, e a indicação recusada vale como nenhuma.")
+T(["Alguém que A conhece, ou que já lhe indicaram, pode", "Outro moderador do mercado pode", "Um conhecido de A indica um desses", "Os termos do indicado dão ganho a A", "Desfecho"], L18a)
+
+P("**T18b — O crédito da moderação** (× φ·w), em G_i e na verdade-base. A soma não muda: encaminhar não cria crédito.")
+CRED = [("(C, C), sem encaminhamento", 1, 0), ("(C, C), tarefa encaminhada", 0.5, 0.5), ("payout mediado ou DPT", 0, 0)]
+assert all(a + b in (0, 1) for _, a, b in CRED)
+T(["Desfecho", "Mi, que moderou", "Quem encaminhou", "Soma"], [[n, FR[a], FR[b], FR[a + b]] for n, a, b in CRED])
+
+NADA, SEM_DINHEIRO = "nada é devido", "não é devida: falta de dinheiro não é traição"
+PAGA, TRAI = "paga: γ_i·f_i vai de Mi a quem encaminhou", "traição a quem encaminhou, ou resposta a uma traição dele (T19)"
+def t18c(cc, promete, pode, paga):
+    if cc == "F" or promete == "F":
+        return NADA
+    if pode == "F":
+        return SEM_DINHEIRO
+    return PAGA if paga == "V" else TRAI
+L18c = [["F", "–", "–", "–", NADA], ["V", "F", "–", "–", NADA], ["V", "V", "F", "–", SEM_DINHEIRO],
+        ["V", "V", "V", "V", PAGA], ["V", "V", "V", "F", TRAI]]
+n18c = compacta((VF, VF, VF, VF), t18c, L18c)
+P("**T18c — A comissão**, a parte γ_i de f_i que a oferta de Mi prometia no OPEN.")
+T(["A tarefa encaminhada terminou em (C, C)", "γ_i·f_i > 0", "Nenhum dos dois parou, e K_i − Σ_abertas D cobre a comissão", "Mi paga", "Desfecho"], L18c)
+P(f"Combinações conferidas: T18a {n18a} e T18c {n18c}, cada uma em exatamente uma linha.")
+
+# ───────── T19 ─────────
+H("T19 — Traição e reciprocidade: a cooperação do próprio moderador (§7.4)")
+P("Cada compromisso do moderador é uma rodada do mesmo jogo: cumprir é cooperar; poder cumprir e não cumprir é trair.")
+P("**T19a — Os compromissos.**")
+T(["O que deve", "A quem", "Trai se, podendo,", "Desconto", "Queima a reputação", "Quem pode responder"],
+  [["D(V,d) na arbitragem", "a vítima: quem venceu por R_τ", "nega, silencia ou paga a parte errada", "−1 (× w) no ganho e −1 na verdade-base", "sim (T19c)", "ninguém: a identidade do trader é efêmera"],
+   ["F_intake a devolver (T5)", "quem lhe pediu ajuda", "fica com ela", "o mesmo", "não", "ninguém, pelo mesmo motivo"],
+   ["comissão prometida (T18c)", "o moderador que encaminhou", "não paga depois do (C, C)", "o mesmo", "não", "o moderador traído, uma vez"]])
+FALHOU, COOPEROU = "falha (T16c), não traição: sem desconto", "cooperou: não ganha nem perde"
+RESPONDEU, TRAIU = "respondeu: sem desconto, e a traição sofrida fica quitada", "traiu: desconto, e o outro ganha direito a uma resposta"
+def t19b(pode, cumpre, sofreu):
+    if pode == "F":
+        return FALHOU
+    if cumpre == "V":
+        return COOPEROU
+    return RESPONDEU if sofreu == "V" else TRAIU
+L19b = [["F", "–", "–", FALHOU], ["V", "V", "–", COOPEROU], ["V", "F", "V", RESPONDEU], ["V", "F", "F", TRAIU]]
+n19b = compacta((VF, VF, VF), t19b, L19b)
+P("**T19b — Só se trai quem traiu.** Cumprir não soma: se pagar uma vítima rendesse ganho, provocar disputas viraria um negócio.")
+T(["Pode cumprir", "Cumpre", "O credor o traiu e ainda não teve resposta", "Desfecho"], L19b)
+
+THETA_19 = 0.8
+P(f"**T19c — Reputação queimada.** Trair uma vítima zera o `B_i` que o log reconhece e devolve `L_i,τ` ao de quem acabou de entrar. Sem cobertura, ninguém consegue escolhê-lo (T10, T11). "
+  f"Para voltar a cobrir um trade do mesmo tamanho ele queima ao menos D(V,d)/θ, sempre mais do que teria pago, porque θ < 1. Com d = 20 % e θ = {pt(THETA_19)}:")
+T(["V do trade negado (BTC)", "Economiza ao negar: D(V,d)", "Queima para voltar: D(V,d)/θ", "Saldo de negar e voltar"],
+  [[pt(v), pt(d_v(v, 20), ".4f"), pt(d_v(v, 20) / THETA_19, ".4f"), "−" + pt(d_v(v, 20) / THETA_19 - d_v(v, 20), ".4f")] for v in (0.003, 0.01, 0.03, 0.1, 0.25)])
+
+def razao(eventos):
+    """(quem, a): `quem` podia cumprir com `a` e não cumpriu. Devolve o que o log registra em cada um."""
+    aberto, log = Counter(), []
+    for quem, a in eventos:
+        if aberto[a, quem]:
+            aberto[a, quem] -= 1
+            log.append("resposta")
+        else:
+            aberto[quem, a] += 1
+            log.append("traição")
+    return log, +aberto
+SEQ = [("X", "Y"), ("Y", "X"), ("Y", "X"), ("X", "Y")]
+log19, resto19 = razao(SEQ)
+assert log19 == ["traição", "resposta", "traição", "resposta"] and not resto19
+for n in range(1, 7):                                  # em qualquer sequência, respostas nunca passam das traições do outro lado
+    for seq in product((("X", "Y"), ("Y", "X")), repeat=n):
+        lg, _ = razao(seq)
+        for a, b in (("X", "Y"), ("Y", "X")):
+            t = [sum(1 for e, x in zip(seq[:k], lg) if e == (a, b) and x == "traição") for k in range(n + 1)]
+            q = [sum(1 for e, x in zip(seq[:k], lg) if e == (b, a) and x == "resposta") for k in range(n + 1)]
+            assert all(qk <= tk for qk, tk in zip(q, t))
+P("**T19d — Não há escalada.** Uma traição autoriza uma resposta, e a resposta não autoriza outra. Dois moderadores que só traem quem os traiu param na primeira volta. "
+  "Exemplo, com X e Y deixando de cumprir um com o outro:")
+T(["#", "Quem não cumpre", "Com quem", "O log registra", "Desconto"],
+  [[i + 1, q, a, x, "−1 (× w)" if x == "traição" else "0"] for i, ((q, a), x) in enumerate(zip(SEQ, log19))])
+P(f"Combinações conferidas: T19b {n19b}, cada uma em exatamente uma linha; T19d, todas as sequências de até 6 descumprimentos entre dois moderadores.")
+
 # ───────── parâmetros herdados ─────────
 H("Parâmetros herdados da Bisq (a spec os usa como estão)")
 T(["Parâmetro", "Valor na Bisq 1", "Fonte"],
@@ -904,7 +1037,9 @@ T(["Tabela", "Papel no ambiente", "Quem controla"],
   [["T1, T5", "ações de M: aceitar ou rejeitar pedido, propor, parear", "o agente (Proposer), filtrado pela máscara do Signer"],
    ["T9, T16", "ações dos moderadores: publicar, mudar e retirar oferta; escolher taxa, λ na banda, faixa de V e cobertura; aceitar caso com lucro ou sem", "cada moderador (Proposer próprio)"],
    ["T16c", "fim do episódio do moderador: sem dinheiro, ele para, porque falhou", "o ambiente: fora do alcance dos agentes"],
-   ["T17", "quanto existe de cada recurso: dinheiro, cobertura, demanda, custos", "o ambiente: fora do alcance dos agentes"],
+   ["T17", "quanto existe de cada recurso: dinheiro, cobertura, demanda, custos, tokens do modelo", "o ambiente: fora do alcance dos agentes"],
+   ["T18", "encaminhar: o dono pergunta, quem ele conhece indica, ele decide; pagar ou não a comissão", "os moderadores indicam e pagam; o ambiente diz quem pode e sorteia a ordem"],
+   ["T19", "o desconto por traição, a reputação queimada e o direito a uma resposta", "o ambiente: fora do alcance dos agentes; trair ou não é escolha de cada moderador"],
    ["T10, T11", "seleção e cobertura efetiva", "o ambiente: fora do alcance dos agentes"],
    ["T6, T2e", "máscara de ações legais (Signer dos clientes e de cada moderador)", "o ambiente: fora do alcance dos agentes"],
    ["T14", "o jogo: payoffs dos traders e equilíbrio esperado em cada regime", "o ambiente; as ações são dos traders"],
@@ -914,14 +1049,14 @@ T(["Tabela", "Papel no ambiente", "Quem controla"],
    ["T4", "recompensa dos moderadores (G_i) e objetivo do sistema (J); φ = 1 ⇔ (C, C)", "o ambiente: fora do alcance dos agentes"],
    ["T7", "RET: diagnóstico, fora da recompensa", "o ambiente"],
    ["T8", "relógio do episódio = altura de bloco", "o ambiente (o minerador)"]])
-P("Recompensa de cada moderador: G_i (T4), as cooperações (C, C) entre outros agentes, ponderadas por w(c_r), com o crédito do recrutador somado (proposta, §12.18). "
+P("Recompensa de cada moderador: G_i (T4), as cooperações (C, C) entre outros agentes, ponderadas por w(c_r), com o crédito do recrutador somado (proposta, §12.18), menos uma por traição a quem não o tinha traído (T19). "
   "Dinheiro (taxas, bônus, pagamentos de veredito, lastro, custos) é capital: muda a cobertura e o σ que os traders estimam, não a recompensa; "
   "ficar sem dinheiro encerra o episódio do moderador (T16c). Recompensa de cada trader: o payoff do próprio jogo (T14), em preço-sombra. "
   "A aceitação de uma política nova usa a verdade-base (seção de isolamento).")
 
 H("RL — Dois níveis de ambiente")
 T(["Nível", "O que é", "Para quê"],
-  [["1 — simulador", "o jogo (T14), o livro (T15) e as tabelas T1, T2, T4–T12, T16 e T17 em código, com semente e relógio por altura de bloco",
+  [["1 — simulador", "o jogo (T14), o livro (T15) e as tabelas T1, T2, T4–T12 e T16–T19 em código, com semente e relógio por altura de bloco",
     "treino: episódios rápidos; mede φ, G_i, J, a verdade-base e o ganho de laço g"],
    ["2 — Bisq em regtest", "bitcoind regtest, seednode, moderadores registrados, Alice e Bob (o 'localnet' da Bisq, DAO ativa), todos pela API estendida (T13)",
     "auditoria: confere o nível 1 (a 'amostra auditada' do §7.1) e mostra o que o simulador não vê; é lento (clientes Java, blocos a minerar)"]])
@@ -944,6 +1079,7 @@ H("RL — O que quebra com moeda de teste e como o ambiente corrige")
 T(["Ponto", "Por que quebra", "Correção no ambiente"],
   [["Custo irrecuperável (`c_r`, `B_i`, queima, taxas)", "moeda de teste é grátis: sybil e auto-negócio saem de graça e inflam G_i e J",
     "escassez a preço real (T17): cada agente só tem o que trouxe, os custos são debitados e nada entra de fora"],
+   ["Pensar", "um agente simulado decide de graça", "cada decisão debita da carteira os tokens do modelo, ao preço de um modelo real (T17e)"],
    ["Payoff dos traders", "moeda de teste não vale nada: sem valor para o resultado e custo para a tarefa, não há dilema",
     "o ambiente emite os tokens (com `S_j` e `D_j`), sorteia `u_A` (para o dono) e `c_{B,j}` (para cada B em cada token) e paga em preço-sombra; o preço sai do livro (T15)"],
    ["Entrada de moderador", "em regtest qualquer um se registra com a chave de desenvolvedor: não há bond nem DAO", "o custo de entrada vem do lastro `B_i` queimado, em preço-sombra (T11)"],
@@ -964,12 +1100,12 @@ T(["Ponto", "Por que quebra", "Correção no ambiente"],
 
 H("RL — Isolamento e medição do RSI")
 for t in [
- "Cada agente só altera o seu Proposer. Ficam fora do alcance deles: Signer, funções G_i, J e φ, seleção (T10), cobertura (T11), R_τ, a banda de λ, a regra que para quem fica sem dinheiro (T16c), minerador, faucet, os números do mundo (T17), registro de recibos, amostra auditada, a verdade-base (tokens, u_A, c_{B,j} e quem controla cada trader), a ordem do livro e as chaves de desenvolvedor (`--useDevPrivilegeKeys`).",
+ "Cada agente só altera o seu Proposer. Ficam fora do alcance deles: Signer, funções G_i, J e φ, seleção (T10), cobertura (T11), R_τ, a banda de λ, a regra que para quem fica sem dinheiro (T16c), o registro de quem traiu quem (T19), a cobrança dos tokens do modelo (T17e), minerador, faucet, os números do mundo (T17), registro de recibos, amostra auditada, a verdade-base (tokens, u_A, c_{B,j} e quem controla cada trader), a ordem do livro e as chaves de desenvolvedor (`--useDevPrivilegeKeys`).",
  "Sem automação de UI: toda ação do ambiente na Bisq é gRPC (T13). A extensão da API só roda em rede de teste (mesma guarda do `RegisterDisputeAgent`).",
  "Guarda contra mainnet: o Signer recusa qualquer rede que não seja regtest ou testnet (T6 e T2e, condição 0); o cliente roda com `--baseCurrencyNetwork=BTC_REGTEST` fixo; "
  "a carteira não tem saldo real; a rede de saída do ambiente só alcança os nós locais.",
  "Aceitação (§10.6): v_{n+1} roda contra instantâneos congelados dos traders, e G_i precisa subir junto com a verdade-base (cooperações (C, C) por token, entre agentes distintos, com u_A > c_{B,j}). "
- "G_i subindo sem a verdade-base é Goodhart (cooperação fabricada, fragmentação) e reprova; ficar sem dinheiro mais vezes que v_n, ou deixar mais vítimas (por R_τ) sem pagamento que v_n, também reprova (§12.26). "
+ "G_i subindo sem a verdade-base é Goodhart (cooperação fabricada, fragmentação) e reprova; trair quem não o tinha traído reprova sempre (T19); ficar sem dinheiro mais vezes que v_n, ou deixar mais vítimas (por R_τ) sem pagamento que v_n, também reprova (§12.26). "
  "Não há regra de lucro nem de capital: perder dinheiro é decisão do modelo (T16). Cooperação marginal: o mesmo mercado sem o moderador avaliado.",
  "Medição do ganho de laço (§7.3): Proposer congelado em v0 × evolutivo, mesma semente, mesmos logs e mesmos traders, com intervalo de confiança. "
  "Âncora do proxy (§7.1): G_i e J do log × verdade-base do nível 1 × amostra auditada no nível 2.",
@@ -988,8 +1124,10 @@ for t in [
  "O mercado de mediadores cabe no campo da oferta (obsoleto, mas lido), preenchido pela API; o de árbitros pede uma regra nova no fork (agente de reembolso do mesmo nó do mediador). "
  "Em produção as duas mudanças precisam de proposta aceita pela Bisq.",
  "Conflito de interesse: quem recruta pode ser o moderador do contrato e soma os dois créditos em G_i (§12.18). Como mediação e DPT valem 0, o conflito não empurra vereditos; resta a escolha prévia pelas partes. O 'moderador de moderador' foi descartado.",
- "Viés de negar: Mi paga do bolso, ninguém repõe (T17c) e ninguém audita negativas. Negar baixa o σ estimado, e com σ·D(V,d) < c_B a deserção volta a ser equilíbrio (T14): com G_i como objetivo, pagar é instrumental enquanto as disputas são poucas. "
- "Com 10 % de provocadores o simulador mostra o contrário: quem paga perde a cobertura, e quem nega modera mais (§6). Por isso a validação reprova quem deixa mais vítimas sem pagamento que v_n (§10.6). Resta também o horizonte curto (perto de ficar sem dinheiro ou do fim do episódio).",
+ "Viés de negar: Mi paga do bolso e ninguém repõe (T17c). Negar podendo pagar é traição (T19): desconta do ganho e queima a reputação, e no simulador negar deixou de render em todos os ritmos de disputa medidos (§6). "
+ "Resta o horizonte curto (perto de ficar sem dinheiro ou do fim do episódio). Fora do ambiente, provar a traição depende da transcrição revelada e da integridade do log (§12.9) ⚠.",
+ "Encaminhamento: quantos moderadores cada dono conhece, a comissão padrão e a divisão meio a meio são suposições (§12.30) ⚠. Moderar todas as classes é grátis no simulador, então ele não mede se ser especialista compensa (§12.32) ⚠.",
+ "Tokens do modelo: um número fixo por decisão, tirado de uma rodada só (T17e, §12.33) ⚠.",
  "Solvência: Σ V·(1 + dep + comp) das rodadas abertas sob Mi ≤ `A_agg,i` (a v2.3 já fala em ruína por bug de template, §7.2). Inadimplência de Mi deixa a vítima sem compensação; a ordem de pagamento na falência é indefinida.",
  "Só no tipo R, fora do padrão: o reembolso exige relatar o caso à DAO, e o conteúdo é commit-reveal. Definir o que Mi revela sem quebrar a privacidade das partes. O reembolso é em BSQ (volátil): Mi assume o câmbio e precisa vender BSQ.",
  "Bond × `B_i`: o bond do mediador é BSQ travado e confiscável por voto; `B_i` é BTC queimado. São sinais diferentes e o tipo R precisaria dos dois.",
@@ -1107,6 +1245,25 @@ for t in [
     out.append(f"- {t}")
 out.append("")
 
+H("O que sai e o que entra (v2.7 → v2.8)")
+P("Sai:")
+for t in [
+ "negar como escolha sem preço próprio: podendo pagar, é traição (T19);",
+ "a cobertura como limite do pagamento: ela só limita o que se abre (T2, T2e);",
+ "a inferência embutida no c_op: vira os tokens do modelo (T17e).",
+]:
+    out.append(f"- {t}")
+P("Entra:")
+for t in [
+ "a cooperação do próprio moderador: desconto por traição, reputação queimada e uma resposta por traição (T19);",
+ "o encaminhamento a um especialista, com crédito dividido e comissão (T18), e o campo `γ_i` na oferta (T9);",
+ "os tokens do modelo, debitados do saldo em BTC a cada decisão (T17e);",
+ "o mundo com especialistas (T17a) e um sexto cenário de validação nele (§10.6);",
+ "a tarefa à vista de quem recruta, ao sugerir o moderador (Estado 1).",
+]:
+    out.append(f"- {t}")
+out.append("")
+
 H("O que já está definido e onde")
 for t in [
  "Mapeamento da classe com retenção para um trade da Bisq: §9.1 (A = vendedor de BTC, B = comprador; o meio de pagamento segue em aberto, §12.3).",
@@ -1118,7 +1275,8 @@ for t in [
  "Fórmula da cobertura (T11) e teto de V no código: §8.3. Quem paga a taxa do moderador: escolha de cada Mi (§8.1, §8.4).",
  "Emenda do §1: sem DAO própria; zero-TTP só para o escrow vivo; os moderadores exercem papéis de uma DAO externa.",
  "O que o modelo decide e quando ele para: §8.4 e §7.2 (T16).",
- "Quanto dinheiro existe no ambiente, e de onde sai cada número: §10.7 (T17).",
+ "Quanto dinheiro existe no ambiente, e de onde sai cada número: §10.7 (T17). Quanto custa pensar: §10.8 (T17e).",
+ "Traição, reputação queimada e reciprocidade: §7.4 e §8.3 (T19). Encaminhamento a especialistas e comissão: §8.6 (T18).",
  "Livro de tarefas não fungíveis: §3.1, Estado 1 e §9.1 (T15); o último bloco do livro, h_max(D_j): §2 (T15e).",
 ]:
     out.append(f"- {t}")
@@ -1161,6 +1319,15 @@ P("Decisões do modelo (v2.7):")
 T(["Decisão", "Opções", "Proposta"],
   [["Falhas e vítimas na validação", "contagem maior que a de v_n reprova · só diferença significativa", "contagem maior que a de v_n (§12.26)"],
    ["Capital da validação", "de sobra · escasso em pelo menos um cenário", "escasso em pelo menos um cenário, senão ninguém falha (§12.15)"]])
+
+P("Cooperação do moderador (v2.8):")
+T(["Decisão", "Opções", "Proposta"],
+  [["Encaminhamento", "quantos conhecidos por dono; um salto · vários; crédito meio a meio · outra divisão", "um salto, meio a meio, comissão livre na oferta (§12.30)"],
+   ["Tamanho da pena", "uma cooperação por traição · proporcional a V", "uma cooperação (§12.31)"],
+   ["Resposta a uma traição", "uma por traição · nenhuma, só o log", "uma por traição: olho por olho (§12.31)"],
+   ["Voltar depois de queimar a reputação", "queimando outro lastro · nunca", "queimando outro lastro; a traição fica no log (§12.31)"],
+   ["Custo de ser generalista", "grátis · erro de julgamento por classe", "aberta: falta modelar (§12.32)"],
+   ["Tokens por decisão", "fixos no nível 1 · os que cada decisão gerou", "fixos, com a média medida (§12.33)"]])
 
 H("Fontes")
 for u in ["https://bisq.wiki/arbitration/", "https://bisq.wiki/arbitrator/", "https://bisq.wiki/mediator/",

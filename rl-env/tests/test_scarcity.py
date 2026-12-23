@@ -117,7 +117,7 @@ class TestThinkingCosts(unittest.TestCase):
         self.assertEqual((me.tokens, me.token_price), (acc.tokens, 1_000_000))
 
     def test_the_price_comes_from_a_real_run(self):
-        """T17d: a rodada do GLM 5.3 Flash gerou 42.444 tokens em 19 respostas, e a leitura entra no preço."""
+        """T17e: a rodada do GLM 5.3 Flash gerou 42.444 tokens em 19 respostas, e a leitura entra no preço."""
         usd = (159_090 * 0.15 + 721_152 * 0.03 + 42_444 * 0.50) / 1e6
         p = ESCASSO.params
         self.assertEqual(p.decision_tokens, round(42_444 / 19))
