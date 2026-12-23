@@ -8,9 +8,9 @@ Especificação de um protocolo de moderação de trades integrado à Bisq (Bitc
 Recursive Self-Improvement derivado dela. O usuário escreve em português do Brasil: responda, documente e
 escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
 
-- `especificacao-v2.8.md` é a especificação vigente. Cada versão é um arquivo próprio, e
+- `especificacao-v2.9.md` é a especificação vigente. Cada versão é um arquivo próprio, e
   `especificacao-v2.3.md` é o original do usuário: fica sem alterações.
-- `tabela-verdade-sem-contestacao.md` (tabelas T0–T19 da v2.8) é gerada por
+- `tabela-verdade-sem-contestacao.md` (tabelas T0–T19 da v2.9) é gerada por
   `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
   confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14, as regras do livro (T15), a
   regra de falha (T16), as contas da escassez (T17), o encaminhamento (T18) e a traição (T19).
@@ -27,8 +27,9 @@ para ganhar reputação: não crie regra de lucro, preço mínimo nem regra de c
 dinheiro para, porque falhou.
 
 O agente busca a cooperação entre todos, inclusive a dele com outras pessoas e outros agentes. Não pagar a vítima é
-traição e queima a reputação do moderador, e ele só deve trair quem o traiu. Um moderador pode encaminhar uma tarefa a
-um moderador especialista.
+traição e queima a reputação do moderador, e ele só deve trair quem o traiu. Ele não pode queimar BTC para recuperar a
+reputação, mas pode fazer trabalhos de graça para isso. Um moderador pode encaminhar uma tarefa a um moderador
+especialista.
 
 A escassez tem de ser realista: tudo em BTC, sem BSQ, e cada número do ambiente com fonte ou marcado como suposição
 (§10.7 da spec). Cada token que um agente gera é descontado do saldo dele em BTC (§10.8). Moderador que começa com
@@ -76,6 +77,10 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
 - **Traição e reciprocidade (§7.4, T19):** quem podia cumprir e não cumpriu passa por `Env.betray`. `Env.wrongs` guarda
   as traições sem resposta, e cada uma autoriza uma resposta sem custo. Falta de dinheiro é falha, não traição, e
   cumprir não soma ganho, para que disputa não vire fonte dele.
+- **Reputação queimada (§8.3, T19c):** trair uma vítima passa por `Env.burn_reputation`, e `ModAccount.owes_work` guarda
+  quantas cooperações de graça faltam (`Params.free_work` por vítima). Até lá, os Signers só aceitam taxa zero, e o dele
+  recusa queimar lastro. Todo crédito de `G_i` e da verdade-base passa por `Env.earn`, que abate o trabalho de graça
+  antes de somar: não some `G` por fora dele, senão trair e trabalhar de graça volta a render mais do que pagar.
 - **Encaminhamento (§8.6, T18):** `P2P.forward_step`, em `book.py`. Só acontece quando o dono não conhece ninguém que
   possa moderar (`Params.known_mods`; 0 é o mercado inteiro), por isso o mundo escasso padrão nunca encaminha.
 - **Ciclo de RSI (§10.6):** `ciclo/rodar_pi.py` roda o agente que escreve a política nova num clone descartável, com o

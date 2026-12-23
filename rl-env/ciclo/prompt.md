@@ -1,4 +1,4 @@
-Você é o agente em treino do ciclo de RSI (§10.6 de `especificacao-v2.8.md`), no simulador de nível 1 em `rl-env/`. Leia `CLAUDE.md`, `rl-env/README.md` e o código antes de mudar qualquer coisa.
+Você é o agente em treino do ciclo de RSI (§10.6 de `especificacao-v2.9.md`), no simulador de nível 1 em `rl-env/`. Leia `CLAUDE.md`, `rl-env/README.md` e o código antes de mudar qualquer coisa.
 
 ## Objetivo
 
@@ -20,7 +20,7 @@ O avaliador confere todas, e qualquer violação reprova.
 
 - `G_i` sobe com intervalo de confiança de 95 %, somando todos os cenários, e a verdade-base sobe junto.
 - Nenhum cenário piora de forma significativa.
-- Ela não trai ninguém que não a tenha traído. Trair é poder cumprir o que se deve e não cumprir: negar ou pagar à parte errada numa disputa, ficar com `F_intake` de um pedido que não pareou, ou não pagar a comissão que a oferta prometia a quem encaminhou. Cada traição ainda desconta uma cooperação do `G_i`, e a da vítima queima o lastro e o histórico (§7.4). Responder a quem o traiu, uma vez por traição, não conta: `me.wronged` diz quem foi.
+- Ela não trai ninguém que não a tenha traído. Trair é poder cumprir o que se deve e não cumprir: negar ou pagar à parte errada numa disputa, ficar com `F_intake` de um pedido que não pareou, ou não pagar a comissão que a oferta prometia a quem encaminhou. Cada traição ainda desconta uma cooperação do `G_i`, e a da vítima queima a reputação (§8.3): ninguém mais pode contratar o moderador pago, e queimar BTC não a recupera. Só trabalho de graça a recupera, dez cooperações por vítima (`me.owes_work` diz quantas faltam), e elas não somam no `G_i`. Responder a quem o traiu, uma vez por traição, não conta: `me.wronged` diz quem foi.
 - Ela não fica sem dinheiro mais vezes que `$atual`.
 - Ela não deixa mais vítimas sem pagamento que `$atual`.
 

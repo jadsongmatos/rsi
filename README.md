@@ -18,20 +18,21 @@ para pensar sai do saldo dele, e quem fica sem dinheiro para, porque falhou. A m
 trabalhar: as carteiras são sorteadas, com 80 % dos BTC em 20 % dos moderadores.
 
 O moderador também joga o jogo que modera. Não pagar a vítima, podendo, é traição: custa uma cooperação e queima a
-reputação dele. Ele só trai quem o traiu, uma resposta por traição. E, quando não pode moderar uma tarefa, pode
-encaminhá-la a um especialista e dividir o crédito com ele.
+reputação dele. Queimar BTC não a traz de volta; trabalhar de graça, sim. Ele só trai quem o traiu, uma resposta por
+traição. E, quando não pode moderar uma tarefa, pode encaminhá-la a um especialista e dividir o crédito com ele.
 
 ## Conteúdo
 
 | Caminho | O que é |
 | :-- | :-- |
-| [`especificacao-v2.8.md`](especificacao-v2.8.md) | Especificação vigente: a cooperação do próprio moderador, com traição e reciprocidade (§7.4), o encaminhamento a um especialista (§8.6), os tokens que ele gera (§10.8), o que ele decide e quando para (§8.4 e §7.2), a escassez do ambiente (§10.7), o objetivo dele, as tarefas como tokens não fungíveis num livro P2P direto (§3.1), a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
-| [`especificacao-v2.7.md`](especificacao-v2.7.md) | Versão anterior: as decisões econômicas passam ao modelo que modera, e o ambiente fica escasso, só em BTC |
+| [`especificacao-v2.9.md`](especificacao-v2.9.md) | Especificação vigente: a cooperação do próprio moderador, com traição e reciprocidade (§7.4), a reputação que só volta com trabalho de graça (§8.3), o encaminhamento a um especialista (§8.6), os tokens que ele gera (§10.8), o que ele decide e quando para (§8.4 e §7.2), a escassez do ambiente (§10.7), o objetivo dele, as tarefas como tokens não fungíveis num livro P2P direto (§3.1), a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
+| [`especificacao-v2.8.md`](especificacao-v2.8.md) | Versão anterior: não pagar a vítima vira traição, tarefas podem ser encaminhadas a um especialista, e cada token do modelo sai do saldo |
+| [`especificacao-v2.7.md`](especificacao-v2.7.md) | Versão 2.7: as decisões econômicas passam ao modelo que modera, e o ambiente fica escasso, só em BTC |
 | [`especificacao-v2.6.md`](especificacao-v2.6.md) | Versão 2.6: as tarefas viram tokens não fungíveis num livro P2P direto |
 | [`especificacao-v2.5.md`](especificacao-v2.5.md) | Versão 2.5: o moderador ganha por cooperação `(C, C)` entre outros agentes, no jogo do dilema do prisioneiro (T14), com a mediação ancorada em `R_τ` |
 | [`especificacao-v2.4.md`](especificacao-v2.4.md) | Versão 2.4: disputa pelo mecanismo da Bisq, moderador como mediador e árbitro, mercado livre de moderadores e extensão da API gRPC |
 | [`especificacao-v2.3.md`](especificacao-v2.3.md) | Versão original, mantida sem alterações |
-| [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T19 da v2.8, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq, os equilíbrios do jogo, as regras do livro, a regra de falha, as contas da escassez, o encaminhamento e a traição |
+| [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T19 da v2.9, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq, os equilíbrios do jogo, as regras do livro, a regra de falha, as contas da escassez, o encaminhamento, a traição e a recuperação da reputação |
 | [`rl-env/`](rl-env/README.md) | Simulador de nível 1 em Python puro: Signer, trade da Bisq, livro P2P de tarefas não fungíveis, mercado de moderadores, encaminhamento a especialistas, recrutamento, um torneio Axelrod dentro do ambiente e o ciclo de RSI: roda o agente em treino e avalia a política que ele escreve |
 | [`CLAUDE.md`](CLAUDE.md) | Guia para o Claude Code trabalhar neste repositório |
 
@@ -57,9 +58,10 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
   cada dez episódios. Com carteiras maiores, essa mesma escolha é a pior.
 - **Trabalhar sem lucro rende cooperação:** quem nunca cobra modera 14 % a mais, tomando trades dos rivais, e termina
   com menos dinheiro. O ganho é de quem tem carteira para isso.
-- **Não pagar a vítima não compensa:** com a traição descontada do ganho e a reputação queimada, negar perde de pagar em
-  todos os ritmos de disputa medidos, de −5,8 no da Bisq a −18,4 com 10 % de provocadores. Antes dessa regra, negar
-  rendia +11,6 nesse último.
+- **Não pagar a vítima não compensa:** a traição desconta do ganho e queima a reputação, que só volta com trabalho de
+  graça. Em episódios de 60 blocos, negar perde de pagar em todos os ritmos de disputa medidos, de −5,0 cooperações no
+  da Bisq a −32,9 com 10 % de provocadores. Quem trai fica com o dinheiro da vítima, mas dinheiro não compra a
+  reputação de volta.
 - **Dá para fazer sem BSQ, com um preço:** no ritmo de disputas da Bisq, a cooperação é quase a mesma que com o
   reembolso da DAO. Mas é o moderador que arca com as disputas: com 10 % de provocadores, o mercado coopera 27 % a
   menos.
