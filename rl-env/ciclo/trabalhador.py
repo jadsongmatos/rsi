@@ -43,7 +43,10 @@ def episodio(ep, atual, nova):
         from rlenv import candidato
         politica = getattr(candidato, nova)()
     env = w.env({"avaliado": politica}, ep["seed"])
-    entrada = env.acc_of["avaliado"].k_i
+    acc = env.acc_of["avaliado"]
+    entrada = acc.k_i
+    if ep.get("escrita"):                                          # §10.8: os tokens gerados para escrever a política
+        acc.move("tokens", -min(ep["escrita"], acc.k_i))
     rep = env.run(ep["blocos"])
     depois = impressao()
     mexeu = sorted(".".join(k) for k in antes.keys() | depois.keys() if antes.get(k) is not depois.get(k))
@@ -51,7 +54,7 @@ def episodio(ep, atual, nova):
         raise RuntimeError("a política mudou o ambiente: " + ", ".join(mexeu[:5]))
     m = rep["mods"]["avaliado"]
     return dict({k: int(m[k]) if isinstance(m[k], bool) else m[k] for k in CHAVES}, seed=ep["seed"], entrada=entrada,
-                mercado=rep["gt"])
+                tokens=-m["flows"].get("tokens", 0), mercado=rep["gt"])
 
 
 def no_filho(ep, atual, nova):

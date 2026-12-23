@@ -81,14 +81,14 @@ def _world_env(world, game, params):
     acc = ModAccount("m", b_i=100 * BTC, k_i=100 * BTC, l_base=BTC, l_step=0)
     env = Env(params=p, mods=[(pol, acc)], population=(), tasks_per_block=0, seed=0)
     env._renew_offers()
-    return env, acc, pol
+    return env, acc
 
 
-def _trade(env, acc, pol, world, game, a_move, b_move):
+def _trade(env, acc, world, game, a_move, b_move):
     task = env.new_task(V=game.V, u_A=game.u, c_B=game.c)
     a = Forced(release=a_move == C, accept=world.accept)
     b = Forced(deliver=b_move == C, accept=world.accept)
-    return env.open(task, a, b, acc, pol)
+    return env.open(task, a, b, acc)
 
 
 def calibrate(world, game=GAME, params=None):
@@ -99,8 +99,8 @@ def calibrate(world, game=GAME, params=None):
         return {xy: Cell(g[xy][0], g[xy][1], "—", int(xy == (C, C)), 0, 0) for xy in CELLS}
     table = {}
     for xy in CELLS:
-        env, acc, pol = _world_env(world, game, params)
-        tr = _trade(env, acc, pol, world, game, *xy)
+        env, acc = _world_env(world, game, params)
+        tr = _trade(env, acc, world, game, *xy)
         env.run(0)
         assert tr.done, (world.key, xy)
         table[xy] = Cell(tr.payoff("A", env.p), tr.payoff("B", env.p), tr.outcome, tr.phi,
@@ -111,11 +111,11 @@ def calibrate(world, game=GAME, params=None):
 def replay(world, m1, m2, game=GAME, params=None, a_first=True):
     """A partida trade a trade num só ambiente (capital de M_i, log e DAO evoluem entre as rodadas).
     O jogador 1 é A nas rodadas pares se a_first. Devolve (payoff do 1, payoff do 2, ambiente), em sat."""
-    env, acc, pol = _world_env(world, game, params or Params())
+    env, acc = _world_env(world, game, params or Params())
     p1 = p2 = 0
     for t, (x1, x2) in enumerate(zip(m1, m2)):
         one_is_a = (t % 2 == 0) == a_first
-        tr = _trade(env, acc, pol, world, game, *((x1, x2) if one_is_a else (x2, x1)))
+        tr = _trade(env, acc, world, game, *((x1, x2) if one_is_a else (x2, x1)))
         env.run(0)                    # o trade termina (e a DAO decide, se houver) antes da rodada seguinte
         pa, pb = tr.payoff("A", env.p), tr.payoff("B", env.p)
         p1, p2 = (p1 + pa, p2 + pb) if one_is_a else (p1 + pb, p2 + pa)

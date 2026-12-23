@@ -54,6 +54,8 @@ class ModAccount:
     failed_at: int | None = None                  # bloco em que falhou
     registry: set = field(default_factory=set)   # recibos pagos (condição 10)
     cm_locked: int = 0                            # C_M travada em propostas abertas
+    tokens: int = 0                               # tokens que o modelo gerou até aqui (§10.8)
+    tokens_rest: int = 0                          # milionésimos de sat de tokens ainda não cobrados
     flows: Counter = field(default_factory=Counter)   # extrato: soma de cada tipo de movimento
 
     def move(self, reason, amount):

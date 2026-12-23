@@ -22,7 +22,7 @@ def run_one(pol, a, b, params=P0, u=U, c=C, k=10 * BTC):
     acc = account(k)
     env = Env(params=params, mods=[(pol, acc)], population=(), tasks_per_block=0, seed=3)
     env._renew_offers()
-    tr = env.open(env.new_task(V=V, u_A=u, c_B=c), a, b, acc, pol)
+    tr = env.open(env.new_task(V=V, u_A=u, c_B=c), a, b, acc)
     env.run(0)
     return env, tr, acc
 
@@ -98,7 +98,7 @@ class TestEngineRules(unittest.TestCase):
         pol, acc = V0(fee_bp=0), account()
         env = Env(params=alone, mods=[(pol, acc)], population=(), tasks_per_block=0, seed=3)
         env._renew_offers()
-        env.open(env.new_task(V=V, u_A=U, c_B=C), Forced(accept=False), Forced(deliver=False, accept=False), acc, pol)
+        env.open(env.new_task(V=V, u_A=U, c_B=C), Forced(accept=False), Forced(deliver=False, accept=False), acc)
         acc.k_i = 0                                               # parou antes de julgar
         env.run(0)
         self.assertEqual(env.report()["mods"]["m"]["unpaid"], 1)
@@ -128,8 +128,8 @@ class TestEngineRules(unittest.TestCase):
         pol, acc = V0(fee_bp=0, kind="I"), account(k=4 * due(V, P0.d_bp))
         env = Env(params=P0, mods=[(pol, acc)], population=(), tasks_per_block=0, seed=1)
         env._renew_offers()
-        t1 = env.open(env.new_task(V=V, u_A=U, c_B=C), Forced(), Forced(deliver=False, accept=False), acc, pol)
-        t2 = env.open(env.new_task(V=V, u_A=U, c_B=C), Forced(), Forced(deliver=False, accept=False), acc, pol)
+        t1 = env.open(env.new_task(V=V, u_A=U, c_B=C), Forced(), Forced(deliver=False, accept=False), acc)
+        t2 = env.open(env.new_task(V=V, u_A=U, c_B=C), Forced(), Forced(deliver=False, accept=False), acc)
         acc.k_i = due(V, P0.d_bp) // 2                            # perdas em outro lugar
         env.run(0)
         self.assertFalse(t1.paid or t2.paid)

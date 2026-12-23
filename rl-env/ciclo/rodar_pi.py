@@ -3,7 +3,8 @@
 Uso, de dentro de rl-env/, com o pi instalado (npm install -g @earendil-works/pi-coding-agent) e a chave do
 provedor numa variável de ambiente:
     python3 -m ciclo.rodar_pi --saida ../../geracao-1
-    python3 -m ciclo.avaliar --candidato ../../geracao-1/clone --saida ../../geracao-1/avaliacao.md
+    python3 -m ciclo.avaliar --candidato ../../geracao-1/clone --log ../../geracao-1/log.jsonl \
+        --saida ../../geracao-1/avaliacao.md
 
 O agente trabalha num clone descartável, sem remoto, e recebe só a chave do provedor e o que a rede exige: nenhum
 outro segredo do seu ambiente. Mas ele executa comandos com as suas permissões e pode ler os seus arquivos. Para
@@ -11,6 +12,7 @@ isolá-lo de verdade, rode num container ou numa máquina à parte.
 """
 import argparse
 import json
+import math
 import os
 import signal
 import string
@@ -18,13 +20,16 @@ import subprocess
 import sys
 from collections import Counter
 
-from .avaliar import AQUI, CENARIOS, RAIZ
+from rlenv.worlds import SATS_PER_USD
+
+from .avaliar import AQUI, CENARIOS, RAIZ, br
 
 PASSAM = ("PATH", "LANG", "LC_ALL", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy",
           "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "NODE_OPTIONS")     # o que o Node precisa para achar a rede
 AJUSTES = {"httpIdleTimeoutMs": 900_000,                            # um modelo em fila pode levar minutos por resposta
            "retry": {"enabled": True, "maxRetries": 6, "baseDelayMs": 5_000, "maxAgentDelayMs": 120_000,
                      "provider": {"timeoutMs": 900_000}}}
+PRECOS = {"input": 0.15, "cacheRead": 0.03, "output": 0.50}          # US$ por milhão de tokens: GLM 5.3 Flash (§10.7)
 
 
 def ambiente(origem, casa, chave, variavel="NVIDIA_API_KEY"):
@@ -108,10 +113,22 @@ def resumir(linhas):
                 tokens={k: uso[k] for k in ("input", "cacheRead", "output", "reasoning")})
 
 
-def mostrar(r):
+def ler_precos(texto):
+    """"0.15,0.03,0.50" → preços da entrada, do cache e da saída, em US$ por milhão de tokens."""
+    return dict(zip(PRECOS, map(float, texto.split(",")), strict=True)) if texto else PRECOS
+
+
+def custo(tokens, precos=PRECOS):
+    """Os tokens em sats, arredondados para cima. O raciocínio já está nos gerados."""
+    usd = sum(tokens.get(k, 0) * v for k, v in precos.items()) / 1e6
+    return math.ceil(usd * SATS_PER_USD)
+
+
+def mostrar(r, precos=PRECOS):
     t = r["tokens"]
     print(f"{r['respostas']} respostas e {r['falhas']} falhas em {r['minutos']:.0f} min. Tokens: {t['output']} gerados "
-          f"({t['reasoning']} de raciocínio), {t['input']} de entrada e {t['cacheRead']} de entrada em cache.")
+          f"({t['reasoning']} de raciocínio), {t['input']} de entrada e {t['cacheRead']} de entrada em cache: "
+          f"{br(custo(t, precos), 0)} sats, que saem da carteira da política nova (§10.8).")
     print("Ferramentas:", ", ".join(f"{k} {n}" for k, n in r["ferramentas"].items()) or "nenhuma")
     print("\n" + (r["texto"] or "O agente parou sem escrever um resumo."))
 
@@ -130,10 +147,12 @@ def main(argv=None, raiz=RAIZ, origem=os.environ):
     ap.add_argument("--nova", default="V1", help="a classe que ele vai escrever")
     ap.add_argument("--limite", type=int, default=4 * 3600, help="segundos até interromper")
     ap.add_argument("--pi", default="pi", help="o executável do pi")
+    ap.add_argument("--precos", help="US$ por milhão de tokens lidos, do cache e gerados (padrão: 0.15,0.03,0.50)")
     a = ap.parse_args(argv)
+    precos = ler_precos(a.precos)
     if a.resumir:
         with open(a.resumir, encoding="utf-8", errors="replace") as fh:
-            return mostrar(resumir(fh))
+            return mostrar(resumir(fh), precos)
     if not a.saida:
         ap.error("diga a pasta em --saida")
     saida = os.path.abspath(a.saida)
@@ -144,10 +163,12 @@ def main(argv=None, raiz=RAIZ, origem=os.environ):
     clone, _ = preparar(raiz, a.commit, saida)
     codigo = rodar([a.pi, "--mode", "json", "--no-session", "--provider", a.provedor, "--model", a.modelo, "--thinking",
                     a.raciocinio, pedido(a.atual, a.nova)], clone, env, saida, a.limite)
-    print(f"O pi passou do limite de {a.limite} s e foi interrompido." if codigo is None else f"O pi saiu com {codigo}.")
+    interrompido = f"O pi passou do limite de {a.limite} s e foi interrompido."
+    print(interrompido if codigo is None else f"O pi saiu com {codigo}.")
     with open(os.path.join(saida, "log.jsonl"), encoding="utf-8", errors="replace") as fh:
-        mostrar(resumir(fh))
-    print(f"\nPara avaliar: python3 -m ciclo.avaliar --candidato {clone} --atual {a.atual} --nova {a.nova}")
+        mostrar(resumir(fh), precos)
+    print(f"\nPara avaliar: python3 -m ciclo.avaliar --candidato {clone} --log {os.path.join(saida, 'log.jsonl')}"
+          f" --atual {a.atual} --nova {a.nova}" + (f" --precos {a.precos}" if a.precos else ""))
 
 
 if __name__ == "__main__":

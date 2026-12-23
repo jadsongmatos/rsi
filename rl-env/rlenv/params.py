@@ -95,7 +95,9 @@ class Params:
     taker_fee_bp: int = 25         # e de B, que toma
     maker_txs: int = 1             # transações que cada lado paga por trade
     taker_txs: int = 1
-    op_cost: int = 0               # nó e inferência do moderador, em sats por bloco
+    op_cost: int = 0               # nó do moderador, em sats por bloco
+    decision_tokens: int = 0       # tokens que cada decisão do moderador gera
+    token_price: int = 0           # sats por milhão de tokens gerados, com a leitura do contexto embutida
     c_ref: int = 10_000            # satura w: com o padrão, cada trade pesa 1 (contagem)
     dao: bool = False              # DAO da Bisq (e BSQ) no laço: só com ela existe o tipo R
     dao_approve_bp: int = 9500
@@ -135,7 +137,8 @@ class Params:
             raise ValueError("exige 1 <= prazo mínimo <= prazo máximo")
         if not (0 < self.price_step_bp and 0 <= self.spread_max_bp < BP):
             raise ValueError("exige passo de preço > 0 e banda em [0, 100 %)")
-        if min(self.mining_fee, self.maker_fee_bp, self.taker_fee_bp, self.op_cost, self.taste_bp) < 0:
+        if min(self.mining_fee, self.maker_fee_bp, self.taker_fee_bp, self.op_cost, self.taste_bp,
+               self.decision_tokens, self.token_price) < 0:
             raise ValueError("custos e gosto não são negativos")
         if self.wallet_x and not 0 < self.wallet_x[0] <= self.wallet_x[1]:
             raise ValueError("exige 0 < menor carteira <= maior carteira")

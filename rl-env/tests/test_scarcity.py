@@ -34,7 +34,7 @@ class TestMoneyIsConserved(unittest.TestCase):
         burned = -sum(a.flows["lastro"] + a.flows["C_M"] for a in accs)
         burned += sum(pot(t.task.V, p.d_bp) for t in env.trades if t.outcome == "DPT")
         paid_out = sum(p.onchain(r, t.task.V) for t in env.trades for r in "AB")
-        paid_out -= sum(a.flows["on-chain"] + a.flows["operação"] for a in accs)
+        paid_out -= sum(a.flows["on-chain"] + a.flows["operação"] + a.flows["tokens"] for a in accs)
         self.assertEqual(brought + dao, left + burned + paid_out)
         for a in accs:                                            # e o extrato explica cada satoshi da carteira
             self.assertEqual(capital[a.mod_id] + sum(a.flows.values()), a.k_i, a.mod_id)
@@ -76,11 +76,53 @@ class TestOperatingCost(unittest.TestCase):
         env, acc = lone(V0(fee_bp=0), params, b=BTC)
         env._renew_offers()
         V = BTC // 10
-        tr = env.open(env.new_task(V=V, u_A=2 * V, c_B=0), Trader(), _Provoca(), acc, env.pol_of["m"])
+        tr = env.open(env.new_task(V=V, u_A=2 * V, c_B=0), Trader(), _Provoca(), acc)
         env.run(0)
         self.assertTrue(tr.paid)
         self.assertEqual(acc.k_i, BTC - due(V, params.d_bp) - 1000)
         self.assertEqual(acc.flows["on-chain"], -1000)
+
+
+class TestThinkingCosts(unittest.TestCase):
+    """§10.8: cada token que o moderador gera sai do saldo dele em BTC."""
+
+    CARO = dataclasses.replace(LIVRE, decision_tokens=1000, token_price=1_000_000)    # 1 sat por token
+
+    def test_every_decision_is_paid_in_tokens(self):
+        env, acc = lone(V0(fee_bp=0), self.CARO, b=BTC)
+        env.run(4)                                                 # por bloco: quanto queimar e que oferta fazer
+        self.assertEqual((acc.tokens, acc.flows["tokens"], acc.k_i), (8000, -8000, BTC - 8000))
+        env._renew_offers()
+        tr = env.open(env.new_task(V=BTC // 10, u_A=BTC, c_B=0), Trader(), _Provoca(), acc)
+        env.run(4)
+        self.assertTrue(tr.paid)
+        self.assertEqual(acc.tokens, 13_000)                       # e mais: mediar, julgar e pagar
+
+    def test_a_fraction_of_a_satoshi_is_not_lost(self):
+        params = dataclasses.replace(LIVRE, decision_tokens=2_234, token_price=2_312)
+        env, acc = lone(V0(), params, b=BTC)
+        for n in range(1, 40):
+            env.think(acc, 2_234)
+            self.assertEqual(-acc.flows["tokens"], n * 2_234 * 2_312 // 1_000_000)
+
+    def test_thinking_can_exhaust_the_wallet(self):
+        env, acc = lone(V0(services={"M"}), self.CARO, k=4_500)
+        env.run(9)
+        self.assertEqual((acc.k_i, acc.failed_at, acc.tokens), (0, 2, 5000))   # paga o que tem, para e não pensa mais
+
+    def test_the_model_sees_what_thinking_costs(self):
+        env, acc = lone(V0(), self.CARO, b=BTC)
+        env.run(1)
+        me = env.me(acc)
+        self.assertEqual((me.tokens, me.token_price), (acc.tokens, 1_000_000))
+
+    def test_the_price_comes_from_a_real_run(self):
+        """T17d: a rodada do GLM 5.3 Flash gerou 42.444 tokens em 19 respostas, e a leitura entra no preço."""
+        usd = (159_090 * 0.15 + 721_152 * 0.03 + 42_444 * 0.50) / 1e6
+        p = ESCASSO.params
+        self.assertEqual(p.decision_tokens, round(42_444 / 19))
+        self.assertAlmostEqual(p.token_price, usd * SATS_PER_USD / 42_444 * 1e6, delta=1)
+        self.assertEqual((FARTO.params.decision_tokens, FARTO.params.token_price), (0, 0))
 
 
 class _Provoca(Trader):
@@ -157,7 +199,7 @@ class TestWithoutBSQ(unittest.TestCase):
             params = dataclasses.replace(LIVRE, dao=dao, dao_approve_bp=BP)
             env, acc = lone(V0(fee_bp=0), params, b=BTC)
             env._renew_offers()
-            tr = env.open(env.new_task(V=V, u_A=2 * V, c_B=0), Trader(), _Provoca(), acc, env.pol_of["m"])
+            tr = env.open(env.new_task(V=V, u_A=2 * V, c_B=0), Trader(), _Provoca(), acc)
             env.run(0)
             got[dao] = (tr.money("A", params), acc.k_i)
         D = due(V, LIVRE.d_bp)
@@ -259,7 +301,8 @@ class TestWealth(unittest.TestCase):
         """O mais pobre queima o lastro, cobre o menor trade do mercado e não falha no primeiro bloco."""
         p, smallest = ESCASSO.params, min(ESCASSO.sizes) * 9 // 10
         need = due(smallest, p.d_bp)
-        self.assertEqual(ESCASSO.floor, need * BP // p.theta_bp + need * BP // p.eta_bp + 36 * p.op_cost)   # um trimestre
+        trimestre = 36 * p.op_cost
+        self.assertEqual(ESCASSO.floor, need * BP // p.theta_bp + need * BP // p.eta_bp + trimestre)
         self.assertEqual(self.xs[-1], ESCASSO.floor)
         self.assertAlmostEqual(self.xs.count(ESCASSO.floor) / len(self.xs), 0.2, delta=0.02)
         env = Env(p, [(V0(), ModAccount("m", 0, ESCASSO.floor, BTC, 0))], ESCASSO.population, 0, 0.0,
@@ -302,8 +345,8 @@ class TestWorlds(unittest.TestCase):
         self.assertTrue(89.5 / 3874 <= mean <= 290.5 / 6517, mean)  # média por trade em 10/2026 e em 10/2025
         self.assertLessEqual(max(w.sizes) * 11 // 10, p.v_teto)
         self.assertEqual(p.v_teto, BTC // 4)                        # MAX_TRADE_LIMIT da mainnet
-        month = 12 * p.op_cost / SATS_PER_USD                       # 12 blocos de 2,5 dias
-        self.assertTrue(45 <= month <= 55, month)
+        month = 12 * p.op_cost / SATS_PER_USD                       # 12 blocos de 2,5 dias, só o servidor
+        self.assertTrue(30 <= month <= 45, month)
         env = replace(w, sigma=0).env({"m": V0()}, 0)                # a carteira média
         self.assertEqual({(a.k_i, a.b_i) for a in env.acc_of.values()}, {(w.capital, 0)})
         self.assertEqual(len(env.mods), 1 + w.rivals)

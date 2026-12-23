@@ -40,4 +40,6 @@ class ModView:
     theta_bp: int         # cobertura agregada = min(θ·B_i, η·K_i) (§8.3)
     eta_bp: int
     op_cost: int          # o que ficar no ar custa por bloco
+    tokens: int           # tokens que gerou até aqui: cada um sai da carteira (§10.8)
+    token_price: int      # sats por milhão de tokens gerados
     mining_fee: int       # o que cada transação própria custa

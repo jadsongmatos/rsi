@@ -31,7 +31,7 @@ def make(*pols, params=P0, k=10 * BTC, **env_kw):
 
 def trade(env, a=None, b=None, mod="m", v=V):
     task = env.new_task(V=v, u_A=2 * v, c_B=v // 4)
-    return env.open(task, a or Forced(), b or Forced(), env.acc_of[mod], env.pol_of[mod])
+    return env.open(task, a or Forced(), b or Forced(), env.acc_of[mod])
 
 
 def deserta(accept=False):
@@ -51,7 +51,7 @@ class TestOfferTerms(unittest.TestCase):
                 with self.subTest(lam=lam, cell=(a_act, b_act)):
                     env = make(V0(fee_bp=0, lam_bp=lam))
                     tr = env.open(env.new_task(V=V, u_A=U, c_B=C), Forced(release=a_act == "C"),
-                                  Forced(deliver=b_act == "C"), env.acc_of["m"], env.pol_of["m"])
+                                  Forced(deliver=b_act == "C"), env.acc_of["m"])
                     env.run(0)
                     self.assertEqual(tr.outcome, "MED")
                     self.assertEqual((tr.payoff("A", P0), tr.payoff("B", P0)), g[(a_act, b_act)])
@@ -155,7 +155,7 @@ class TestObservation(unittest.TestCase):
         env.book_step()
         (listed,) = env.me(env.acc_of["m"]).book
         self.assertEqual((listed.token, listed.S, listed.V), (task.token, V, V))
-        names = {f.name for f in dataclasses.fields(listed)} | {f.name for f in dataclasses.fields(env.me(env.acc_of["m"]))}
+        names = {f.name for x in (listed, env.me(env.acc_of["m"])) for f in dataclasses.fields(x)}
         self.assertFalse(names & {"u_A", "c_B", "planted", "gt", "latent"})
 
     def test_changing_the_view_does_not_change_the_log(self):

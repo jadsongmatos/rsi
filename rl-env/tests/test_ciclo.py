@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import math
 import os
 import shlex
 import subprocess
@@ -29,8 +30,8 @@ def checar(fonte):
     return checar_codigo(ORIGINAL, fonte, NOVA)
 
 
-def mede(fonte, cenarios):
-    return medir(RL_ENV, fonte, cenarios, range(2), blocos=8, nova=NOVA)
+def mede(fonte, cenarios, **kw):
+    return medir(RL_ENV, fonte, cenarios, range(2), blocos=8, nova=NOVA, **kw)
 
 
 def linhas(G, gt=None, parou=0, sem_pagamento=0):
@@ -214,6 +215,15 @@ class TestMedir(unittest.TestCase):
         self.assertGreater(sum(r["trades"] for r in dados["padrão"]["nova"]), 0)
         self.assertEqual(decidir(dados)[0], False)
 
+    def test_the_tokens_spent_writing_it_come_out_of_its_wallet(self):
+        """§10.8: a carteira sorteada é a mesma, mas a política nova já entra tendo pago os tokens da escrita."""
+        dados = mede(nova(), {"padrão": {}}, escrita=1_000)["padrão"]
+        for antes, depois in zip(dados["atual"], dados["nova"]):
+            self.assertEqual(antes["entrada"], depois["entrada"])
+            self.assertEqual(depois["tokens"] - antes["tokens"], 1_000)
+        caro = mede(nova(), {"padrão": {}}, escrita=10 ** 12)["padrão"]["nova"]
+        self.assertEqual([(r["trades"], r["bankrupt"], r["k_i"]) for r in caro], [(0, 1, 0)] * 2)
+
     def test_current_policy_and_rivals_come_from_the_base(self):
         """Mesmo que o arquivo do candidato estrague a própria cópia da V0, ele é medido contra a do repositório."""
         sabotado = mede(nova(depois="V0.make_offer = lambda self, me, taus: None\nBASELINES[\"v0\"] = V0"),
@@ -293,6 +303,17 @@ class TestRodarPi(unittest.TestCase):
         self.assertEqual(r, dict(respostas=2, falhas=1, ferramentas={"bash": 1}, texto="fim", minutos=2,
                                  tokens=dict(input=11, cacheRead=7, output=7, reasoning=3)))
 
+    def test_tokens_have_a_price_in_satoshis(self):
+        """A geração 1, escrita pelo GLM 5.3 Flash: US$ 0,067 pelo preço de tabela, que inclui o que ele leu."""
+        gastos = dict(input=159_090, cacheRead=721_152, output=42_444, reasoning=36_776)   # o raciocínio está no output
+        self.assertEqual(rodar_pi.custo(gastos), 99)
+        self.assertEqual(rodar_pi.custo(gastos, dict(input=0, cacheRead=0, output=10)), math.ceil(0.42444 * 1_471))
+        self.assertEqual(rodar_pi.custo({}), 0)
+        tela = io.StringIO()
+        with contextlib.redirect_stdout(tela):
+            rodar_pi.mostrar(dict(respostas=1, falhas=0, ferramentas={}, texto="fim", minutos=1, tokens=gastos))
+        self.assertIn("99 sats", tela.getvalue())
+
     def test_a_whole_run_with_a_fake_pi(self):
         """Clone sem remoto, entrada fechada, HOME próprio, e a chave não aparece em lugar nenhum da saída."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -322,6 +343,7 @@ class TestRodarPi(unittest.TestCase):
             self.assertNotIn("GH_TOKEN", le("clone", "nomes.txt"))
             self.assertIn("pronto", tela.getvalue())
             self.assertIn("saiu com 0", tela.getvalue())
+            self.assertIn(f"--log {os.path.join(saida, 'log.jsonl')}", tela.getvalue())
             self.assertNotIn(self.CHAVE, tela.getvalue() + le("log.jsonl") + le("erros.txt"))
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 rodar_pi.main(["--saida", os.path.join(raiz, "dentro"), "--pi", pi, "--chave", "MINHA_CHAVE"],

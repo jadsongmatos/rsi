@@ -1,11 +1,11 @@
 """Mundos de treino (§10.7, T17): quanto existe de cada recurso, e de onde saiu cada número.
 
 ESCASSO é o padrão. Tudo é em BTC: não há BSQ nem DAO que reponha o que o moderador paga. Ele entra com uma
-carteira só, e dela saem o lastro, os vereditos, a mineração e o custo de ficar no ar. Quem entra com muito
-dinheiro tem pouco motivo para trabalhar, então as carteiras são sorteadas de uma log-normal em que 20 % dos
-moderadores ficam com 80 % dos BTC: a maioria entra com pouco. A demanda é disputada com rivais, e os traders
-também têm carteiras desiguais. FARTO é o controle: lastro e capital de presente, iguais para todos, DAO que
-reembolsa e nenhum rival, como o simulador era antes.
+carteira só, e dela saem o lastro, os vereditos, a mineração, o custo de ficar no ar e cada token que ele gera
+para decidir. Quem entra com muito dinheiro tem pouco motivo para trabalhar, então as carteiras são sorteadas
+de uma log-normal em que 20 % dos moderadores ficam com 80 % dos BTC: a maioria entra com pouco. A demanda é
+disputada com rivais, e os traders também têm carteiras desiguais. FARTO é o controle: lastro e capital de
+presente, iguais para todos, DAO que reembolsa e nenhum rival, como o simulador era antes.
 
 As fontes, com data e link, estão no §10.7 da spec. O que não tem fonte está marcado como suposição.
 """
@@ -68,7 +68,9 @@ ESCASSO = World(
         mining_fee=400,                       # ~200 vB a 2 sat/vB, o mínimo da Bisq para trades
         maker_fee_bp=15, taker_fee_bp=115,    # taxas da Bisq pagas em BTC
         maker_txs=1, taker_txs=3,
-        op_cost=6_000,                        # US$ 49 por mês: servidor com nó completo e inferência
+        op_cost=4_600,                        # US$ 38 por mês: servidor com nó completo
+        decision_tokens=2_234,                # tokens por resposta e custo por milhão deles, com a leitura:
+        token_price=2_312,                    # medidos na rodada real do GLM 5.3 Flash (98 sats em 19 respostas)
         c_ref=5_000,                          # todo trade a partir de V_piso pesa 1: G_i é contagem
         v_teto=BTC // 4,                      # teto atual por trade na Bisq
         wallet_x=(1, 10)),                    # suposição
@@ -77,7 +79,7 @@ ESCASSO = World(
     rate=8.0,                                 # suposição: ocupa em média ~3/4 da cobertura dos quatro
     capital=33 * BTC // 100,                  # na média, o lastro do v0 vale o bond de um mediador da Bisq
     sigma=SIGMA_80_20,                        # 20 % dos moderadores entram com 80 % dos BTC
-    floor=2_014_875,                          # cobre o menor trade (D/θ + D/η) e um trimestre no ar
+    floor=1_964_475,                          # cobre o menor trade (D/θ + D/η) e um trimestre no ar
     rivals=3)
 
 FARTO = World(

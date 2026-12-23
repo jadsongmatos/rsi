@@ -5,7 +5,7 @@ não manda em mais nada: o ambiente avaliado é o do commit base, a política at
 se aproveita o texto desse arquivo.
 
 Uso, de dentro de rl-env/:
-    python3 -m ciclo.avaliar --candidato CLONE --saida relatorio.md
+    python3 -m ciclo.avaliar --candidato CLONE --log LOG_DO_PI --saida relatorio.md
 
 A conferência do código pega o que é fácil de esconder, mas não é um sandbox: leia o diff antes de aceitar.
 """
@@ -228,14 +228,14 @@ def checar_codigo(original, candidato, nova="V1"):
 
 
 # ── validação: a nova contra a atual ──
-def medir(rl_env, fonte, cenarios, sementes, blocos=60, atual="v0", nova="V1", limite=3600):
+def medir(rl_env, fonte, cenarios, sementes, blocos=60, atual="v0", nova="V1", limite=3600, escrita=0):
     """{cenário: {"atual": [...], "nova": [...]}}, uma linha por semente.
 
     As duas ocupam a mesma cadeira do mercado, com a mesma carteira de entrada, os mesmos rivais e as mesmas
     tarefas. A nova entra como rlenv/candidato.py, então a atual e os rivais vêm sempre do moderators.py do
-    repositório.
+    repositório. `escrita` são os sats de tokens que ela custou: saem da carteira de entrada dela (§10.8).
     """
-    jobs = [dict(cen, cenario=nome, lado=lado, seed=seed, blocos=blocos)
+    jobs = [dict(cen, cenario=nome, lado=lado, seed=seed, blocos=blocos, escrita=escrita if lado == "nova" else 0)
             for nome, cen in cenarios.items() for lado in ("atual", "nova") for seed in sementes]
     jobs = [dict(job, i=i) for i, job in enumerate(jobs)]
     n = min(4, os.cpu_count() or 1, len(jobs))
@@ -359,7 +359,8 @@ def testar(arvore):
     return r.returncode == 0, ", ".join(linhas) or "sem saída"
 
 
-def avaliar(candidato, commit="HEAD", atual="v0", nova="V1", sementes=40, inicio=None, blocos=60, raiz=RAIZ):
+def avaliar(candidato, commit="HEAD", atual="v0", nova="V1", sementes=40, inicio=None, blocos=60, raiz=RAIZ,
+            escrita=0):
     """Todas as etapas; devolve (aceita?, relatório em Markdown, dados)."""
     inicio = random.SystemRandom().randrange(10 ** 6, 10 ** 9) if inicio is None else inicio
     commit = subprocess.run(["git", "rev-parse", "--short", commit], cwd=raiz, capture_output=True, text=True,
@@ -390,7 +391,7 @@ def avaliar(candidato, commit="HEAD", atual="v0", nova="V1", sementes=40, inicio
                     fh.write(original)
                 try:
                     dados = medir(os.path.join(base, "rl-env"), fonte, CENARIOS, range(inicio, inicio + sementes),
-                                  blocos, atual, nova)
+                                  blocos, atual, nova, escrita=escrita)
                 except CandidatoQuebrou as e:
                     viol.append("quebrou na validação")
                     rel.append(f"\n```\n{e}\n```")
@@ -400,7 +401,9 @@ def avaliar(candidato, commit="HEAD", atual="v0", nova="V1", sementes=40, inicio
     if dados:
         rel += [f"\n## Validação\n\nCommit `{commit}`, mundo escasso, {blocos} blocos, sementes {inicio} a "
                 f"{inicio + sementes - 1}. As duas ocupam a mesma cadeira, com a mesma carteira de entrada, os mesmos "
-                "rivais e as mesmas tarefas; diferenças pareadas por semente, média e IC de 95 %.\n", *tabela(dados)]
+                "rivais e as mesmas tarefas; diferenças pareadas por semente, média e IC de 95 %. "
+                f"Escrever a nova custou {br(escrita, 0)} sats de tokens, que ela já entra tendo pago (§10.8).\n",
+                *tabela(dados)]
     ok, motivos = decidir(dados, viol, testes_ok)
     ok = ok and dados is not None
     rel += ["\n## Decisão\n", f"Regra (§10.6): {REGRA}. Lucro e capital não entram.\n",
@@ -417,9 +420,16 @@ def main(argv=None):
     ap.add_argument("--sementes", type=int, default=40, help="quantas sementes por cenário")
     ap.add_argument("--inicio", type=int, help="a primeira semente; sem ela, sorteia uma que o agente não viu")
     ap.add_argument("--blocos", type=int, default=60)
+    ap.add_argument("--log", help="o log.jsonl do pi que a escreveu: os tokens saem da carteira dela (§10.8)")
+    ap.add_argument("--precos", help="US$ por milhão de tokens lidos, lidos do cache e gerados, como 0.15,0.03,0.50")
     ap.add_argument("--saida", help="arquivo .md do relatório; os dados por semente vão para o .json ao lado")
     a = ap.parse_args(argv)
-    ok, texto, dados = avaliar(a.candidato, a.commit, a.atual, a.nova, a.sementes, a.inicio, a.blocos)
+    escrita = 0
+    if a.log:
+        from .rodar_pi import custo, ler_precos, resumir
+        with open(a.log, encoding="utf-8", errors="replace") as fh:
+            escrita = custo(resumir(fh)["tokens"], ler_precos(a.precos))
+    ok, texto, dados = avaliar(a.candidato, a.commit, a.atual, a.nova, a.sementes, a.inicio, a.blocos, escrita=escrita)
     if a.saida:
         with open(a.saida, "w", encoding="utf-8") as fh:
             fh.write(texto)
