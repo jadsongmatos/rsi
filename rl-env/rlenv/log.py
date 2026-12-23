@@ -26,6 +26,9 @@ class ModStats:
     bankrupt: int = 0
     betrayed: int = 0        # traições: podia cumprir o que devia a alguém e não cumpriu (§7.4)
     retaliated: int = 0      # respostas: não cumpriu com quem o tinha traído, uma por traição (T19)
+    rep_burned: int = 0      # vítimas traídas: cada uma queima a reputação dele (T19c)
+    free_work: int = 0       # cooperações de graça que abateram o que ele devia para recuperar a reputação (T19c)
+    redeemed: int = 0        # as que o trabalho de graça já quitou
     # encaminhamento (T18)
     forwarded: int = 0       # tarefas que não podia moderar e passou a quem pode, com o aval do dono
     fwd_cc: int = 0          # as que terminaram em (C, C)
@@ -48,8 +51,8 @@ class ModStats:
         return replace(self, by_tau=dict(self.by_tau))
 
     def sigma_hat(self, a=1, b=1):
-        """σ estimada: Beta(a, b) sobre pagos / devidos."""
-        return (self.paid + a) / (self.owed + a + b)
+        """σ estimada: Beta(a, b) sobre pagos / devidos, sem as traições que o trabalho de graça já quitou."""
+        return (self.paid + a) / (self.owed - self.redeemed + a + b)
 
     def refund_hat(self, a=1, b=1):
         """Chance estimada de M devolver F_intake quando deve (garantia R_M)."""

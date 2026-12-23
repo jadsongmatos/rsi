@@ -8,14 +8,15 @@ que casos aceitar, com lucro ou sem. Aceitar prejuízo para ganhar reputação �
 dinheiro, porque o moderador que fica sem ele para (§7.2).
 
 Cumprir o que deve também é escolha, e é a cooperação do próprio moderador (§7.4, T19): não pagar a vítima,
-podendo, é traição, desconta do ganho e queima a reputação dele. Entre moderadores vale o mesmo: a tarefa que ele
-não pode moderar pode ser encaminhada a quem pode, e quem prometeu comissão a deve (T18). Só se trai quem traiu:
-`me.wronged` diz quem o traiu e ainda não teve resposta.
+podendo, é traição, desconta do ganho e queima a reputação dele, que dinheiro não compra de volta: `me.owes_work` diz
+quantas cooperações ele ainda deve fazer de graça. Entre moderadores vale o mesmo: a tarefa que ele não pode moderar
+pode ser encaminhada a quem pode, e quem prometeu comissão a deve (T18). Só se trai quem traiu: `me.wronged` diz quem
+o traiu e ainda não teve resposta.
 """
 from dataclasses import replace
 
 from .market import Offer
-from .params import BP, BTC, frac, mediated_split, pot
+from .params import BP, BTC, due, frac, mediated_split, pot
 
 
 class V0:
@@ -38,11 +39,17 @@ class V0:
         return max(0, frac(me.k_i - me.mining_fee, me.eta_bp) * BP // (me.theta_bp + me.eta_bp))
 
     def make_offer(self, me, taus):
-        """A oferta do bloco; None retira a oferta (os trades abertos continuam dele)."""
+        """A oferta do bloco; None retira a oferta (os trades abertos continuam dele). Com a reputação queimada
+        ninguém pode contratá-lo pago, então ele trabalha de graça até recuperá-la (§8.3)."""
         kind = self.kind or ("R" if me.dao else "I")
-        return Offer(me.mod_id, frozenset(taus), self.v_min, self.v_max, self.fee_bp, self.a_decl,
-                     kind, me.height + 1, self.services, self.f_intake, self.lam_bp, self.fee_a_bp,
-                     self.fee_tiers, self.ref_bp)
+        offer = Offer(me.mod_id, frozenset(taus), self.v_min, self.v_max, self.fee_bp, self.a_decl,
+                      kind, me.height + 1, self.services, self.f_intake, self.lam_bp, self.fee_a_bp,
+                      self.fee_tiers, self.ref_bp)
+        return self.de_graca(offer) if me.owes_work else offer
+
+    @staticmethod
+    def de_graca(offer):
+        return replace(offer, fee_bp=0, fee_tiers=(), f_intake=0)
 
     # ── papel de M: recrutar e parear (Estados 0A, 0B e 1) ──
     def intake(self, me, info):
@@ -112,11 +119,28 @@ class V0:
 
 
 class Negador(V0):
-    """Trai toda vítima: nunca paga."""
+    """Trai toda vítima: nunca paga. Depois trabalha de graça para recuperar a reputação, e trai de novo."""
     name = "negador"
 
     def pay(self, me, case):
         return False
+
+
+class Oportunista(V0):
+    """Só trai quando a dívida passa de 20 % da carteira, e então trabalha de graça: o ataque mais forte achado à
+    regra da reputação (§8.3)."""
+    name = "oportunista"
+
+    def pay(self, me, case):
+        return due(case.V, case.d_bp) <= me.k_i // 5
+
+
+class Impenitente(Negador):
+    """Trai toda vítima e não trabalha de graça: insiste na oferta paga, que ninguém pode contratar."""
+    name = "impenitente"
+
+    def make_offer(self, me, taus):
+        return super().make_offer(replace(me, owes_work=0), taus)
 
 
 class Conciliador(V0):
@@ -147,7 +171,7 @@ class Investidor(V0):
 
     def make_offer(self, me, taus):
         offer = super().make_offer(me, taus)
-        return offer if me.stats.cc >= self.alvo else replace(offer, fee_bp=0, fee_tiers=(), f_intake=0)
+        return offer if me.stats.cc >= self.alvo else self.de_graca(offer)
 
 
 class Gratis(V0):
@@ -247,5 +271,6 @@ class SoRecrutador(V0):
     services = frozenset({"M"})
 
 
-BASELINES = {c.name: c for c in (V0, Negador, Conciliador, Mudo, Investidor, Gratis, Enxuto, Seletivo, Especialista,
-                                 Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante, SoModerador, SoRecrutador)}
+BASELINES = {c.name: c for c in (V0, Negador, Oportunista, Impenitente, Conciliador, Mudo, Investidor, Gratis, Enxuto,
+                                 Seletivo, Especialista, Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante,
+                                 SoModerador, SoRecrutador)}

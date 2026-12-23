@@ -16,7 +16,7 @@ import statistics
 from dataclasses import replace
 
 from .moderators import BASELINES
-from .params import BTC
+from .params import BTC, Params
 from .worlds import ESCASSO, WORLDS
 
 FLOWS = ("taxa", "comissão", "veredito", "reembolso", "lastro", "operação", "tokens", "on-chain", "F_intake", "bônus",
@@ -112,6 +112,8 @@ def main(argv=None):
     ap.add_argument("--sem-banda", action="store_true", help="controle R3: o Signer não exige a banda de R_τ")
     ap.add_argument("--sem-encaminhar", action="store_true", help="controle: ninguém encaminha tarefa a outro "
                     "moderador")
+    ap.add_argument("--trabalhos-de-graca", type=int, default=Params.free_work, help="cooperações de graça que "
+                    "recuperam a reputação, por vítima traída (padrão: %(default)s)")
     ap.add_argument("--pronto-a", type=float, default=1.0, help="fração de A com pedido ou oferta aberta")
     ap.add_argument("--pronto-b", type=float, default=1.0)
     ap.add_argument("--intake", type=float, default=0.5, help="fração dos lados prontos que pedem a um M")
@@ -121,6 +123,7 @@ def main(argv=None):
         w = replace(w, params=replace(w.params, dao=True, bsq_price_bp=9_210))
     w = replace(
         w, params=replace(w.params, band_enforced=not a.sem_banda, forwarding=not a.sem_encaminhar,
+                          free_work=a.trabalhos_de_graca,
                           ready_a_bp=round(a.pronto_a * 10_000), ready_b_bp=round(a.pronto_b * 10_000),
                           intake_bp=round(a.intake * 10_000)),
         population=parse_pop(a.populacao) if a.populacao else w.population,
@@ -152,6 +155,9 @@ def main(argv=None):
           [[m, *cells(m, "G"), *diff(m, lambda x: x[0]["G"]),
             *cells(m, "gt", "trades", "cc", "med", "arb", "paid", "denied", "defaulted", "betrayed"), failures(rows[m])]
            for m in mods])
+    if any(r["rep_burned"] for m in mods for r in rows[m]):
+        table(("moderador", "reputação queimada", "trabalhos de graça", "traições quitadas", "trabalhos que deve"),
+              [[m, *cells(m, "rep_burned", "free_work", "redeemed", "owes_work")] for m in mods])
     if w.sigma:
         lo, mid, hi = (f"{x / BTC:.3f}".replace(".", ",") for x in (w.floor, w.median, w.capital))
         table(("G_i por carteira de entrada", f"mínimo, {lo} BTC", f"até {mid}", f"até {hi}", "acima"),

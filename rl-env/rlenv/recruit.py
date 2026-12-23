@@ -52,7 +52,9 @@ class Recruiting:
     """Mixin do Env com o papel de M."""
 
     def recruiters(self):
-        return [acc for _, acc in self.mods if acc.active(self.height) and "M" in acc.offer.services]
+        """Quem oferece recrutar. Com a reputação queimada, só de graça (§8.3)."""
+        return [acc for _, acc in self.mods if acc.active(self.height) and "M" in acc.offer.services
+                and not (acc.owes_work and acc.offer.f_intake)]
 
     def info(self, pair):
         return PairInfo(pair.pid, pair.task.tau, pair.task.V, pair.ready["A"], pair.ready["B"],

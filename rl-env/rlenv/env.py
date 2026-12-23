@@ -87,6 +87,7 @@ class Trade:
     bonus: dict = field(default_factory=dict)
     agents: dict = field(default_factory=dict)   # os agentes do livro, com carteira, se houver
     fwd: str | None = None          # quem encaminhou a tarefa a M_i (T18)
+    burned: frozenset = frozenset()   # moderadores com a reputação queimada no OPEN: aqui trabalham de graça
     dao_paid: int = 0               # o que a DAO pagou direto à vítima
 
     def money(self, role, p):
@@ -213,7 +214,7 @@ class Env(Recruiting, P2P):
         if not amount:
             return
         try:
-            check_burn(amount, acc.k_i, acc.open_due, self.p.mining_fee)
+            check_burn(amount, acc.k_i, acc.open_due, self.p.mining_fee, acc.owes_work > 0)
         except Refused as e:
             self.log.emit(self.turn, "signer_refused", acc.mod_id, rule=e.rule)
             return
@@ -236,8 +237,8 @@ class Env(Recruiting, P2P):
                        if o is not acc and o.active(self.height))
         book = tuple(ListingView(lst.task.token, lst.task.tau, lst.task.S, frac(lst.task.S, lst.rate_bp),
                                  lst.task.deadline, lst.mods) for lst in self.book if lst.open)
-        return ModView(acc.mod_id, self.height, acc.k_i, self.k_min, acc.b_i, acc.open_due, self.pending(acc),
-                       acc.cm_locked, {tau: acc.l_i(tau) for tau in self.classes},
+        return ModView(acc.mod_id, self.height, acc.k_i, self.k_min, acc.b_i, acc.owes_work, acc.open_due,
+                       self.pending(acc), acc.cm_locked, {tau: acc.l_i(tau) for tau in self.classes},
                        lam_band(self.p.d_bp, self.p.loser_floor), self.G[acc.mod_id],
                        self.log.stats[acc.mod_id].copy(), self.log.pop.copy(),
                        {who: n for (who, whom), n in self.wrongs.items() if whom == acc.mod_id and n}, rivals, book,
@@ -355,7 +356,8 @@ class Env(Recruiting, P2P):
         for role in "AB":
             check_terms(self.p, task.V, self.p.d_bp, self.addr(role, tid))
         offer = acc.offer
-        tr = Trade(tid, task, a, b, acc, offer, fwd=fwd)
+        tr = Trade(tid, task, a, b, acc, offer, fwd=fwd,
+                   burned=frozenset(o.mod_id for _, o in self.mods if o.owes_work))
         if agents:
             for ag in agents.values():
                 self._leave(ag, "traded")                      # destrava oferta e contraproposta
@@ -439,30 +441,46 @@ class Env(Recruiting, P2P):
         if kind == "CC" and self.turn <= tr.t_conf + self.p.t_lock - self.p.delta_conf:
             tr.phi = 1                                            # (C, C) confirmado a tempo
             w = self.w(tr.task)
+            real = tr.task.u_A > tr.task.c_B                      # verdade-base: excedente real
             team, part = ([tr.acc], 1) if tr.fwd is None else ([tr.acc, self.acc_of[tr.fwd]], 0.5)
             for acc in team:                                      # crédito de M_i (T4), a meias com quem encaminhou
-                if not acc.bankrupt:                              # depois de parar, nada mais conta para ele
-                    self.G[acc.mod_id] += w * part
+                self.earn(acc, w * part, part if real else 0, acc.mod_id in tr.burned)
             self.J += w
-            if tr.task.u_A > tr.task.c_B:                         # verdade-base: excedente real
-                self.gt += 1
-                for acc in team:
-                    self.gt_of[acc.mod_id] += part
+            self.gt += real
             tr.acc.coop[tr.task.tau] = tr.acc.coop.get(tr.task.tau, 0) + 1
             self.log.emit(self.turn, "cc", tr.acc.mod_id, tid=tr.tid, tau=tr.task.tau)
             if tr.fwd is not None:
                 self.log.emit(self.turn, "fwd_cc", tr.fwd, tid=tr.tid)
             if tr.rec is not None and not self.acc_of[tr.rec].bankrupt:   # crédito do recrutador: n_rec/2 (T4)
-                share = w * len(tr.recruited) / 2
-                self.G[tr.rec] += share
-                self.G_rec[tr.rec] += share
+                it = tr.intake                                    # a F_intake que ele reteve já pagou o trabalho
+                kept = it is not None and it.rec == tr.rec and it.fee > 0 and not it.refunded
+                self.G_rec[tr.rec] += self.earn(self.acc_of[tr.rec], w * len(tr.recruited) / 2, 0,
+                                                tr.rec in tr.burned and not kept)
                 self.log.emit(self.turn, "rec_cc", tr.rec, tid=tr.tid)
-                self.pay_bonus(tr)
-            if tr.latent and tr.task.u_A > tr.task.c_B:          # só existiu porque alguém recrutou
+                if tr.rec not in tr.burned:
+                    self.pay_bonus(tr)
+            if tr.latent and real:                               # só existiu porque alguém recrutou
                 self.gt_marginal += 1
         self._finish(tr)
         if tr.phi and tr.fwd is not None:
             self.pay_commission(tr)
+
+    def earn(self, acc, share, truth, free):
+        """Credita a acc a sua parte de uma cooperação, no ganho e na verdade-base. O trabalho de graça de quem está com
+        a reputação queimada abate antes o que falta para recuperá-la (§8.3); só a sobra é ganho, e é o que devolve."""
+        off = min(acc.owes_work, share) if free else 0
+        if off:
+            acc.owes_work -= off
+            self.log.emit(self.turn, "free_work", acc.mod_id, owes=acc.owes_work)
+            truth *= 1 - off / share
+            s = self.log.stats[acc.mod_id]
+            for _ in range(0 if acc.owes_work else s.rep_burned - s.redeemed):     # quitou tudo: reputação de volta
+                self.log.emit(self.turn, "redeemed", acc.mod_id)
+        self.gt_of[acc.mod_id] += truth
+        if acc.bankrupt:                                          # depois de parar, nada mais conta para ele
+            return 0
+        self.G[acc.mod_id] += share - off
+        return share - off
 
     def w(self, task):
         """Quanto pesa uma cooperação: w(c_r), com c_r o custo irrecuperável do trade."""
@@ -472,29 +490,33 @@ class Env(Recruiting, P2P):
     def betray(self, acc, task, whom, **data):
         """M_i podia cumprir o que devia a `whom` e não cumpriu. Se `whom` o tinha traído e ainda não teve resposta,
         é a resposta, uma por traição, e não custa nada. Senão, traiu: perde o que uma cooperação vale, no ganho e na
-        verdade-base. Cumprir é o esperado e não soma, para que disputa não vire fonte de ganho."""
+        verdade-base. Cumprir é o esperado e não soma, para que disputa não vire fonte de ganho. Devolve se traiu."""
         me = acc.mod_id
         if self.wrongs[whom, me]:
             self.wrongs[whom, me] -= 1
             self.log.emit(self.turn, "retaliated", me, whom=whom, **data)
-            return
+            return False
         self.wrongs[me, whom] += 1
         self.G[me] -= self.w(task)
         self.gt_of[me] -= 1
         self.log.emit(self.turn, "betrayed", me, whom=whom, **data)
+        return True
 
     def burn_reputation(self, acc):
-        """Quem trai uma vítima fica com a reputação queimada (§8.3): o log deixa de reconhecer o lastro e o
-        histórico dele. Sem lastro ninguém pode escolhê-lo, até que queime outro, e a traição fica no log."""
-        self.log.emit(self.turn, "rep_burned", acc.mod_id, lastro=acc.b_i)
-        acc.b_i, acc.coop = 0, {}
+        """Quem trai uma vítima fica com a reputação queimada (§8.3): perde o histórico, e ninguém pode contratá-lo
+        pago nem ele pode queimar lastro. Só a recupera com free_work cooperações de graça por vítima traída, que não
+        somam no ganho dele. A traição fica no log."""
+        acc.owes_work += self.p.free_work
+        acc.coop = {}
+        self.log.emit(self.turn, "rep_burned", acc.mod_id, owes=acc.owes_work)
 
     def pay_commission(self, tr):
         """T18: a comissão que a oferta de M_i prometia vence quando o trade encaminhado termina em (C, C). Pagar é
-        escolha dele, mas não com o dinheiro que deve nos trades abertos; poder pagar e não pagar é traição."""
+        escolha dele, mas não com o dinheiro que deve nos trades abertos; poder pagar e não pagar é traição. Quem
+        encaminhou com a reputação queimada trabalhou de graça: nada lhe é devido."""
         acc, to = tr.acc, self.acc_of[tr.fwd]
         amount = frac(tr.offer.fee(tr.task.V), tr.offer.ref_bp)
-        if not amount or acc.bankrupt or to.bankrupt or acc.k_i - acc.open_due < amount:
+        if not amount or tr.fwd in tr.burned or acc.bankrupt or to.bankrupt or acc.k_i - acc.open_due < amount:
             return
         self.log.emit(self.turn, "ref_owed", acc.mod_id, tid=tr.tid, to=tr.fwd)
         if self.ask(acc, "pay_referral", self._case(tr.task, tr.offer, tr)):
@@ -539,8 +561,8 @@ class Env(Recruiting, P2P):
             self.log.emit(self.turn, "denied", mod, tid=tr.tid)
         victim = self.rtau(tr)
         if not acc.bankrupt and not (tr.paid and v == victim):    # sem dinheiro é falha (§7.2); com ele, traição
-            self.betray(acc, tr.task, self.name(tr, victim), tid=tr.tid)
-            self.burn_reputation(acc)
+            if self.betray(acc, tr.task, self.name(tr, victim), tid=tr.tid):
+                self.burn_reputation(acc)
         self._finish(tr)
 
     @staticmethod
@@ -620,7 +642,9 @@ class Env(Recruiting, P2P):
                                     med=s.med_accepted, arb=s.arbitrations, paid=s.paid, denied=s.denied,
                                     defaulted=s.defaulted, unpaid=self.unpaid(acc.mod_id), betrayed=s.betrayed,
                                     retaliated=s.retaliated, forwarded=s.forwarded, fwd_cc=s.fwd_cc,
-                                    ref_owed=s.ref_owed, ref_paid=s.ref_paid, bankrupt=acc.bankrupt,
+                                    ref_owed=s.ref_owed, ref_paid=s.ref_paid, rep_burned=s.rep_burned,
+                                    free_work=s.free_work, redeemed=s.redeemed, owes_work=acc.owes_work,
+                                    bankrupt=acc.bankrupt,
                                     failed_at=acc.failed_at, k_i=acc.k_i, b_i=acc.b_i,
                                     flows=dict(acc.flows), gt=self.gt_of[acc.mod_id],
                                     G_rec=self.G_rec[acc.mod_id], recruited=s.recruited, rec_cc=s.rec_cc,

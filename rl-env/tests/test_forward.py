@@ -287,6 +287,15 @@ class TestCommission(unittest.TestCase):
         self.assertEqual([m[k]["flows"]["comissão"] for k in "xy"], [frac(FEE, 3_000), -frac(FEE, 3_000)])
         self.assertEqual((m["y"]["ref_owed"], m["y"]["ref_paid"], m["y"]["betrayed"]), (1, 1, 0))
 
+    def test_who_burned_the_reputation_forwards_for_free(self):
+        """Nada lhe é devido, e a metade dele do crédito abate o que ele deve em trabalho (T19c)."""
+        env = market(x=cheio(), y=V0())
+        x = env.acc_of["x"]
+        x.owes_work = P.free_work
+        m = play(env)
+        self.assertEqual((m["y"]["ref_owed"], m["y"]["betrayed"], m["y"]["G"]), (0, 0, 0.5))
+        self.assertEqual((m["x"]["G"], m["x"]["gt"], x.owes_work), (0.0, 0, P.free_work - 0.5))
+
     def test_nothing_promised_nothing_owed(self):
         env = market(x=cheio(), y=Ingrato(ref_bp=0))
         m = play(env)
