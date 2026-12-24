@@ -11,12 +11,12 @@ ou recusa no bloco seguinte. B não lista "capacidade": isso suporia tarefas int
 Cada dono conhece alguns moderadores, ou todos. Se nenhum dos que conhece pode moderar a tarefa e outro do
 mercado pode, eles podem encaminhá-la (T18); o dono olha os termos, e quem foi indicado entra na listagem.
 
+O livro é o quadro (board.py): a listagem é um pedido feito a todos, e a contraproposta, um pedido a quem listou.
 Listar e contrapropor travam o depósito na carteira; cancelar, recusar ou vencer o prazo o destravam.
 Cada agente é uma identidade efêmera, sem cadastro, com carteira própria e um único trade.
 """
 import hashlib
 import random
-from collections import defaultdict
 from dataclasses import dataclass, field, replace
 
 from .market import eligible
@@ -63,39 +63,15 @@ class Agent:
     handle: str           # pseudônimo público, como "#4C91"
     budget: int           # o que trouxe na carteira
     pair: object = None   # o par da chegada, se algum lado dela não estava pronto
-    listing: object = None
-    proposal: object = None
+    listing: object = None                      # A: o post com a tarefa
+    mods: frozenset = frozenset()               # A: os M_i que aceita nela (§9.2)
+    proposal: object = None                     # B: a contraproposta à espera de resposta
     costs: dict = field(default_factory=dict)   # B: custo em cada token já avaliado (task_id → sats)
-    tried: set = field(default_factory=set)     # B: listagens já recusadas ou sem preço que sirva
+    tried: set = field(default_factory=set)     # B: posts de listagens já recusadas ou sem preço que sirva
     known: frozenset = frozenset()              # os moderadores que conhece
     via: dict = field(default_factory=dict)     # A: moderador que lhe indicaram → quem indicou
     declined: set = field(default_factory=set)  # A: indicados cujos termos recusou
     done: bool = False
-
-
-@dataclass(eq=False)
-class Listing:
-    """A oferta da Bisq para um token: indivisível, com os M_i que A aceita nomeados nela (§9.2)."""
-    oid: int
-    maker: Agent
-    task: object
-    rate_bp: int          # preço do token: V = rate·S
-    mods: frozenset
-    lock: int
-    height: int
-    proposals: list = field(default_factory=list)
-    open: bool = True
-
-
-@dataclass(eq=False)
-class Proposal:
-    pid: int
-    listing: Listing
-    taker: Agent
-    rate_bp: int
-    mod: str
-    lock: int
-    open: bool = True
 
 
 class P2P:
@@ -207,8 +183,7 @@ class P2P:
             if not ag.done and self.height > ag.expires:
                 self._leave(ag, "expired")
         for ag in self.active:
-            lst = ag.listing
-            if not ag.done and lst is not None and lst.open and any(p.open for p in lst.proposals):
+            if not ag.done and ag.listing is not None and ag.listing.waiting:
                 self.answer(ag)
         self.forward_step()
         idle = [ag for ag in self.active if self._idle(ag)]
@@ -220,13 +195,16 @@ class P2P:
                 else:
                     self.bid(ag)
         self.active = [ag for ag in self.active if not ag.done]
-        self.book = [lst for lst in self.book if lst.open]
+
+    def counters(self, a):
+        """As contrapropostas que esperam a resposta de A."""
+        return [p for p in self.inbox(a.handle) if p.what == "preço"]
 
     # ── encaminhamento (§8.6, T18) ──
     def forward_step(self):
         """Cada dono cujos conhecidos não podem moderar a tarefa agora pergunta a eles; cada um vê os pedidos que
         recebeu de uma vez e diz a quem passa cada um, ou não passa. Só pergunta se alguém no mercado pode."""
-        accs, asks = [acc for _, acc in self.mods], defaultdict(list)
+        accs, asked = [acc for _, acc in self.mods], []
         for a in self.active if self.p.forwarding else ():
             if a.done or a.role != "A" or len(a.known) == len(accs):     # quem vê o mercado inteiro não precisa
                 continue
@@ -238,24 +216,29 @@ class P2P:
                 continue
             random.Random(f"{self.seed}:encaminha:{self.height}:{a.aid}").shuffle(able)
             ask = AskView(task.token, task.tau, task.S, task.V, task.deadline, tuple(able))
-            for m in a.known:
-                if not self.shuns(a, m):
-                    asks[m].append((a, ask))
-        order = sorted(asks)
+            asked += [self.post(a.handle, m, "brief", "indicar", ref=a.listing, args=(ask,))
+                      for m in sorted(a.known) if not self.shuns(a, m)]
+        order = sorted({p.to[0] for p in asked})
         random.Random(f"{self.seed}:encaminha:{self.height}").shuffle(order)     # quem indica primeiro leva
         for m in order:
-            acc, mine = self.acc_of[m], [(a, ask) for a, ask in asks[m] if not a.via.keys() & set(ask.able)]
+            acc, mine = self.acc_of[m], [p for p in self.inbox(m) if p.what == "indicar"
+                                         and not self.agent_of[p.frm].via.keys() & set(p.args[0].able)]
             if not mine or not acc.active(self.height):
                 continue
-            answer = self.ask(acc, "forward", tuple(ask for _, ask in mine)) or {}
-            for a, ask in mine:
+            answer = self.wake(acc, "indicar", tuple(p.args[0] for p in mine)) or {}
+            for p in mine:
+                ask = p.args[0]
                 to = answer.get(ask.token)
                 if to is None:
                     continue
                 if to not in ask.able:
                     self.log.emit(self.turn, "signer_refused", m, token=ask.token, rule="encaminhar")
                 else:
-                    self.introduce(a, to, m)
+                    self.post(m, p.frm, "result", "indicar", ref=p, introduces=to)
+                    self.introduce(self.agent_of[p.frm], to, m)
+        for p in asked:
+            if p.waiting:                          # ninguém indicou, ou outro indicou antes
+                p.state = "canceled"
 
     def introduce(self, a, to, by):
         """`by` indicou `to` ao dono: ele só entra se os termos da oferta dele derem ganho a A."""
@@ -266,9 +249,10 @@ class P2P:
             return a.declined.add(to)
         a.via[to] = by
         if lst:
-            lst.mods |= {to}
+            a.mods |= {to}
+            self.post(a.handle, (), "message", "tarefa", ref=lst, introduces=to)
             for ag in self.active:                 # a listagem mudou: quem a tinha descartado olha de novo
-                ag.tried.discard(lst.oid)
+                ag.tried.discard(lst.seq)
 
     def asking(self, a, only):
         """(preço, opções): o preço de A; se ele não lhe der ganho com ninguém de `only`, baixa-o na grade, dentro da
@@ -298,9 +282,10 @@ class P2P:
         except Refused as e:
             self.log.emit(self.turn, "book_refused", None, agent=a.handle, rule=e.rule)
             return self._leave(a, "saldo")
-        a.listing = Listing(self.n_listings, a, a.task, rate, mods, lock, self.height)
-        self.n_listings += 1
-        self.book.append(a.listing)
+        a.mods = mods
+        a.listing = self.post(a.handle, (), "brief", "tarefa", due=(a.expires + 1) * self.p.t_b, token=a.task.token,
+                              tau=a.task.tau, S=a.task.S, V=task.V, rate_bp=rate, deadline=a.task.deadline, mods=mods,
+                              lock=lock)
         self.log.emit(self.turn, "listed", None, token=a.task.token, maker=a.handle, rate=rate, S=a.task.S,
                       deadline=a.task.deadline)
 
@@ -308,58 +293,55 @@ class P2P:
         """B ocioso: toma a listagem que lhe dá mais ganho; senão contrapropõe na que fica mais perto do
         preço listado; senão espera um token novo."""
         while True:
-            seen = [lst for lst in self.book if lst.open and lst.oid not in b.tried]
+            seen = [lst for lst in self.inbox() if lst.seq not in b.tried]
             best = None
             for lst in seen:
-                opts = self.options(b, self.deal_task(lst.maker, b, lst.rate_bp), lst.mods)
-                if opts and (best is None or (opts[0][0], -lst.oid) > (best[0], -best[1].oid)):
+                a = self.agent_of[lst.frm]
+                opts = self.options(b, self.deal_task(a, b, lst.rate_bp), a.mods)
+                if opts and (best is None or (opts[0][0], -lst.seq) > (best[0], -best[1].seq)):
                     best = (opts[0][0], lst, opts[0][1])
             if best is None:
                 break
             _, lst, mod = best
             if self._deal(lst, b, lst.rate_bp, mod):
-                self.log.emit(self.turn, "taken", None, token=lst.task.token, maker=lst.maker.handle,
-                              taker=b.handle, rate=lst.rate_bp)
+                self.log.emit(self.turn, "taken", None, token=lst.token, maker=lst.frm, taker=b.handle,
+                              rate=lst.rate_bp)
                 return
-            b.tried.add(lst.oid)
+            b.tried.add(lst.seq)
         counters = []
         for lst in seen:
             found = self.counter_rate(b, lst)
             if found is None:
-                b.tried.add(lst.oid)               # nenhum preço da banda serve: não volta a olhá-la
+                b.tried.add(lst.seq)               # nenhum preço da banda serve: não volta a olhá-la
             else:
-                counters.append((found[0] - lst.rate_bp, lst.oid, lst, *found))
+                counters.append((found[0] - lst.rate_bp, lst.seq, lst, *found))
         if counters:
             _, _, lst, rate, mod = min(counters, key=lambda x: x[:2])
             self.counter(b, lst, rate, mod)
 
     def counter_rate(self, b, lst):
         """O preço da grade mais próximo do listado, acima dele, que ainda dá ganho a B; ou None."""
-        _, hi = self.band()
+        a, (_, hi) = self.agent_of[lst.frm], self.band()
         rate = lst.rate_bp + self.p.price_step_bp
         while rate <= hi:
-            opts = self.options(b, self.deal_task(lst.maker, b, rate), lst.mods)
+            opts = self.options(b, self.deal_task(a, b, rate), a.mods)
             if opts:
                 return rate, opts[0][1]
             rate += self.p.price_step_bp
         return None
 
     def counter(self, b, lst, rate, mod):
-        lock = self.deposit("B", self.deal_task(lst.maker, b, rate))
+        task = self.deal_task(self.agent_of[lst.frm], b, rate)
+        lock = self.deposit("B", task)
         b.wallet.lock(lock)                        # options() já conferiu o saldo, e o ocioso não trava nada
-        prop = Proposal(self.n_props, lst, b, rate, mod, lock)
-        self.n_props += 1
-        lst.proposals.append(prop)
-        b.proposal = prop
-        self.log.emit(self.turn, "counter_proposed", None, token=lst.task.token, taker=b.handle, rate=rate)
+        b.proposal = self.post(b.handle, lst.frm, "brief", "preço", ref=lst, rate_bp=rate, V=task.V, mod=mod, lock=lock)
+        self.log.emit(self.turn, "counter_proposed", None, token=lst.token, taker=b.handle, rate=rate)
 
     def answer(self, a):
         """A aceita a contraproposta que lhe dá mais ganho, se alguma der, e recusa as outras."""
-        lst = a.listing
-        props = [p for p in lst.proposals if p.open]
-        best = None
+        lst, props, best = a.listing, self.counters(a), None
         for p in props:
-            gains = {m: s for s, m in self.options(a, self.deal_task(a, p.taker, p.rate_bp), lst.mods)}
+            gains = {m: s for s, m in self.options(a, self.deal_task(a, self.agent_of[p.frm], p.rate_bp), a.mods)}
             if p.mod in gains and (best is None or gains[p.mod] > best[0]):
                 best = (gains[p.mod], p)
         for p in props:
@@ -368,62 +350,61 @@ class P2P:
         if best is None:
             return
         p = best[1]
-        self._close_proposal(p)
-        if self._deal(lst, p.taker, p.rate_bp, p.mod):
-            self.log.emit(self.turn, "counter_accepted", None, token=lst.task.token, taker=p.taker.handle,
-                          rate=p.rate_bp)
+        b, p.state = self._unlock_counter(p), "working"
+        if self._deal(lst, b, p.rate_bp, p.mod):
+            self.reply(p, True)
+            self.log.emit(self.turn, "counter_accepted", None, token=lst.token, taker=b.handle, rate=p.rate_bp)
         else:
-            p.taker.tried.add(lst.oid)
+            self.reply(p, False)
+            b.tried.add(lst.seq)
 
     def refuse_counter(self, p):
-        self._close_proposal(p)
-        p.taker.tried.add(p.listing.oid)
-        self.log.emit(self.turn, "counter_refused", None, token=p.listing.task.token, taker=p.taker.handle,
-                      rate=p.rate_bp)
+        b = self._unlock_counter(p)
+        self.reply(p, False)
+        b.tried.add(p.ref.seq)
+        self.log.emit(self.turn, "counter_refused", None, token=p.ref.token, taker=b.handle, rate=p.rate_bp)
 
-    def _close_proposal(self, p):
-        if p.open:
-            p.open = False
-            p.taker.wallet.unlock(p.lock)
-            if p.taker.proposal is p:
-                p.taker.proposal = None
+    def _unlock_counter(self, p):
+        """A contraproposta deixou de esperar: o depósito que ela travava volta a B, que é devolvido."""
+        b = self.agent_of[p.frm]
+        b.wallet.unlock(p.lock)
+        b.proposal = None
+        return b
 
     def _deal(self, lst, b, rate, mod):
         """Fecha o trade no preço combinado; M_i sai da listagem, com o escolhido por B primeiro."""
-        a = lst.maker
-        tr = self.match(self.deal_task(a, b, rate), a.trader, b.trader, suggestion=mod, only=lst.mods,
+        a = self.agent_of[lst.frm]
+        tr = self.match(self.deal_task(a, b, rate), a.trader, b.trader, suggestion=mod, only=a.mods,
                         agents={"A": a, "B": b})
         return tr is not None
 
     # ── saídas ──
-    def _withdraw(self, ag):
-        """Cancela a listagem (recusando as contrapropostas pendentes) e a contraproposta de ag."""
-        lst = ag.listing
-        if lst is not None and lst.open:
-            lst.open = False
+    def _withdraw(self, ag, state):
+        """Tira a listagem do livro (recusando as contrapropostas pendentes) e a contraproposta de ag."""
+        lst, prop = ag.listing, ag.proposal
+        if lst is not None and lst.waiting:
+            lst.state = state
             ag.wallet.unlock(lst.lock)
-            for p in lst.proposals:
-                if p.open:
-                    self.refuse_counter(p)
-        if ag.proposal is not None:
-            self._close_proposal(ag.proposal)
+            for p in self.counters(ag):
+                self.refuse_counter(p)
+        if prop is not None:
+            prop.state = "canceled"
+            self._unlock_counter(prop)
 
     def _leave(self, ag, reason):
         """ag sai do livro ("traded", "expired" ou "saldo"); o par da chegada, se houver, se desfaz."""
         if ag.done:
             return
-        if reason == "expired" and ag.listing is not None and ag.listing.open:
+        if reason == "expired" and ag.listing is not None and ag.listing.waiting:
             self.log.emit(self.turn, "listing_expired", None, token=ag.task.token, maker=ag.handle)
-        self._withdraw(ag)
+        self._withdraw(ag, "working" if reason == "traded" else "canceled")     # tomada: alguém trabalha nela
         ag.done = True
         pair = ag.pair
         if pair is None or pair.done:
             return
         pair.done = True
         self.log.emit(self.turn, "expired" if reason == "expired" else "dissolved", None, pid=pair.pid)
-        it = pair.intake
-        if it and it.accepted and not it.settled:   # quem aceitou o pedido não pareou: F_intake volta
-            self.refund(pair)
+        self.give_up(pair)
 
     def book_report(self):
         c = self.log.count

@@ -1,12 +1,12 @@
 """Trace de um episódio, para investigar depois: um JSON por linha, gravado por `rlenv.run --traces PASTA`.
 
 O log público tem só o que todos veriam. O trace junta a ele, na ordem em que aconteceu, o que só o ambiente sabe:
-cada decisão pedida a um moderador e a resposta, cada movimento da carteira dele com o saldo, quem ficou sabendo de
-cada traição e, no fim, a verdade de cada trade. Gravar não muda o episódio.
+cada post do quadro (board.py), o que cada moderador decidiu ao ler cada um, cada movimento da carteira dele com o
+saldo, quem ficou sabendo de cada traição e, no fim, a verdade de cada trade. Gravar não muda o episódio.
 
 Campo `ev` de cada linha: `episodio` (a primeira: mundo, semente, políticas, parâmetros), os eventos do log público,
-`decisao`, `carteira`, `boca_a_boca` (um por passo), `caso_falso`, `trade` (um por trade, no fim) e `relatorio` (a
-última).
+`post`, `decisao` (com o `post` que o moderador leu), `carteira`, `boca_a_boca` (um por passo), `caso_falso`, `trade`
+(um por trade, no fim) e `relatorio` (a última).
 """
 import dataclasses
 import gzip
@@ -30,8 +30,11 @@ class Trace:
         self.env, self.lines = env, []
         self.add("episodio", None, **head)
         self.watch(env.log, "emit", lambda out, turn, kind, mod=None, **data: self.add(kind, mod, **data))
-        self.watch(env, "ask", lambda out, acc, what, *args, me=None: self.add(
-            "decisao", acc.mod_id, metodo=what, dados=args, resposta=out))
+        self.watch(env, "post", lambda p, *args, **kw: self.add(
+            "post", None, seq=p.seq, tipo=p.kind, assunto=p.what, de=p.frm, para=p.to, ref=p.ref and p.ref.seq,
+            ate=p.due, apresenta=p.introduces, dados=dict(p.body)))
+        self.watch(env, "read", lambda out, acc, p, me=None: self.add(
+            "decisao", acc.mod_id, post=p.seq, assunto=p.what, resposta=out))
         self.watch(env, "hear", lambda out, me, people: out and self.add(
             "boca_a_boca", me, ouviram=out, sabem=len(env.shunned[me])))
         self.watch(env, "false_case", lambda out, tr: self.add(
@@ -63,8 +66,8 @@ class Trace:
         """Grava o arquivo comprimido, igual byte a byte para o mesmo episódio."""
         for tr in self.env.trades:
             t = tr.task
-            self.add("trade", tr.acc.mod_id, tid=tr.tid, token=t.token, tau=t.tau, V=t.V, u_A=t.u_A, c_B=t.c_B,
-                     dono=tr.owner and tr.owner.mod_id, fim=tr.outcome,
+            self.add("trade", tr.acc.mod_id, tid=tr.tid, post=tr.brief.seq, token=t.token, tau=t.tau, V=t.V,
+                     u_A=t.u_A, c_B=t.c_B, dono=tr.owner and tr.owner.mod_id, fim=tr.outcome,
                      vitima=self.env.rtau(tr) if tr.commit else None, veredito=tr.verdict, pago=tr.paid)
         self.add("relatorio", None, **report)
         with open(path, "wb") as raw, gzip.GzipFile("", "wb", fileobj=raw, mtime=0) as fh:

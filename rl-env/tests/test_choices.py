@@ -223,7 +223,8 @@ class TestOutOfMoney(unittest.TestCase):
             with self.subTest(paga=paga, cobre=cobre, espera=espera, dao=dao):
                 env, acc = self.watched(V0())
                 acc.open_due = owed
-                env.dao = [("reimb", SimpleNamespace(acc=acc), "A", dao)] if dao else []
+                if dao:
+                    env.post("m", "dao", "brief", "reembolso", sats=dao)
                 self.drain(env, k_i)
                 self.assertEqual(acc.bankrupt, fails)
 
@@ -315,7 +316,7 @@ class TestOutOfMoney(unittest.TestCase):
         env.send_intake(pair, "A")
         self.drain(env, env.k_min - 1)                           # tem com que devolver, mas já parou
         env.run(0)
-        self.assertEqual((pair.intake.refunded, env.log.count("refund_refused")), (False, 1))
+        self.assertEqual((pair.refunded, env.log.count("refund_refused")), (False, 1))
 
         env = make(SoRecrutador(), SoModerador(), params=Params())
         env.add_pair(env.new_task(V=V, u_A=2 * V, c_B=0), Trader(), Trader(), False, False)

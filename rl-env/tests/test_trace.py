@@ -68,7 +68,7 @@ class TestTrace(unittest.TestCase):
         self.assertGreater(len(by["boca_a_boca"]), betrayed)        # quem ficou sabendo, passo a passo
         self.assertLessEqual(env.shunned["m"], {p for x in by["boca_a_boca"] for p in x["ouviram"]})
         self.assertEqual(by["boca_a_boca"][-1]["sabem"], len(env.shunned["m"]))
-        self.assertEqual({x["resposta"] for x in by["decisao"] if (x["mod"], x["metodo"]) == ("m", "pay")}, {False})
+        self.assertEqual({x["resposta"] for x in by["decisao"] if (x["mod"], x["assunto"]) == ("m", "pagar")}, {False})
         self.assertEqual(by["relatorio"][0]["gt"], rep["gt"])
 
     def test_the_same_episode_gives_the_same_bytes(self):

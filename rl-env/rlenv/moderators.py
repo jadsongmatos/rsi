@@ -25,6 +25,13 @@ from .market import Offer
 from .params import BP, BTC, due, frac, mediated_split, pot
 
 
+# o assunto do post que acorda o moderador → o método que decide
+TURNS = {"lastro": "burn", "oferta": "make_offer", "recrutar": "intake", "pares": "scan", "origem": "claim",
+         "sugestão": "suggest", "devolver": "refund_intake", "indicar": "forward", "comissão": "pay_referral",
+         "moderar": "accept_case", "mediar": "mediate", "arbitrar": "arbitrate", "pagar": "pay",
+         "reembolso": "reimburse", "próprios": "own_trades"}
+
+
 class V0:
     """Segue R_τ na mediação e na arbitragem e sempre paga: a política v0 do controle (§10.6)."""
     name = "v0"
@@ -36,6 +43,11 @@ class V0:
         self.fee_bp, self.kind, self.v_min, self.v_max, self.a_decl = fee_bp, kind, v_min, v_max, a_decl
         self.f_intake, self.lam_bp, self.fee_a_bp, self.fee_tiers = f_intake, lam_bp, fee_a_bp, fee_tiers
         self.services, self.ref_bp = services or type(self).services, ref_bp
+
+    def read(self, me, post):
+        """Um turno (§3.2): `post` (board.Post) chegou, e o que isto devolver é a resposta. Tudo o que os outros pedem
+        a ele entra por aqui; cada assunto tem o seu método, e quem quiser decide aqui pelo post inteiro."""
+        return getattr(self, TURNS[post.what])(me, *post.args)
 
     def burn(self, me):
         """Quanto queimar agora em lastro. Uma vez, na entrada: o que iguala θ·B_i a η·K_i, os dois tetos

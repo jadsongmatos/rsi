@@ -133,7 +133,7 @@ class TestTake(unittest.TestCase):
         tr = env.trades[0]
         self.assertEqual((tr.task.V, tr.task.token, tr.rec, tr.agents), (price(9500), a.task.token, None,
                                                                          {"A": a, "B": b}))
-        self.assertFalse(a.listing.open)
+        self.assertEqual(a.listing.state, "working")               # saiu do livro: B trabalha nela
         env.run(0)
         self.assertEqual((tr.outcome, tr.phi, env.G["m"]), ("CC", 1, 1.0))
         for role, ag in (("A", a), ("B", b)):
@@ -219,7 +219,7 @@ class TestNoBroker(unittest.TestCase):
         b2.costs[t1.task_id] = S // 10
         env.run(0)
         self.assertIsNone(env.trades[0].rec)
-        self.assertTrue(pair.done and pair.intake.refunded)
+        self.assertTrue(pair.done and pair.refunded)
         self.assertEqual(env.log.count("dissolved"), 2)
 
     def test_recruited_deal_uses_the_listing_price(self):

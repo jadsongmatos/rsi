@@ -137,7 +137,7 @@ class TestForward(unittest.TestCase):
             env.pol_of[m].v_max = 0                                # por ora ninguém pode, e B desiste dela
         env.run(1, drain=False)
         b = next(ag for ag in env.agents if ag.role == "B")
-        self.assertIn(a.listing.oid, b.tried)
+        self.assertIn(a.listing.seq, b.tried)
         env.pol_of["y"].v_max = BTC
         env.run(6)
         self.assertEqual([(t.acc.mod_id, t.fwd, t.agents["B"]) for t in env.trades], [("y", "x", b)])

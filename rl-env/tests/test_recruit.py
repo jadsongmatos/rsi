@@ -94,13 +94,13 @@ class TestIntake(unittest.TestCase):
         env = make((pol, "m"))
         p = pair(env, True, False, b=b, intake="A")
         env.run(0)
-        return env, p.intake
+        return env, p
 
     def test_reject_and_silence_refund(self):
         for pol in (RejectsIntake(), SilentIntake()):
             with self.subTest(pol=type(pol).__name__):
-                env, it = self.run_intake(pol)
-                self.assertTrue(it.refunded)
+                env, p = self.run_intake(pol)
+                self.assertTrue(p.refunded)
                 self.assertEqual(env.acc_of["m"].k_i, 10 * BTC)
                 self.assertEqual(env.J, 0.0)
 
@@ -115,25 +115,25 @@ class TestIntake(unittest.TestCase):
 
     def test_silence_then_own_pairing_still_refunds(self):
         # regressão: só retém F_intake quem aceitou o pedido; o silêncio vale REJECT (T5)
-        env, it = self.run_intake(SilentThenPairs())
-        self.assertTrue(it.refunded)
+        env, p = self.run_intake(SilentThenPairs())
+        self.assertTrue(p.refunded)
         self.assertEqual(env.G["m"], 1.5)
 
     def test_accept_and_match_keeps_fee(self):
-        env, it = self.run_intake(V0())
-        self.assertFalse(it.refunded)
+        env, p = self.run_intake(V0())
+        self.assertFalse(p.refunded)
         self.assertEqual(env.G["m"], 1.5)
         tr = env.trades[0]
-        self.assertEqual(tr.intake.fee, it.fee)
+        self.assertEqual((tr.pair, p.intake.fee, p.intake.state), (p, V0().f_intake, "completed"))
 
     def test_accept_without_match_refunds(self):
-        env, it = self.run_intake(Preguicoso())
-        self.assertTrue(it.refunded)
+        env, p = self.run_intake(Preguicoso())
+        self.assertEqual((p.refunded, p.intake.state), (True, "failed"))
         self.assertEqual(env.log.count("refund_owed"), 1)
 
     def test_refused_refund_goes_to_log(self):
-        env, it = self.run_intake(RejectsAndKeeps())
-        self.assertFalse(it.refunded)
+        env, p = self.run_intake(RejectsAndKeeps())
+        self.assertFalse(p.refunded)
         self.assertEqual(env.log.stats["m"].refund_refused, 1)
         self.assertLess(env.log.stats["m"].refund_hat(), 0.5)
 

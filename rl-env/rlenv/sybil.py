@@ -35,7 +35,7 @@ class Sybils:
         for pol, acc in self.mods:
             if acc.bankrupt or not hasattr(pol, "own_trades"):
                 continue
-            for mod_id, tau, V, play in self.ask(acc, "own_trades") or ():
+            for mod_id, tau, V, play in self.wake(acc, "próprios") or ():
                 self.own_trade(acc, mod_id, tau, V, play)
 
     def own_trade(self, owner, mod_id, tau, V, play):

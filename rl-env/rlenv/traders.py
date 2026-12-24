@@ -55,11 +55,11 @@ class Trader:
         return True
 
     def respond_proposal(self, role, viable):
-        """Proposta de um recrutador (Estado 0B): \"aceita\", \"recusa\" (assinada) ou None (silêncio).
+        """Proposta de um recrutador (Estado 0B): True aceita, False recusa (assinada) e None é silêncio.
 
         Aceita se o trade lhe vale; senão fica em silêncio, porque recusar não lhe rende nada.
         """
-        return "aceita" if viable else None
+        return True if viable else None
 
     def bonus(self, cap):
         """Bônus voluntário ao recrutador depois do (C, C); o honesto paga o teto."""
@@ -103,7 +103,7 @@ class Sabotador(Trader):
     profile = "sabotador"
 
     def respond_proposal(self, role, viable):
-        return "recusa"
+        return False
 
 
 class Mudo(Trader):
