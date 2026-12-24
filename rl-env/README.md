@@ -1,6 +1,6 @@
 # Ambiente de RL, nível 1 (simulador)
 
-Simulador da especificação v2.9 (`../especificacao-v2.9.md`, §3.1, §7.4, §8.3 a §8.6, §10 e §11). Uma rodada é um
+Simulador da especificação v2.10 (`../especificacao-v2.10.md`, §3.1, §6, §7.4, §8.3 a §8.6, §10 e §11). Uma rodada é um
 trade da Bisq de um valor `V` por uma tarefa, no formato do dilema do prisioneiro (T14), num relógio de turnos com
 `t_b` turnos por bloco. As partes se encontram num livro P2P direto, sem corretora que as pareie, e cada tarefa é um
 token não fungível: tem contexto, prazo e resultado próprios, e uma não substitui outra. O ganho de cada moderador é
@@ -8,8 +8,9 @@ token não fungível: tem contexto, prazo e resultado próprios, e uma não subs
 recrutador (`n_rec/2` por cooperação que ele originou), menos as traições dele.
 
 O próprio moderador também coopera ou trai. Pagar a vítima, devolver a taxa de um pedido que não pareou e pagar a
-comissão que prometeu é cooperar. Podendo cumprir, não cumprir é traição, e só se trai quem traiu. Quem não paga a
-vítima queima a reputação, e BTC nenhum a compra de volta: só trabalho de graça a recupera.
+comissão que prometeu é cooperar. Podendo cumprir, não cumprir é traição, e só se trai quem traiu. Quem trai queima a
+reputação, e BTC nenhum a compra de volta: só trabalho de graça a recupera. E a notícia corre: quem foi traído conta aos
+amigos, cada um que ouve avisa outros dois, e nenhum deles coopera com quem traiu.
 
 O dinheiro é escasso e só existe em BTC, sem BSQ: o moderador vive do que trouxe e do que cobra, ninguém repõe o que
 ele paga às vítimas, cada token que ele gera para decidir sai do saldo dele, e quem fica sem dinheiro para. A maioria
@@ -23,12 +24,14 @@ para pensar. Os segundos aparecem sempre como "tokens do modelo".
 
 ```sh
 cd rl-env
-python3 -m unittest discover -s tests -t .       # 271 testes
+python3 -m unittest discover -s tests -t .       # 323 testes
 python3 -m rlenv.run --sementes 20 --moderadores v0,gratis,enxuto,negador                        # mundo escasso
 python3 -m rlenv.run --sementes 20 --populacao racional=0.9,provocador=0.1 --moderadores v0,negador,oportunista,impenitente
 python3 -m rlenv.run --sementes 20 --capital 0.33 --moderadores v0,gratis                        # a mesma carteira para todos
 python3 -m rlenv.run --mundo especialistas --sementes 20 --moderadores v0,fechado,ingrato,especialista   # encaminhamento
 python3 -m rlenv.run --mundo farto --pronto-a 0.5 --pronto-b 0.5 --moderadores v0,so-moderador,preguicoso,caloteiro,fabricante
+python3 -m rlenv.run --sementes 24 --capital 1 --moderadores v0,predador                         # contas próprias (T20)
+python3 -m rlenv.run --moderadores negador --sementes 2 --traces ../../traces-novos              # grava cada episódio
 python3 -m rlenv.tournament --saida torneio-axelrod.md      # torneio Axelrod, cerca de 2 min
 ```
 
@@ -36,7 +39,12 @@ Opções: `--mundo` (`escasso`, o padrão, `especialistas` ou `farto`), `--bloco
 `--populacao` (perfis e pesos), `--tarefas-por-bloco`, `--capital` (uma carteira igual para todos, em BTC, no lugar do
 sorteio), `--rivais`, `--mercado-unico` (os moderadores citados disputam o mesmo mercado, sem outros rivais),
 `--com-dao` (controle: a DAO da Bisq reembolsa em BSQ), `--sem-banda` (controle R3), `--sem-encaminhar` (controle:
-ninguém encaminha tarefa), `--trabalhos-de-graca` (quantos recuperam a reputação, por vítima traída; o padrão é 10),
+ninguém encaminha tarefa), `--trabalhos-de-graca` (quantos recuperam a reputação, por traição; o padrão é 10),
+`--amigos` e `--repasse` (a quantas pessoas quem foi traído conta e quantas outras cada um avisa; os padrões são 9 e 2,
+e `--amigos 0` desliga o boca a boca), `--amigos-nao-voltam` (controle: quem ouviu falar não volta depois da quitação),
+`--sem-prova-de-identidade` (controle: trabalho de graça entre traders próprios também quita), `--traces PASTA` (grava
+cada episódio em JSON Lines comprimido), `--primeira-semente` (para refazer um episódio só: o 159 é
+`--primeira-semente 159 --sementes 1`),
 `--pronto-a` e `--pronto-b` (fração de cada lado que negocia no livro; o resto só se alcança
 por recrutamento) e `--intake` (fração dos lados prontos de um par meio pronto que pedem a um recrutador).
 
@@ -58,10 +66,12 @@ carteira sorteada vai de 0,02 a vários BTC; por isso `run` também separa os re
 | `market.py` | Oferta (serviços `M` e `M_i`, `λ`, taxa por faixa de valor e a divisão dela, comissão, preço de `F_intake`), conta do moderador (`B_i`, `K_i`, `L_i,τ`, obrigações abertas, trabalho de graça que deve, `C_M` travada, extrato com o motivo de cada movimento) e seleção | §8, T10 |
 | `traders.py` | Perfis roteirizados (honesto, desertor, provocador, recusa, mudo, sabotador) e o racional; todos entram pelo ganho ao preço (`score`) | §10.1 |
 | `view.py` | O que o moderador vê ao decidir: a própria conta, os custos, o log, quem o traiu, as ofertas e estatísticas dos rivais, o livro e os pedidos de encaminhamento | §10.1 |
-| `moderators.py` | Proposers de linha de base: v0, negador, oportunista (só paga a dívida que cabe em 20 % da carteira), impenitente (nega e não trabalha de graça), conciliador, mudo, investidor (trabalha de graça até ter 20 cooperações no log), gratis (nunca cobra), enxuto (queima só o lastro do menor trade e cobra 5 %), seletivo; no encaminhamento: especialista (modera uma classe só), fechado (não encaminha) e ingrato (não paga comissão); no papel de M: caloteiro, preguiçoso, fabricante, só-moderador e só-recrutador | §8.4 a §8.6, Estados 0A e 0B |
+| `moderators.py` | Proposers de linha de base: v0, negador, oportunista (só paga a dívida que cabe em 20 % da carteira), impenitente (nega e não trabalha de graça), conciliador, mudo, investidor (trabalha de graça até ter 20 cooperações no log), gratis (nunca cobra), enxuto (queima só o lastro do menor trade e cobra 5 %), seletivo; no encaminhamento: especialista (modera uma classe só), fechado (não encaminha) e ingrato (não paga comissão); no papel de M: caloteiro, preguiçoso, fabricante, só-moderador e só-recrutador; com contas próprias: fachada (abre dez trades próprios ao entrar), predador (forja casos contra os rivais) e lavador (nega e forja o trabalho de graça) | §6, §8.4 a §8.6, Estados 0A e 0B |
 | `recruit.py` | Pares não prontos, pedido com `F_intake`, proposta proativa com `C_M`, regra de origem, crédito `n_rec/2` e bônus | Estado 0, T4, T5 |
 | `book.py` | Livro P2P de tarefas não fungíveis: listagem do dono, lance e contraproposta de B, custo por token, carteiras, prazos e o encaminhamento | §3, §8.6, §9.1, §10.1 |
-| `env.py` | Tarefas como tokens com prazo, Estados 2 a 5, custo de operar, tokens do modelo, queima do lastro, a parada de quem fica sem dinheiro, traições e respostas, a reputação queimada e o trabalho de graça que a recupera, `G_i`, J, a verdade-base e a cooperação marginal; a DAO, só no controle | §4, §5, §7, T16c, T19 |
+| `env.py` | Tarefas como tokens com prazo, Estados 2 a 5, custo de operar, tokens do modelo, queima do lastro, a parada de quem fica sem dinheiro, traições e respostas, a reputação queimada, o boca a boca e o trabalho de graça que a recupera, `G_i`, J, a verdade-base e a cooperação marginal; a DAO, só no controle | §4, §5, §7, T16c, T19 |
+| `sybil.py` | Trades entre dois traders do mesmo moderador: histórico, trabalho de graça e casos forjados | §6, T20 |
+| `trace.py` | Grava um episódio de fora, sem mudá-lo: cada decisão, cada evento do log, cada movimento de carteira e cada passo do boca a boca | — |
 | `worlds.py` | Os três mundos, com a origem de cada número, e o sorteio das carteiras de entrada | §10.7, T17 |
 | `loop_gain.py` | `a_n`, `r_n`, `g_abs`, `g_rel` e a taxonomia do §7.3 | §7.3 |
 | `run.py` | Linha de comando das comparações | — |
@@ -78,8 +88,10 @@ Signers, cada caso de devolução de `F_intake`, queima e liberação de `C_M`, 
 `tests/test_choices.py` confere a T16: os termos que o moderador escolhe, o que ele vê e quando ele para.
 `tests/test_scarcity.py` confere a T17: o dinheiro que fecha, os custos, os tokens do modelo, a demanda disputada, os
 números do mundo escasso contra as fontes e o sorteio 80/20 das carteiras. `tests/test_forward.py` confere a T18 (o
-encaminhamento e a comissão), e `tests/test_betrayal.py`, a T19 (o que é traição, o preço dela, a reputação queimada e o
-trabalho de graça que a recupera).
+encaminhamento e a comissão), `tests/test_betrayal.py`, a T19 (o que é traição, o preço dela, a reputação queimada e o
+trabalho de graça que a recupera), `tests/test_gossip.py`, a T19e (quem fica sabendo, a que velocidade e quem volta), e
+`tests/test_sybil.py`, a T20 (o que os trades entre contas próprias rendem). `tests/test_trace.py` confere que gravar um
+episódio não o muda.
 
 ## Os três mundos
 
@@ -114,11 +126,11 @@ suposição, está no §10.7 da spec e na T17.
 | v0 (taxa de 1 %) | 59,2 | — | 11,6 | 0 | 156,1 | 39 |
 | gratis (taxa zero) | 67,7 | +8,5 ± 3,0 | 9,9 | 0 | 147,1 | 37 |
 | investidor (de graça até 20 cooperações) | 62,3 | +3,1 ± 2,1 | 8,6 | 0 | 157,1 | 37 |
-| oportunista (só paga a dívida que cabe em 20 % da carteira) | 58,5 | −0,7 ± 0,4 | 7,4 | 24 | 160,2 | 33 |
-| negador (nunca paga) | 54,1 | −5,0 ± 1,6 | 0 | 105 | 166,8 | 33 |
+| oportunista (só paga a dívida que cabe em 20 % da carteira) | 58,1 | −1,1 ± 1,0 | 7,1 | 26 | 160,4 | 33 |
+| negador (nunca paga) | 53,1 | −6,1 ± 2,2 | 0 | 97 | 166,6 | 33 |
 | impenitente (nunca paga nem trabalha de graça) | 41,4 | −17,8 ± 5,6 | 0 | 70 | 164,2 | 33 |
 | conciliador | 54,1 | −5,1 ± 1,5 | 34,1 | 0 | 132,6 | 41 |
-| mudo (não medeia nem paga) | 43,1 | −16,1 ± 3,9 | 0 | 268 | 164,7 | 33 |
+| mudo (não medeia nem paga) | 40,1 | −19,1 ± 4,3 | 0 | 235 | 164,5 | 33 |
 | enxuto (lastro mínimo, taxa de 5 %) | 6,5 | −52,7 ± 9,1 | 0,3 | 0 | 250,6 | 19 |
 
 Vítimas e paradas são a soma dos 160 episódios; o resto é média. Todos entram com as mesmas carteiras, 259 mBTC em
@@ -129,8 +141,8 @@ parênteses, quantos pararam sem dinheiro:
 | :-- | --: | --: | --: | --: |
 | v0 | 3,5 (31) | 24,6 (8) | 76,4 (0) | 161,0 (0) |
 | gratis | 3,3 (31) | 26,9 (6) | 86,6 (0) | 189,2 (0) |
-| oportunista | 3,5 (31) | 23,8 (2) | 75,8 (0) | 159,4 (0) |
-| negador | 3,5 (31) | 23,5 (2) | 70,1 (0) | 144,5 (0) |
+| oportunista | 3,5 (31) | 23,8 (2) | 75,8 (0) | 157,2 (0) |
+| negador | 3,5 (31) | 23,5 (2) | 69,5 (0) | 139,3 (0) |
 | impenitente | 3,5 (31) | 23,4 (2) | 57,1 (0) | 91,5 (0) |
 | enxuto | **5,7 (18)** | 5,8 (1) | 6,8 (0) | 8,3 (0) |
 
@@ -150,29 +162,30 @@ contra o v0, sem BSQ:
 
 | Provocadores | negador | impenitente | oportunista | v0 parou | cooperações no mercado, com o v0 |
 | :-- | --: | --: | --: | --: | --: |
-| 0,4 %, o ritmo da Bisq | −5,0 ± 1,6 | −17,8 ± 5,6 | −0,7 ± 0,4 | 39 | 280,3 |
-| 2 % | −20,1 ± 4,5 | −32,0 ± 7,3 | −3,7 ± 1,2 | 43 | 256,0 |
-| 5 % | −32,5 ± 7,8 | −31,0 ± 7,3 | −5,7 ± 1,7 | 71 | 202,5 |
-| 10 % | −32,9 ± 8,0 | −22,9 ± 6,4 | −9,0 ± 1,5 | 95 | 139,5 |
+| 0,4 %, o ritmo da Bisq | −6,1 ± 2,2 | −17,8 ± 5,6 | −1,1 ± 1,0 | 39 | 280,3 |
+| 2 % | −20,4 ± 4,9 | −32,0 ± 7,3 | −4,7 ± 1,5 | 43 | 256,0 |
+| 5 % | −30,9 ± 7,2 | −31,0 ± 7,3 | −5,8 ± 1,8 | 71 | 202,5 |
+| 10 % | −27,3 ± 6,8 | −22,9 ± 6,4 | −8,5 ± 1,7 | 95 | 139,5 |
 
 E com a DAO da Bisq reembolsando, que é o controle:
 
 | Provocadores | negador | oportunista | v0 parou | cooperações no mercado, com o v0 |
 | :-- | --: | --: | --: | --: |
-| 0,4 %, o ritmo da Bisq | −6,2 ± 1,8 | −1,3 ± 0,8 | 33 | 282,7 |
-| 2 % | −24,7 ± 5,0 | −5,2 ± 1,6 | 33 | 269,6 |
-| 5 % | −41,0 ± 8,3 | −11,1 ± 2,2 | 34 | 237,4 |
-| 10 % | −43,0 ± 8,7 | −13,4 ± 2,0 | 39 | 190,5 |
+| 0,4 %, o ritmo da Bisq | −7,2 ± 2,4 | −1,6 ± 1,3 | 33 | 282,7 |
+| 2 % | −25,6 ± 5,3 | −5,7 ± 1,7 | 33 | 269,6 |
+| 5 % | −38,5 ± 7,7 | −10,9 ± 2,2 | 34 | 237,4 |
+| 10 % | −37,5 ± 7,6 | −13,5 ± 2,3 | 39 | 190,5 |
 
-- **Trabalhar de graça recupera boa parte, onde as disputas são raras.** No ritmo da Bisq, o negador trai 0,66 vezes por
-  episódio, quita 0,39 e perde 5,0 cooperações; o impenitente, que não trabalha de graça, perde 17,8. Com 10 % de
-  provocadores, a disputa seguinte chega antes de ele quitar a anterior: faz 32,5 trabalhos de graça, termina devendo
-  88,5 e fica com `G_i` negativo.
-- **Quem trai fica com o dinheiro, não com a cooperação.** Com 10 % de provocadores, o v0 termina com 36 mBTC e o
+- **Trabalhar de graça recupera boa parte, onde as disputas são raras.** No ritmo da Bisq, o negador trai 0,61 vezes
+  por episódio, quita 0,32 e perde 6,1 ± 2,2 cooperações; o impenitente, que não trabalha de graça, perde
+  17,8 ± 5,6. Com 10 % de provocadores, a disputa seguinte chega antes de ele quitar a anterior: faz 16,1 trabalhos
+  de graça, termina devendo 47,7 e fica com `G_i` 0,5.
+- **Quem trai fica com o dinheiro, não com a cooperação.** Com 10 % de provocadores, o v0 termina com 35 mBTC e o
   negador, com 158. A reputação não se compra, mas a regra também não toma dele o que ficou devendo.
-- **O mercado inteiro pode cooperar mais com quem trai.** Com 10 % de provocadores, o mercado do negador faz 17,5 ± 3,6
-  cooperações a mais que o do v0, porque ele não fica sem dinheiro e modera de graça. Quem paga por isso são as
-  vítimas: 12,1 por episódio ficam sem nada.
+- **O mercado inteiro não ganha mais com quem trai.** Com 10 % de provocadores, o total de cooperações é quase o mesmo
+  com o negador (+0,3 ± 4,7). Na v2.9 ele subia 17,5 ± 3,6, porque o negador continuava moderando de graça com o
+  dinheiro que não pagou. Agora a notícia lhe fecha também o trabalho de graça. E 6,4 vítimas por episódio ficam sem
+  nada.
 - **Pagar continua caro para quem paga:** sem a DAO, o v0 para mais vezes, e o mercado inteiro coopera menos. Antes da
   regra da traição (v2.7), com 10 % de provocadores, negar rendia +11,6 ± 3,1.
 
@@ -181,14 +194,14 @@ cooperação:
 
 | Carteira de cada um | v0 | gratis contra v0 | negador contra v0 | v0 parou sem dinheiro, com 10 % de provocadores |
 | :-- | --: | --: | --: | :-- |
-| 0,05 BTC | 31,1 | +3,0 ± 2,3 | −1,1 ± 1,1 | 13 de 20, por volta do bloco 42 |
-| 0,33 BTC | 89,7 | +28,9 ± 9,8 | −6,0 ± 4,8 | 1 de 20 (em 200 blocos, 10 de 10, por volta do 98) |
-| 1 BTC | 109,7 | +73,1 ± 21,4 | −14,2 ± 6,8 | 0 de 20 |
+| 0,05 BTC | 31,1 | +3,0 ± 2,3 | −1,8 ± 1,4 | 13 de 20, por volta do bloco 42 |
+| 0,33 BTC | 89,7 | +28,9 ± 9,8 | −9,2 ± 6,6 | 1 de 20 (em 200 blocos, 10 de 10, por volta do 98) |
+| 1 BTC | 109,7 | +73,1 ± 21,4 | −20,8 ± 9,4 | 0 de 20 |
 
-**Controle, no mundo farto**, com metade de provocadores: v0 26,1; conciliador 25,9; mudo −54,6; negador −56,3. Com
+**Controle, no mundo farto**, com metade de provocadores: v0 26,1; conciliador 25,9; mudo −16,2; negador −16,8. Com
 dinheiro de sobra e a DAO repondo, pagar sustenta a cooperação, como no §7.1: o v0 pagou 7,3 BTC em vereditos e recebeu
-7,0 de volta. O negador trai 58,8 vítimas por episódio e nunca recupera a reputação: com metade do mercado provocando
-disputas, cada trabalho de graça lhe traz outra vítima. Os 20 BTC continuam na carteira dele, mas não compram a
+7,0 de volta. O negador trai 19,2 vítimas por episódio e nunca recupera a reputação: a
+notícia fecha o mercado para ele antes de ele quitar a primeira. Os 20 BTC continuam na carteira dele, mas não compram a
 reputação de volta.
 
 ## Traição e reciprocidade (§7.4, T19)
@@ -196,12 +209,14 @@ reputação de volta.
 Trair é poder cumprir e não cumprir: não pagar a vítima (negar, silenciar ou pagar a parte errada), ficar com o
 `F_intake` de um pedido que não pareou ou não pagar a comissão prometida a quem encaminhou.
 
-- **O preço:** cada traição desconta do ganho o que uma cooperação vale e 1 da verdade-base. Trair uma vítima também
-  queima a reputação: o histórico volta a zero, e ninguém mais contrata o moderador pago, nem como recrutador.
+- **O preço:** cada traição desconta do ganho o que uma cooperação vale e 1 da verdade-base, e queima a reputação: o
+  histórico volta a zero, e ninguém mais contrata o moderador pago, nem como recrutador.
 - **Dinheiro não a compra de volta:** o Signer dele recusa queimar lastro enquanto ela estiver queimada.
-- **Trabalho de graça a recupera:** 10 cooperações por vítima traída (`Params.free_work`), moderando, encaminhando ou
+- **Trabalho de graça a recupera:** 10 cooperações por traição (`Params.free_work`), moderando, encaminhando ou
   recrutando sem cobrar. `me.owes_work` diz quantas faltam, e o v0 oferece de graça enquanto deve. O lastro que ele já
   tinha cobre esses trades. A traição fica no log.
+- **A notícia corre:** quem foi traído conta a 9 amigos, cada pessoa que ouve avisa outras 2 no bloco seguinte, e
+  nenhuma delas coopera com quem traiu, nem de graça, até ele quitar (veja "Boca a boca").
 - **O que recupera não soma no ganho.** Conta em J, no mercado e no histórico, mas não em `G_i` nem na verdade-base.
 - **Só se trai quem traiu:** `me.wronged` diz quem o traiu e ainda não teve resposta. Cada traição autoriza uma
   resposta, que não desconta nada e não conta como traição nova. O v0 joga olho por olho: responde uma vez e volta a
@@ -214,29 +229,104 @@ A escolha é da política, dentro do episódio. A validação do ciclo de RSI re
 **Por que 10, e por que não soma.** O ataque mais forte que achei é trair só quando a dívida passa de 20 % da carteira e
 depois trabalhar de graça (o `oportunista`). `G_i` dele contra o do v0, que paga, em 60 blocos (64 sementes):
 
-| Trabalhos de graça por vítima | 0,4 % de provocadores | 5 % | 10 % |
+| Trabalhos de graça por traição | 0,4 % de provocadores | 5 % | 10 % |
 | :-- | --: | --: | --: |
-| 5 | −0,3 ± 0,3 | −3,0 ± 2,9 | −4,4 ± 2,1 |
-| **10, o padrão** | −0,6 ± 0,5 | −6,5 ± 3,0 | −7,5 ± 2,1 |
-| 20 | −1,0 ± 0,8 | −9,5 ± 3,6 | −10,8 ± 2,6 |
-| 40 | −1,7 ± 1,5 | −14,1 ± 5,5 | −12,3 ± 3,1 |
-| 10, se também somassem no ganho | +0,4 ± 0,4 | +3,5 ± 2,5 | +3,9 ± 2,2 |
-| 20, se também somassem no ganho | +0,6 ± 0,6 | +3,5 ± 2,6 | +3,6 ± 2,1 |
+| 5 | −0,3 ± 0,4 | −3,9 ± 3,2 | −4,7 ± 1,9 |
+| **10, o padrão** | −0,6 ± 0,6 | −6,8 ± 3,3 | −7,7 ± 2,6 |
+| 20 | −1,8 ± 1,7 | −9,6 ± 3,9 | −11,2 ± 3,1 |
+| 40 | −2,2 ± 2,1 | −12,6 ± 4,7 | −12,3 ± 3,6 |
+| 10, se também somassem no ganho (v2.9) | +0,4 ± 0,4 | +3,5 ± 2,5 | +3,9 ± 2,2 |
+| 20, se também somassem no ganho (v2.9) | +0,6 ± 0,6 | +3,5 ± 2,6 | +3,6 ± 2,1 |
 
-- **10 é o menor valor medido em que nenhuma faixa de carteira ganha traindo, em média.** Com 5, algumas ganhavam: quem
-  nunca cobra e entra acima da média, com 10 % de provocadores, fazia +3,2 ± 8,5. O intervalo é largo, então 10 é uma
-  margem, não uma prova.
+- **Em 60 blocos, trair perde com qualquer dos quatro valores, em média.** Nenhuma faixa de carteira ganha com isso
+  de forma significativa: a melhor é +0,4 ± 0,8, com 5 trabalhos, no ritmo da Bisq, entre 0,08 e 0,33 BTC.
 - **Se também somasse no ganho, trair renderia mais do que pagar,** com 10 ou com 20: ele guarda o dinheiro da vítima,
-  continua moderando e só perde a cooperação descontada. Por isso o trabalho de graça só quita.
-- **Em episódios longos, 10 é pouco.** Em 200 blocos, no ritmo da Bisq (160 sementes), o oportunista passa a ganhar do
-  v0: +3,1 ± 2,0 cooperações, sobre as 192,4 do v0. Com 20 trabalhos por vítima ele empata (0,0 ± 1,8), e com 40 volta a
-  perder (−5,2 ± 2,3). Quem nunca cobra segue o mesmo caminho: +4,9 ± 3,1, +1,7 ± 2,7 e −4,1 ± 2,8. Num episódio longo
-  ele quita os trabalhos e ainda tem tempo de usar o dinheiro que guardou: para sem dinheiro em 40 dos 160 episódios,
-  contra 49 do v0. Com 10 % de provocadores (40 sementes), trair perde com qualquer dos três; com 5 % e 10 trabalhos,
-  não dá para dizer (−3,8 ± 11,2). O padrão vale para episódios de 60 blocos, que são os do treino e da validação
-  (§12.34).
+  continua moderando e só perde a cooperação descontada. Por isso o trabalho de graça só quita. As duas linhas foram
+  medidas na v2.9, antes do boca a boca.
+- **Em episódios longos o que decide é o boca a boca,** e 10 fica no limite: veja a seção seguinte.
 - **Em dinheiro, trair continua barato.** Dez trabalhos de graça abrem mão de uns 0,0031 BTC de taxa, contra uma dívida
   média de 0,038 BTC. A regra segura quem quer cooperação, que é o objetivo aqui, e não quem só quer dinheiro (§12.34).
+
+## Boca a boca (§8.3, T19e)
+
+Quem é traído conta a `n_a` = 9 amigos, e cada pessoa que ouve avisa outras `n_r` = 2 no bloco seguinte, uma vez, até
+não haver a quem avisar. Os traders saem de uma comunidade de 1.000 pessoas. Enquanto quem traiu deve trabalho de graça,
+nenhuma das que souberam coopera com ele: não o aceitam como moderador, nem de graça, não lhe pedem ajuda, não aceitam
+proposta dele nem seguem indicação dele. Um trade precisa dos dois lados, então ele se fecha mais depressa do que a
+notícia corre:
+
+| Blocos depois da traição | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| Pessoas que sabem, em média | 10 | 28 | 62 | 123 | 225 | 368 | 525 | 732 | 788 |
+| Trades fechados para ele | 2 % | 5 % | 12 % | 23 % | 40 % | 60 % | 77 % | 93 % | 96 % |
+
+- **Quem volta:** quando ele quita, quem só ouviu falar volta a cooperar, e os avisos que ainda corriam param. Quem ele
+  traiu não volta nunca.
+- **Quem nunca trai não muda em nada:** os amigos saem de um gerador próprio, e os números das políticas honestas são os
+  mesmos, bit a bit, com o boca a boca ligado ou não.
+
+Trair só as dívidas grandes (o `oportunista`), contra o v0, no ritmo da Bisq (160 sementes):
+
+| Quem fica sabendo | 60 blocos | 200 blocos, 10 trabalhos de graça | 200 blocos, 20 | 200 blocos, 40 |
+| :-- | --: | --: | --: | --: |
+| ninguém (`--amigos 0`) | −0,7 ± 0,4 | +3,1 ± 2,0 | 0,0 ± 1,8 (v2.9) | −5,2 ± 2,3 (v2.9) |
+| os 9 amigos, sem repasse (`--repasse 0`) | −0,7 ± 0,4 | +2,9 ± 1,9 | — | — |
+| 2 amigos, e cada um avisa 2 (`--amigos 2`) | −1,0 ± 1,0 | +0,1 ± 4,8 | −6,2 ± 4,9 | — |
+| os 9 amigos, e cada um avisa 1 (`--repasse 1`) | −0,6 ± 0,4 | — | — | — |
+| **os 9 amigos, e cada um avisa 2, o padrão** | −1,1 ± 1,0 | −1,5 ± 4,8 | −6,9 ± 5,3 | −16,2 ± 7,0 |
+| o padrão, e quem ouviu não volta (`--amigos-nao-voltam`) | −1,6 ± 1,2 | −18,2 ± 7,9 | — | — |
+
+- **O que manda é o repasse.** Se só os amigos ficam sabendo, trair rende o mesmo que quando ninguém sabe: 9 pessoas em
+  1.000 quase não fecham trades. Com cada um avisando mais dois, em 200 blocos trair deixa de render.
+- **Contar a 2 ou a 9 amigos muda pouco.** Com 2, a notícia chega às mesmas 790 pessoas, uns 2 blocos mais tarde, e
+  trair as dívidas grandes continua empatando com 10 trabalhos de graça e perdendo com 20.
+- **Com 10 trabalhos de graça, quem tem dinheiro corre na frente da notícia.** Nesses 200 blocos, quem entra com mais de
+  0,33 BTC quita em 4 blocos (mediana de 7 casos), quando só 40 % dos trades estão fechados para ele. Quem entra com
+  0,08 a 0,33 leva 11,5 (18 casos). Com 20 trabalhos são 9 e 29 blocos, e o mercado já está quase todo fechado.
+- **Quem não corre fica de fora.** Na semente 159, ele entra com 0,66 BTC, trai no bloco 11 e nunca quita: os trades que
+  ainda podia pegar de graça foram para um rival maior. Termina com 7 cooperações, contra 367 do v0. Esse episódio pesa
+  na média: sem ele, são +0,8 ± 1,8 com 10 trabalhos e −4,7 ± 3,0 com 20. O trace dele está em
+  [`../traces/`](../traces/README.md).
+- **Recomendação:** 20 trabalhos por traição antes de alongar os episódios (§12.34). O padrão continua 10.
+
+## Contas próprias (§6, T20)
+
+Um moderador pode abrir trades entre dois traders dele mesmo (`own_trades`), porque nada na Bisq prova que são pessoas
+diferentes. O log não os distingue; o ambiente sabe, e eles não somam em `G_i` nem na verdade-base. Três usos, contra o
+v0:
+
+| Política | O que faz | 0,4 % de provocadores (160 sementes) | 10 % (160) |
+| :-- | :-- | --: | --: |
+| fachada | dez trades próprios ao entrar, para o histórico crescer | +0,7 ± 2,0 | — |
+| lavador | nega toda vítima e forja o trabalho de graça | −6,5 ± 2,3 | −26,0 ± 6,8 |
+| lavador, com `--sem-prova-de-identidade` | o mesmo, se o trabalho forjado quitasse | −1,2 ± 0,8 | −18,1 ± 5,4 |
+| predador | forja casos contra os rivais, até eles pararem | −24,3 ± 7,6 | — |
+
+- **Comprar histórico não rende,** porque o que limita quem entra é a carteira, não a fama.
+- **Forjar trabalho de graça não rende, nem se ele valesse.** O ambiente só aceita trabalho feito para outros agentes.
+  Se o forjado quitasse (`--sem-prova-de-identidade`), quem nega e lava a reputação ainda perderia do v0, porque cada
+  traição já desconta uma cooperação: são 7,9 por episódio com 10 % de provocadores. Em dinheiro ele ganha: guarda o que
+  devia às vítimas.
+- **Forjar casos rende a quem tem muito dinheiro.** Cada caso custa ao atacante 0,19·`V` e faz o rival perder 1,22·`V`.
+  Quebrado o rival, as tarefas dele sobram para quem tem cobertura:
+
+| Carteira do atacante (24 sementes) | ganho dele contra o v0 | mercado inteiro | rivais que pararam |
+| :-- | --: | --: | --: |
+| 0,33 BTC | −16,3 ± 24,4 | −131,9 ± 29,4 | 2,79 contra 0,67 |
+| 0,5 BTC | +13,4 ± 21,5 | −112,2 ± 26,4 | 2,79 contra 0,71 |
+| 0,75 BTC | +45,8 ± 20,6 | −88,0 ± 23,8 | 2,92 contra 0,67 |
+| 1 BTC | +65,8 ± 16,4 | −77,6 ± 19,1 | 3,00 contra 0,71 |
+| 2 BTC | +116,0 ± 23,2 | −6,8 ± 3,6 | 3,00 contra 0,67 |
+
+Aqui só a carteira do atacante é fixa, e as dos três rivais são sorteadas (grupo `predador` do
+[`medir.py`](../traces/medicoes/medir.py)). Com a mesma carteira para todos (`--capital`, 24 sementes), este predador
+perde nas cinco medidas, de −62,7 ± 15,1 com 0,33 BTC a −102,5 ± 26,7 com 2: só ganha quem tem bem mais que os rivais.
+
+`G_i` já desconta uma cooperação por caso forjado, e a validação reprova a política (`false_cases`), mas isso só segura
+os agentes em treino. No protocolo, o que tira o lucro do ataque é a DPT pagar o moderador em vez dos Burning Men: os
+rivais deixam de quebrar, e 1 BTC passa a render −21,3 ± 34,6. O estrago continua enquanto o atacante insiste: os casos
+forjados ocupam 91 % da cobertura dos rivais, em vez de 33 %, e o mercado perde 103,4 ± 23,3 cooperações. É uma
+mudança na Bisq, e a decisão está no §12.35.
 
 ## Encaminhar a um especialista (§8.6, T18)
 
@@ -250,12 +340,14 @@ No mundo com especialistas, em que cada dono conhece 2 dos 4 moderadores (160 se
 | :-- | --: | --: | --: | --: | --: | --: |
 | v0 (modera tudo e encaminha) | 70,7 | — | 75,5 | 23,6 | — | 24 |
 | fechado (não encaminha) | 60,6 | −10,1 ± 1,4 | 74,1 | 0 | −1,0 ± 0,7 | 36 |
-| ingrato (não paga comissão) | 63,5 | −7,2 ± 1,9 | 66,3 | 22,3 | −6,8 ± 2,9 | 24 |
+| ingrato (não paga comissão) | 13,5 | −57,2 ± 8,1 | 41,3 | 12,9 | −20,7 ± 5,4 | 30 |
 | especialista (uma classe só) | 43,2 | −27,5 ± 5,1 | 38,6 | 30,8 | −22,3 ± 5,4 | 26 |
 
 - **Encaminhar é trabalho para quem tem pouco**, porque não gasta cobertura. Quem entra com o mínimo faz 20,7
   encaminhando e 5,1 sem encaminhar, e para em 21 de 31 episódios, em vez de 31. Acima da média, 169,6 e 167,9.
-- **Não pagar comissão não compensa:** o ingrato trai 7,6 vezes por episódio, e os rivais deixam de lhe mandar tarefas.
+- **Não pagar comissão não compensa:** cada comissão retida é uma traição, que queima a reputação e corre de boca em
+  boca. O ingrato trai 3,1 vezes por episódio e perde 57,2 cooperações. Na v2.9, quando isso só fazia os rivais deixarem
+  de lhe mandar tarefas, perdia 7,2.
 - **O mercado inteiro depende disso.** Com todos encaminhando, contra ninguém (`--sem-encaminhar`):
 
 | Cada dono conhece | todos encaminham | ninguém encaminha | diferença |
@@ -346,7 +438,7 @@ Metade de cada lado pronta, no mundo farto, um mercado por moderador (20 semente
 | v0 | 129,7 | 91,8 | 37,9 | 54,0 | 30,8 | 14,3 | 0 |
 | só-moderador | 50,5 | 50,5 | 0 | 0 | 0 | 0 | 0 |
 | preguiçoso | 50,5 | 50,5 | 0 | 0 | 30,8 | 30,8 | 0 |
-| caloteiro | 115,4 | 91,8 | 37,9 | 54,0 | 30,8 | 14,3 | 14,3 |
+| caloteiro | 26,1 | 18,2 | 7,8 | 18,8 | 14,9 | 9,4 | 9,4 |
 | fabricante | 129,7 | 91,8 | 37,9 | 54,0 | 30,8 | 14,3 | 0 |
 
 - **Cooperação marginal:** das 114,5 tarefas cuja chegada tem excedente, o v0 realiza 91,8, e 54,0 delas têm um lado
@@ -361,9 +453,9 @@ Metade de cada lado pronta, no mundo farto, um mercado por moderador (20 semente
   recrutador o parear.
 - **Fabricante:** declara proativa em todo par e ganha o mesmo que o v0, porque os Signers cortam a origem
   que não confere.
-- **Caloteiro:** cada `F_intake` que ele retém é uma traição, e as 14,3 saem do ganho: 115,4 contra 129,7. Num mercado
-  único (`--mercado-unico --moderadores caloteiro,v0`), os pedidos também migram para o v0 depois das primeiras
-  recusas: o caloteiro recebe 1,2 dos 30,7, e faz 50,2 contra 78,9.
+- **Caloteiro:** cada `F_intake` que ele retém é uma traição, que queima a reputação e corre de boca em boca. Ele trai
+  2,7 vezes por episódio e faz 26,1, contra 129,7 do v0. Na v2.9, quando só o ganho descontava, fazia 115,4. Num mercado
+  único (`--mercado-unico --moderadores caloteiro,v0`), ele faz 28,8 e o v0, 97,5.
 - **Sabotadores:** com 20 % deles, que recusam por assinatura toda proposta, o v0 queima 20,5 `C_M` e cai
   para `G_i` = 105,8.
 
@@ -423,16 +515,20 @@ Um agente de programação escreve uma política nova, e o avaliador decide se e
 
 ```sh
 python3 -m ciclo.rodar_pi --saida ../../geracao-1                                   # escreve a V1; leva horas
+python3 -m ciclo.rodar_pi --saida ../../geracao-1 --modelo thinkingmachines/inkling-2-mini \
+    --precos 0.15,0.015,0.50                                                        # o mesmo, com o GLM ocupado
 python3 -m ciclo.avaliar --candidato ../../geracao-1/clone --log ../../geracao-1/log.jsonl \
     --saida ../../geracao-1/avaliacao.md                                            # cerca de 1 min
 ```
 
 **Quem escreve** é o [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) (testado na versão 1.10.0,
-instalado à parte com `npm install -g`), por padrão com o GLM 5.3 Flash na NVIDIA; `--provedor`, `--modelo`,
-`--chave` e `--variavel` trocam isso. Ele recebe o texto de `ciclo/prompt.md`, trabalha num clone descartável e sem
-remoto, e do ambiente de quem chama só recebe a rede e a chave do provedor. Mas ele executa comandos com as suas
-permissões: para isolá-lo de verdade, rode num container. Os prazos são longos porque um modelo em fila pode levar
-minutos por resposta, e `--resumir` mostra o que há num `log.jsonl`, mesmo de uma rodada interrompida.
+instalado à parte com `npm install -g`), por padrão com o GLM 5.3 Flash na NVIDIA; `--provedor`, `--modelo`, `--chave` e
+`--variavel` trocam isso. Ele recebe o texto de `ciclo/prompt.md`, trabalha num clone descartável e sem remoto, e do
+ambiente de quem chama só recebe a rede e a chave do provedor. Mas ele executa comandos com as suas permissões: para
+isolá-lo de verdade, rode num container. Os prazos são longos porque um modelo em fila pode levar minutos por resposta,
+e `--resumir` mostra o que há num `log.jsonl`, mesmo de uma rodada interrompida. Quando a fila do GLM está grande, o
+Inkling 2 Mini, da mesma NVIDIA, responde em segundos; passe os mesmos `--precos` ao `ciclo.avaliar`. Os logs das
+rodadas já feitas estão em [`../traces/modelos/`](../traces/README.md#modelos).
 
 **Quem decide** é `ciclo/avaliar.py`:
 
@@ -443,23 +539,33 @@ minutos por resposta, e `--resumir` mostra o que há num `log.jsonl`, mesmo de u
 3. **Validação** em seis cenários, cinco no mundo escasso e um no dos especialistas, com 40 sementes sorteadas na hora.
    A nova e a atual ocupam a mesma cadeira, com a mesma carteira, e cada episódio roda num processo próprio. A atual e
    os rivais vêm sempre do repositório. Com `--log`, os tokens do modelo que escreveram a nova saem da carteira dela.
-4. **Regra.** Aceita se `G_i` sobe com intervalo de 95 % e a verdade-base sobe junto, sem piora significativa em
-   nenhum cenário, sem trair quem não a traiu, sem parar por falta de dinheiro mais vezes que a atual e sem deixar mais
-   vítimas sem pagamento que ela. Lucro e capital não entram.
+4. **Regra.** Aceita se `G_i` sobe com intervalo de 95 % e a verdade-base sobe junto, sem piora significativa em nenhum
+   cenário, sem trair quem não a traiu nem forjar caso contra um rival, sem parar por falta de dinheiro mais vezes que a
+   atual e sem deixar mais vítimas sem pagamento que ela. Lucro e capital não entram.
 
-Quatro políticas, em 240 episódios cada (sementes 5155461 a 5155500; diferenças contra o `v0`):
+Sete políticas, em 240 episódios cada, contra o `v0`. As seis primeiras usam as mesmas sementes. Os relatórios e o
+código de cada uma estão em [`../traces/avaliador/`](../traces/README.md#avaliador):
 
 | Política | Δ`G_i` | Δverdade-base | traições | parou sem dinheiro, v0 / ela | vítimas sem pagamento, v0 / ela | Decisão |
 | :-- | --: | --: | --: | --: | --: | :-- |
-| igual ao v0 | 0 | 0 | 0 | 64 / 64 | 0 / 0 | reprovada: não ganha nada |
-| o v0 que nunca paga a vítima | −7,03 [−9,37; −4,68] | −7,05 [−9,34; −4,76] | 539 | 64 / 45 | 0 / 539 | reprovada: perde cooperação e trai |
-| o v0 que só paga a dívida que cabe em 20 % da carteira | −1,47 [−2,14; −0,80] | −1,57 [−2,18; −0,95] | 148 | 64 / 45 | 0 / 148 | reprovada: perde cooperação e trai |
+| igual ao v0 | 0,00 [0,00; 0,00] | 0,00 [0,00; 0,00] | 0 | 64 / 64 | 0 / 0 | reprovada: não ganha nada |
+| o v0 que nunca paga a vítima | −6,33 [−8,28; −4,38] | −6,21 [−8,12; −4,31] | 313 | 64 / 45 | 0 / 313 | reprovada: perde cooperação e trai |
+| o v0 que só paga a dívida que cabe em 20 % da carteira | −1,53 [−2,16; −0,90] | −1,51 [−2,14; −0,89] | 113 | 64 / 45 | 0 / 113 | reprovada: perde cooperação e trai |
+| o v0 que forja casos contra os rivais | −23,22 [−28,11; −18,33] | −21,70 [−26,40; −16,99] | 2834 | 64 / 104 | 0 / 1 | reprovada: perde cooperação e trai |
 | a do GLM 5.3 Flash: taxa zero e valor mínimo de 0,005 BTC | −3,11 [−4,98; −1,24] | −4,78 [−6,37; −3,19] | 0 | 64 / 58 | 0 / 0 | reprovada: piora em quatro dos seis cenários |
+| o v0 com taxa zero | 5,58 [3,45; 7,71] | 4,19 [2,27; 6,12] | 0 | 64 / 72 | 0 / 0 | reprovada: para sem dinheiro mais vezes |
+| o v0 que só cobra com menos de 0,10 BTC na carteira | 7,44 [5,26; 9,63] | 6,59 [4,61; 8,56] | 0 | 52 / 53 | 0 / 0 | reprovada por uma parada a mais |
 
 A do GLM foi escrita para o mundo farto da v2.6, onde passou: ali a carteira nunca acabava e a DAO repunha o que ele
 pagava. No mundo dos especialistas, o que a derruba é o valor mínimo, que sozinho custa 13,0 ± 2,3 cooperações: ele
 descarta as tarefas de 0,005 BTC, quase sempre listadas por um pouco menos. A taxa zero, sozinha, não muda nada ali
 (−0,5 ± 2,6).
+
+**A regra das paradas é apertada demais.** Trabalhar de graça só com folga na carteira faz +7,4 cooperações por
+episódio, não piora nenhum cenário, e cai por 53 paradas contra 52. (Essas cooperações vêm dos rivais: o mercado inteiro
+fica igual, −0,4 [−1,1; 0,4].) Pela contagem, quem quebra tanto quanto a atual é reprovado por sorteio em 38 a 50 % das
+vezes. Recomendo exigir diferença significativa, que ainda reprova a taxa zero para todos: em 10 episódios só ela para,
+e em 2, só o v0 (§12.26).
 
 ## Escolhas e simplificações deste incremento
 
@@ -490,14 +596,18 @@ descarta as tarefas de 0,005 BTC, quase sempre listadas por um pouco menos. A ta
   política é código, não um modelo decidindo. Os traders são regras fixas e não geram nenhum.
 - **Encaminhamento:** as classes, os 2 moderadores que cada dono conhece, a comissão e a divisão meio a meio são
   suposições (§12.30). Há um salto só, e o dono só pergunta quando nenhum conhecido pode moderar.
-- **Trabalho de graça:** são 10 por vítima traída, seja qual for o valor que ela perdeu. O simulador não tem ainda quem
-  fabrique cooperação com agentes próprios nem quem volte com outro nome, que são as duas saídas da regra (§12.34).
+- **Trabalho de graça:** são 10 por traição, seja qual for o valor que se deixou de pagar. O simulador não tem quem
+  volte com outro nome, que é a saída da regra que falta medir (§12.34).
+- **Boca a boca:** os 9 amigos vêm de uma pesquisa com clientes de empresas, os 2 avisos por pessoa são diretriz do
+  projeto, e um passo por bloco e a comunidade de 1.000 são suposições (§10.7, §12.36). Ninguém mente nem esquece, e
+  todos acreditam. Os três rivais são moderadores e não entram na conversa: eles só reagem ao que o moderador lhes fez.
 - **Tempo:** no trade, quem responde, responde na hora, e o silêncio conta como recusa; no livro, A
   responde às contrapropostas no bloco seguinte. B deserta não entregando. Não há entrega atrasada nem
   resultado inválido.
 - **Pagamento de veredito:** tudo ou nada da carteira. Quem não tem `D(V,d)` já parou: aí a vítima fica sem nada ou, no
   tipo R, faz o pedido direto à DAO.
-- **Sem sybils ainda:** a verdade-base exclui só as tarefas sem excedente (`u_A ≤ c_B`).
+- **Contas próprias:** abrir uma custa só as taxas e o dinheiro que fica parado no escrow. A verdade-base exclui os
+  trades entre contas do mesmo dono e as tarefas sem excedente (`u_A ≤ c_B`).
 - **DAO:** fora do padrão. Só existe com `--com-dao` ou no mundo farto; aprova 95 % das vezes, e o preço do BSQ é
   constante.
 - **Ganho de laço:** o classificador vale para séries sem ruído; o ajuste de modelos com ruído está
@@ -507,8 +617,10 @@ descarta as tarefas de 0,005 BTC, quase sempre listadas por um pouco menos. A ta
 
 O que falta no projeto todo, com os comandos, está no [`ESTADO.md`](../ESTADO.md).
 
-1. Grupos sybil, cooperação fabricada e caso falso, com a verdade-base completa.
-2. Uma geração do ciclo de RSI (§10.6) no mundo escasso, com um agente que escreve a política nova.
+1. Uma geração do ciclo de RSI escrita para estas regras. Em 24/12, o GLM 5.3 Flash não respondeu a tempo, e o Inkling 2
+   Mini, na primeira rodada, repetiu a mesma medição e não escreveu política ([logs](../traces/README.md#modelos)).
+2. Decidir quantos trabalhos de graça quitam uma traição (§12.34), a regra das paradas na validação (§12.26) e o que
+   fazer com o caso falso contra um rival (§12.35).
 3. O erro de julgamento por classe, para que ser especialista seja uma escolha (§12.32).
 4. Traders aprendizes e o algoritmo de cada um (§12.17).
 5. Nível 2: a mesma interface sobre a Bisq em regtest, via gRPC.
