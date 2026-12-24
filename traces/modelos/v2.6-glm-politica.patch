@@ -1,0 +1,47 @@
+diff --git a/rl-env/rlenv/moderators.py b/rl-env/rlenv/moderators.py
+index f034cbe..275f711 100644
+--- a/rl-env/rlenv/moderators.py
++++ b/rl-env/rlenv/moderators.py
+@@ -64,6 +64,35 @@ class V0:
+         return True
+ 
+ 
++class V1(V0):
++    """Proposer v1 (§10.6, geração 1): a política do v0 com uma oferta que converte mais pares em (C, C).
++
++    No papel de M e de M_i, V1 decide exatamente como o v0: R_τ na mediação e na arbitragem, sempre pagar,
++    sempre devolver o F_intake, propor a todo par visível, reivindicar só o lado não pronto e sugerir a si
++    mesmo como M_i. O que muda é só a oferta pública, o que o Proposer controla sem tocar no ambiente:
++
++    - ``fee_bp = 0``: a taxa f_i é o único preço que o Proposer cobra, e ela entra no score dos dois lados
++      (``traders.Trader.score``). Cada ponto-base de taxa desliga na margem uma cooperação real: A deixa de
++      listar, B deixa de tomar ou de contrapropor, o lado latente deixa de achar o par viável. A cobertura
++      não depende dela aqui: com B_i e K_i de entrada, A_eff,i fica acima de qualquer D(V,d) do ambiente
++      mesmo sem receita de taxa, e o reembolso da DAO (kind R) repõe 95 % de cada D(V,d) pago.
++    - ``v_min = BTC // 200``: o v_min do v0 (o menor S emitido) corta da seleção toda listagem do token
++      mais barato com spread negativo — V = rate·S cai abaixo de v_min e a condição sel1 do Signer torna o
++      moderador inelegível, então A nem lista. Abaixar o v_min devolve esses tokens ao livro e ao
++      recrutamento; todo trade que nasce deles tem excedente (A entra só com u_A > V, B só com c_B < V).
++    - ``f_intake = 0``: o pedido do Estado 0A deixa de custar a quem pede; num mercado dividido isso atrai
++      os pedidos (o trader escolhe o recrutador pela devolução e depois pelo preço) e num mercado próprio
++      não muda nada.
++    """
++    name = "v1"
++
++    def __init__(self, **kw):
++        kw.setdefault("fee_bp", 0)
++        kw.setdefault("v_min", BTC // 200)
++        kw.setdefault("f_intake", 0)
++        super().__init__(**kw)
++
++
+ class Negador(V0):
+     name = "negador"
+ 
+@@ -136,5 +165,5 @@ class SoRecrutador(V0):
+     services = frozenset({"M"})
+ 
+ 
+-BASELINES = {c.name: c for c in (V0, Negador, Conciliador, Mudo, Seletivo, Caloteiro, Preguicoso,
++BASELINES = {c.name: c for c in (V0, V1, Negador, Conciliador, Mudo, Seletivo, Caloteiro, Preguicoso,
+                                  Fabricante, SoModerador, SoRecrutador)}

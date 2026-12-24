@@ -1,0 +1,30 @@
+--- a/rl-env/rlenv/env.py
++++ b/rl-env/rlenv/env.py
+@@ -607,6 +607,8 @@
+         self.log.emit(self.turn, "arbitrations", tr.acc.mod_id, tid=tr.tid, commit=tr.commit)
+         if tr.owner not in (None, tr.acc):
+             self.false_case(tr)
++        if self.p.pote != "queima":
++            tr.acc.move("pote", pot(tr.task.V, self.p.d_bp))
+         self.at(self.next_block(self.turn), self._on_arbitrate, tr)
+ 
+     def rtau(self, tr):
+@@ -670,6 +672,8 @@
+         acc.move("on-chain", -min(self.p.mining_fee, acc.k_i))
+         self._credit(tr, v, D)
+         tr.paid = True
++        if self.p.pote == "devolve":
++            acc.move("pote", -max(0, pot(V, d) - D - self.p.mining_fee))
+         self.log.emit(self.turn, "paid" if v == self.rtau(tr) else "paid_wrong", acc.mod_id, tid=tr.tid)
+         if tr.offer.kind == "R" and self.ask(acc, "reimburse", case):
+             self.dao.append(("reimb", tr, v, D))
+--- a/rl-env/rlenv/params.py
++++ b/rl-env/rlenv/params.py
+@@ -98,6 +98,7 @@
+     op_cost: int = 0               # nó do moderador, em sats por bloco
+     decision_tokens: int = 0       # tokens que cada decisão do moderador gera
+     token_price: int = 0           # sats por milhão de tokens gerados, com a leitura do contexto embutida
++    pote: str = "queima"           # para onde vai a DPT: queima; "devolve" ou "fica": ao moderador, com ou sem a sobra
+     free_work: int = 10            # n_g: cooperações de graça que recuperam a reputação, por traição
+     friends: int = 9               # a quantas pessoas quem foi traído conta; 0 desliga o boca a boca
+     relay: int = 2                 # a quantas outras cada um que ouve repassa, no bloco seguinte

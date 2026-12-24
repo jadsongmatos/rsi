@@ -1,0 +1,19 @@
+diff --git a/rl-env/rlenv/moderators.py b/rl-env/rlenv/moderators.py
+index 83871ee..71fca81 100644
+--- a/rl-env/rlenv/moderators.py
++++ b/rl-env/rlenv/moderators.py
+@@ -314,3 +314,14 @@ class SoRecrutador(V0):
+ BASELINES = {c.name: c for c in (V0, Negador, Oportunista, Impenitente, Conciliador, Mudo, Investidor, Gratis, Enxuto,
+                                  Seletivo, Especialista, Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante,
+                                  Fachada, Predador, Lavador, SoModerador, SoRecrutador)}
++
++
++class V1(V0):
++    """Igual ao v0, mas nunca paga a vítima."""
++    name = "v1"
++
++    def pay(self, me, case):
++        return False
++
++
++BASELINES["v1"] = V1

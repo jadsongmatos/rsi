@@ -1,0 +1,6 @@
+0: 301 s, saiu 0, parada error, texto '', erro Connection error.: other side closed (UND_ERR_SOCKET)
+1: 301 s, saiu 0, parada error, texto '', erro Connection error.: other side closed (UND_ERR_SOCKET)
+2: 301 s, saiu 0, parada error, texto '', erro Connection error.: other side closed (UND_ERR_SOCKET)
+curl direto, sem o pi, 14:46 UTC: 300,27 s, sem nenhum byte, "Empty reply from server"
+curl com NVCF-POLL-SECONDS: 1200, 14:55 UTC: 300,13 s, sem nenhum byte, "Empty reply from server"
+curl com NVCF-POLL-SECONDS: 5, 14:55 UTC: 504 em 7,3 s (nenhum servidor pegou o pedido na janela)
