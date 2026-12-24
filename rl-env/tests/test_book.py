@@ -188,6 +188,15 @@ class TestCounter(unittest.TestCase):
         self.assertTrue(a.done and b.done)
 
 
+class TestNames(unittest.TestCase):
+    def test_no_two_agents_share_a_pseudonym(self):
+        """Um post é endereçado pelo nome: dois agentes com o mesmo nome leriam os posts um do outro."""
+        env = make()
+        ags = [env.new_agent("B", Trader()) for _ in range(2_000)]
+        self.assertEqual(len({ag.handle for ag in ags}), len(ags))
+        self.assertTrue(all(env.agent_of[ag.handle] is ag for ag in ags))
+
+
 class TestNoBroker(unittest.TestCase):
     def test_workers_cross_match_instead_of_arrival_pairing(self):
         env = make()

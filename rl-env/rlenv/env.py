@@ -143,6 +143,7 @@ class Env(Recruiting, P2P, Sybils):
         self.false_cases = Counter()                   # casos que cada um forjou contra um rival
         self.pairs, self.pool = [], []
         self.agents, self.active, self.book = [], [], []   # todos os agentes; os do livro; ofertas abertas
+        self.agent_of = {}                             # pseudônimo → agente
         self.tastes = {}                               # (trader, M_i) → sorteio de Gumbel
         self.n_listings = self.n_props = 0
         v_floor = max(self.p.v_piso, frac(min(v_choices), BP - self.p.spread_max_bp))   # o menor trade possível

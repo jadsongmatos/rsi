@@ -110,7 +110,10 @@ class P2P:
                 steps = self.p.spread_max_bp // self.p.price_step_bp
                 spread_bp = -random.Random(f"{self.seed}:spread:{aid}").randint(0, steps) * self.p.price_step_bp
         expires = self.last_height(task) if role == "A" else self.height + self.p.patience_blocks
-        handle = "#" + hashlib.sha256(f"{self.seed}:{aid}".encode()).hexdigest()[:4].upper()
+        code, n = hashlib.sha256(f"{self.seed}:{aid}".encode()).hexdigest().upper(), 4
+        while "#" + code[:n] in self.agent_of:               # o nome é o endereço dos posts: não se repete
+            n += 1
+        handle = "#" + code[:n]
         if budget is None:
             budget = self.p.trader_budget
             if self.p.wallet_x and task is not None:      # carteira desigual, de um gerador próprio
@@ -121,6 +124,7 @@ class P2P:
             known = random.Random(f"{self.seed}:conhece:{aid}").sample(known, self.p.known_mods)
         ag = Agent(aid, role, trader, task, spread_bp, Wallet(budget), expires, handle, budget, known=frozenset(known))
         self.agents.append(ag)
+        self.agent_of[handle] = ag
         return ag
 
     def join(self, ag):
