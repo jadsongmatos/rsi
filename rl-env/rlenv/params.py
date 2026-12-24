@@ -99,6 +99,7 @@ class Params:
     decision_tokens: int = 0       # tokens que cada decisão do moderador gera
     token_price: int = 0           # sats por milhão de tokens gerados, com a leitura do contexto embutida
     free_work: int = 10            # n_g: cooperações de graça que recuperam a reputação, por vítima traída
+    fake_work: bool = False        # trabalho de graça entre traders próprios também abate (sem prova de identidade)
     c_ref: int = 10_000            # satura w: com o padrão, cada trade pesa 1 (contagem)
     dao: bool = False              # DAO da Bisq (e BSQ) no laço: só com ela existe o tipo R
     dao_approve_bp: int = 9500

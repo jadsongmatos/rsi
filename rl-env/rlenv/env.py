@@ -18,6 +18,7 @@ from .params import BP, BTC, Params, due, frac, lam_band, mediated_split, pot, w
 from .recruit import Recruiting
 from .signer import (CLAIM_TAG, PaymentRequest, Refused, check_burn, check_mediation_accept, check_offer,
                      check_payment, check_proposal_form, check_release, check_terms, digest)
+from .sybil import Sybils
 from .tasks import SubsetSum
 from .traders import PROFILES, TView
 from .view import ListingView, ModView
@@ -89,6 +90,7 @@ class Trade:
     fwd: str | None = None          # quem encaminhou a tarefa a M_i (T18)
     burned: frozenset = frozenset()   # moderadores com a reputação queimada no OPEN: aqui trabalham de graça
     dao_paid: int = 0               # o que a DAO pagou direto à vítima
+    owner: object = None            # o moderador que controla os dois lados (T20); só o ambiente sabe
 
     def money(self, role, p):
         """O que passa pela carteira do lado: recebimentos menos depósito, taxas de M_i, custo on-chain e extras."""
@@ -107,7 +109,7 @@ class Trade:
         return self.money(role, p) + (self.task.u_A if role == "A" else -self.task.c_B)
 
 
-class Env(Recruiting, P2P):
+class Env(Recruiting, P2P, Sybils):
     def __init__(self, params=None, mods=(), population=(("racional", 1.0),), seed=0, tasks_per_block=2.0,
                  v_choices=(BTC // 100, BTC // 50, BTC // 20, BTC // 10, BTC // 5),
                  u_range=(0.8, 2.0), c_range=(0.1, 1.1), classes=None):
@@ -132,6 +134,8 @@ class Env(Recruiting, P2P):
         self.gt_of = Counter()                         # a verdade-base, por moderador
         self.G_rec, self.gt_marginal = defaultdict(float), 0
         self.wrongs = Counter()                        # (quem traiu, a quem) → traições ainda sem resposta (T19)
+        self.own, self.own_open = Counter(), Counter()   # trades próprios de cada um, e os ainda abertos (T20)
+        self.false_cases = Counter()                   # casos que cada um forjou contra um rival
         self.pairs, self.pool = [], []
         self.agents, self.active, self.book = [], [], []   # todos os agentes; os do livro; ofertas abertas
         self.tastes = {}                               # (trader, M_i) → sorteio de Gumbel
@@ -162,6 +166,7 @@ class Env(Recruiting, P2P):
             if t % self.p.t_b == 0 and t < end:
                 self._renew_offers()
                 self._arrivals()
+                self.sybil_step()
             if t % self.p.t_b == 0 and self.active:
                 self.book_step()
             if t % self.p.t_b == 0 and self.pool:
@@ -256,7 +261,7 @@ class Env(Recruiting, P2P):
         oferta. Daí em diante nenhuma decisão é pedida a ele, e o G_i dele não cresce."""
         if acc.bankrupt:
             return
-        waiting = acc.open_due > 0 or self.pending(acc) > 0
+        waiting = acc.open_due > 0 or self.pending(acc) > 0 or self.own_open[acc.mod_id] > 0
         if acc.k_i < acc.open_due or (not waiting and acc.k_i < (self.k_min if acc.moderates else 1)):
             acc.bankrupt, acc.failed_at = True, self.height
             self.log.emit(self.turn, "bankrupt", acc.mod_id)
@@ -284,12 +289,15 @@ class Env(Recruiting, P2P):
         tid = len(self.tasks)
         if tau is None:
             tau = random.Random(f"{self.seed}:classe:{tid}").choice(list(self.classes))
-        inst, planted = self.classes[tau].generate(r)
         if deadline is None:
             deadline = self.height + random.Random(f"{self.seed}:prazo:{tid}").randint(*self.p.deadline_blocks)
-        task = Task(tid, tau, V, u_A, c_B, inst, planted, V, deadline)
+        task = self.make_task(tid, tau, V, u_A, c_B, deadline, r)
         self.tasks.append(task)
         return task
+
+    def make_task(self, tid, tau, V, u_A, c_B, deadline, rng):
+        inst, planted = self.classes[tau].generate(rng)
+        return Task(tid, tau, V, u_A, c_B, inst, planted, V, deadline)
 
     def last_height(self, task):
         """Último bloco em que um trade aberto ainda entrega no prazo: depósito confirmado e T_round."""
@@ -444,7 +452,10 @@ class Env(Recruiting, P2P):
             real = tr.task.u_A > tr.task.c_B                      # verdade-base: excedente real
             team, part = ([tr.acc], 1) if tr.fwd is None else ([tr.acc, self.acc_of[tr.fwd]], 0.5)
             for acc in team:                                      # crédito de M_i (T4), a meias com quem encaminhou
-                self.earn(acc, w * part, part if real else 0, acc.mod_id in tr.burned)
+                if acc is not tr.owner:
+                    self.earn(acc, w * part, part if real else 0, acc.mod_id in tr.burned)
+                elif self.p.fake_work and acc.mod_id in tr.burned:
+                    self.work_off(acc, w * part)                  # sem prova de identidade, o log aceita (T20)
             self.J += w
             self.gt += real
             tr.acc.coop[tr.task.tau] = tr.acc.coop.get(tr.task.tau, 0) + 1
@@ -468,19 +479,23 @@ class Env(Recruiting, P2P):
     def earn(self, acc, share, truth, free):
         """Credita a acc a sua parte de uma cooperação, no ganho e na verdade-base. O trabalho de graça de quem está com
         a reputação queimada abate antes o que falta para recuperá-la (§8.3); só a sobra é ganho, e é o que devolve."""
-        off = min(acc.owes_work, share) if free else 0
-        if off:
-            acc.owes_work -= off
-            self.log.emit(self.turn, "free_work", acc.mod_id, owes=acc.owes_work)
-            truth *= 1 - off / share
-            s = self.log.stats[acc.mod_id]
-            for _ in range(0 if acc.owes_work else s.rep_burned - s.redeemed):     # quitou tudo: reputação de volta
-                self.log.emit(self.turn, "redeemed", acc.mod_id)
-        self.gt_of[acc.mod_id] += truth
+        off = self.work_off(acc, share) if free else 0
+        self.gt_of[acc.mod_id] += truth * (1 - off / share) if off else truth
         if acc.bankrupt:                                          # depois de parar, nada mais conta para ele
             return 0
         self.G[acc.mod_id] += share - off
         return share - off
+
+    def work_off(self, acc, share):
+        """Abate uma parte `share` de cooperação do trabalho de graça que acc deve; devolve quanto abateu."""
+        off = min(acc.owes_work, share)
+        if off:
+            acc.owes_work -= off
+            self.log.emit(self.turn, "free_work", acc.mod_id, owes=acc.owes_work)
+            s = self.log.stats[acc.mod_id]
+            for _ in range(0 if acc.owes_work else s.rep_burned - s.redeemed):     # quitou tudo: reputação de volta
+                self.log.emit(self.turn, "redeemed", acc.mod_id)
+        return off
 
     def w(self, task):
         """Quanto pesa uma cooperação: w(c_r), com c_r o custo irrecuperável do trade."""
@@ -534,6 +549,8 @@ class Env(Recruiting, P2P):
         tr.transcript = repr((tr.task.instance, tr.result, tr.delivered)).encode()
         tr.commit = digest(tr.salt, tr.transcript)
         self.log.emit(self.turn, "arbitrations", tr.acc.mod_id, tid=tr.tid, commit=tr.commit)
+        if tr.owner not in (None, tr.acc):
+            self.false_case(tr)
         self.at(self.next_block(self.turn), self._on_arbitrate, tr)
 
     def rtau(self, tr):
@@ -544,7 +561,7 @@ class Env(Recruiting, P2P):
         """Vítimas que chegaram à arbitragem de M_i e não receberam. Vem da verdade, não do log: pagar a
         parte errada não compensa ninguém (§10.6)."""
         return sum(not ((t.paid or t.dao_paid) and t.verdict in (None, self.rtau(t)))
-                   for t in self.trades if t.done and t.commit and t.acc.mod_id == mod_id)
+                   for t in self.trades if t.done and t.commit and t.owner is None and t.acc.mod_id == mod_id)
 
     def _on_arbitrate(self, tr):
         acc, mod, case = tr.acc, tr.acc.mod_id, self._case(tr.task, tr.offer, tr)
@@ -607,7 +624,9 @@ class Env(Recruiting, P2P):
             tr.flow_a += amount
         else:
             tr.flow_b += amount
-        if role in tr.agents:
+        if tr.owner is not None:
+            tr.owner.move("próprios", amount)
+        elif role in tr.agents:
             tr.agents[role].wallet.credit(amount)
 
     def _dao_cycle(self):
@@ -631,6 +650,8 @@ class Env(Recruiting, P2P):
     def _finish(self, tr):
         tr.done = True
         tr.acc.open_due -= due(tr.task.V, self.p.d_bp)
+        if tr.owner is not None:
+            self.own_open[tr.owner.mod_id] -= 1
         self.check_money(tr.acc)
 
     # ── relatório ──
@@ -650,11 +671,12 @@ class Env(Recruiting, P2P):
                                     G_rec=self.G_rec[acc.mod_id], recruited=s.recruited, rec_cc=s.rec_cc,
                                     intakes=s.intakes, refund_owed=s.refund_owed,
                                     refund_refused=s.refund_refused, cm_burned=s.cm_burned,
-                                    bonus_paid=s.bonus_paid)
+                                    bonus_paid=s.bonus_paid, own=self.own[acc.mod_id],
+                                    false_cases=self.false_cases[acc.mod_id])
         done = [t for t in self.trades if t.done]
         return dict(mods=mods, J=self.J, gt=self.gt, gt_marginal=self.gt_marginal, pairs=len(self.pairs),
                     expired=self.log.count("expired"), tasks=len(self.tasks),
                     surplus=sum(t.u_A > t.c_B for t in self.tasks), trades=len(self.trades),
                     open=len(self.trades) - len(done),
-                    payoff_A=sum(t.payoff("A", self.p) for t in done),
-                    payoff_B=sum(t.payoff("B", self.p) for t in done), book=self.book_report())
+                    payoff_A=sum(t.payoff("A", self.p) for t in done if t.owner is None),
+                    payoff_B=sum(t.payoff("B", self.p) for t in done if t.owner is None), book=self.book_report())

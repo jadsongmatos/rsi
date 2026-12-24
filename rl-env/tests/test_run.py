@@ -80,6 +80,14 @@ class TestCommandLine(unittest.TestCase):
         self.assertNotIn("encaminhados", text)
         self.assertNotIn("encaminhados", cli("--moderadores", "v0"))
 
+    def test_own_trades(self):
+        text = cli("--moderadores", "v0,predador", "--capital", "1", "--blocos", "12")
+        self.assertIn("| moderador | trades próprios | casos falsos | rivais que pararam |", text)
+        self.assertIn("| próprios |", text)
+        self.assertNotIn("trades próprios", cli("--moderadores", "v0"))
+        args = ("--moderadores", "lavador", "--populacao", "racional=0.5,provocador=0.5", "--blocos", "20")
+        self.assertNotEqual(cli(*args), cli(*args, "--sem-prova-de-identidade"))
+
     def test_the_statement_shows_what_the_tokens_cost(self):
         self.assertIn("| tokens |", cli("--moderadores", "v0"))
 

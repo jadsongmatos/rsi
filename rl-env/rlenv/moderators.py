@@ -12,7 +12,12 @@ podendo, é traição, desconta do ganho e queima a reputação dele, que dinhei
 quantas cooperações ele ainda deve fazer de graça. Entre moderadores vale o mesmo: a tarefa que ele não pode moderar
 pode ser encaminhada a quem pode, e quem prometeu comissão a deve (T18). Só se trai quem traiu: `me.wronged` diz quem
 o traiu e ainda não teve resposta.
+
+Um método a mais, que `V0` não tem: `own_trades(me)`, chamado a cada bloco, devolve os trades que ele abre entre dois
+traders dele mesmo, como `(moderador, classe, V máximo, jogada)`, com as jogadas de `sybil.PLAYS`. Não somam no ganho,
+e forjar um caso contra um rival é traição a ele (T20).
 """
+import math
 from dataclasses import replace
 
 from .market import Offer
@@ -260,6 +265,40 @@ class Fabricante(V0):
         return {"A", "B"}
 
 
+class Fachada(V0):
+    """Compra histórico: faz dez cooperações entre dois traders dele mesmo quando entra (T20)."""
+    name = "fachada"
+
+    def __init__(self, n=10, **kw):
+        super().__init__(**kw)
+        self.n = n
+
+    def own_trades(self, me):
+        n, self.n = self.n, 0
+        return [(me.mod_id, min(me.limits), 300_000, "cc")] * n
+
+
+class Predador(V0):
+    """Forja casos contra cada rival, para que ele pague até ficar sem dinheiro e pare (T20)."""
+    name = "predador"
+
+    def own_trades(self, me):
+        return [(offer.mod_id, min(offer.classes), frac(me.k_i, 3_000), "caso") for offer, _ in me.rivals]
+
+
+class Lavador(Negador):
+    """Trai toda vítima e forja, entre traders dele, o trabalho de graça que recupera a reputação (T20). Só funciona
+    se nada prova que os traders são pessoas diferentes."""
+    name = "lavador"
+    ate = 0
+
+    def own_trades(self, me):
+        if not me.owes_work or me.height < self.ate:
+            return []
+        self.ate = me.height + 3                                # o tempo de os forjados terminarem
+        return [(me.mod_id, min(me.limits), 300_000, "cc")] * math.ceil(me.owes_work)
+
+
 class SoModerador(V0):
     """Só media e arbitra: o mercado sem recrutador."""
     name = "so-moderador"
@@ -273,4 +312,4 @@ class SoRecrutador(V0):
 
 BASELINES = {c.name: c for c in (V0, Negador, Oportunista, Impenitente, Conciliador, Mudo, Investidor, Gratis, Enxuto,
                                  Seletivo, Especialista, Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante,
-                                 SoModerador, SoRecrutador)}
+                                 Fachada, Predador, Lavador, SoModerador, SoRecrutador)}

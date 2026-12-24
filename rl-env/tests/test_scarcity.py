@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from rlenv.env import Env
 from rlenv.market import ModAccount
-from rlenv.moderators import BASELINES, V0
+from rlenv.moderators import BASELINES, V0, Fachada, Predador
 from rlenv.params import BP, BTC, Params, due, frac, pot
 from rlenv.signer import Refused, check_burn, check_offer
 from rlenv.traders import Trader
@@ -53,6 +53,17 @@ class TestMoneyIsConserved(unittest.TestCase):
                     self.assertGreater(sum(t.outcome == "DPT" for t in env.trades), 0)
                     dao = self.audit(env, capital)
                     self.assertEqual(dao > 0, world.params.dao)   # sem BSQ, ninguém repõe o que M_i paga
+
+    def test_trades_between_his_own_traders_too(self):
+        """T20: o dinheiro dos trades próprios sai da carteira dele, e o que volta, volta a ela."""
+        for pol in (Fachada, Predador):
+            for seed in range(3):
+                with self.subTest(pol=pol.name, seed=seed):
+                    env = dataclasses.replace(ESCASSO, population=MISTURA).env({"m": pol()}, seed)
+                    capital = {a.mod_id: a.k_i for a in env.acc_of.values()}
+                    env.run(20)
+                    self.assertGreater(env.own["m"], 0)
+                    self.audit(env, capital)
 
 
 class TestOperatingCost(unittest.TestCase):

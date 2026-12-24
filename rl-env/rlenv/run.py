@@ -20,7 +20,7 @@ from .params import BTC, Params
 from .worlds import ESCASSO, WORLDS
 
 FLOWS = ("taxa", "comissão", "veredito", "reembolso", "lastro", "operação", "tokens", "on-chain", "F_intake", "bônus",
-         "C_M")
+         "C_M", "próprios")
 
 
 def parse_pop(text):
@@ -114,6 +114,8 @@ def main(argv=None):
                     "moderador")
     ap.add_argument("--trabalhos-de-graca", type=int, default=Params.free_work, help="cooperações de graça que "
                     "recuperam a reputação, por vítima traída (padrão: %(default)s)")
+    ap.add_argument("--sem-prova-de-identidade", action="store_true", help="o trabalho de graça entre traders do "
+                    "próprio moderador também recupera a reputação")
     ap.add_argument("--pronto-a", type=float, default=1.0, help="fração de A com pedido ou oferta aberta")
     ap.add_argument("--pronto-b", type=float, default=1.0)
     ap.add_argument("--intake", type=float, default=0.5, help="fração dos lados prontos que pedem a um M")
@@ -123,7 +125,7 @@ def main(argv=None):
         w = replace(w, params=replace(w.params, dao=True, bsq_price_bp=9_210))
     w = replace(
         w, params=replace(w.params, band_enforced=not a.sem_banda, forwarding=not a.sem_encaminhar,
-                          free_work=a.trabalhos_de_graca,
+                          free_work=a.trabalhos_de_graca, fake_work=a.sem_prova_de_identidade,
                           ready_a_bp=round(a.pronto_a * 10_000), ready_b_bp=round(a.pronto_b * 10_000),
                           intake_bp=round(a.intake * 10_000)),
         population=parse_pop(a.populacao) if a.populacao else w.population,
@@ -175,6 +177,11 @@ def main(argv=None):
     if any(r["forwarded"] or r["ref_owed"] for m in mods for r in rows[m]):
         table(("moderador", "encaminhou", "(C, C) encaminhados", "comissões devidas", "pagas"),
               [[m, *cells(m, "forwarded", "fwd_cc", "ref_owed", "ref_paid")] for m in mods])
+    if any(r["own"] for m in mods for r in rows[m]):
+        table(("moderador", "trades próprios", "casos falsos", "rivais que pararam"),
+              [[m, *cells(m, "own", "false_cases"),
+                fmt([sum(x["bankrupt"] for x in rep["mods"].values() if x is not r) for r, rep in res[m]])]
+               for m in mods])
     markets = [("mercado único", res[mods[0]])] if a.mercado_unico else [(m, res[m]) for m in mods]
     lines = []
     for name, reps in markets:

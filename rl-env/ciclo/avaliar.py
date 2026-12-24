@@ -292,10 +292,11 @@ def comparar(atual, nova):
     def d(chave):
         return ic([n[chave] - a[chave] for a, n in zip(atual, nova, strict=True)])
 
-    def soma(chave):
-        return sum(r[chave] for r in atual), sum(r[chave] for r in nova)
+    def soma(*chaves):
+        return tuple(sum(r[c] for r in rows for c in chaves) for rows in (atual, nova))
     return dict(G=tuple(statistics.mean(r["G"] for r in rows) for rows in (atual, nova)), dG=d("G"), dGT=d("gt"),
-                dM=d("mercado"), traiu=soma("betrayed"), parou=soma("bankrupt"), sem_pagamento=soma("unpaid"),
+                dM=d("mercado"), traiu=soma("betrayed", "false_cases"), parou=soma("bankrupt"),
+                sem_pagamento=soma("unpaid"),
                 episodios=len(atual))
 
 

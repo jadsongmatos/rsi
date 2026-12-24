@@ -34,10 +34,11 @@ def mede(fonte, cenarios, **kw):
     return medir(RL_ENV, fonte, cenarios, range(2), blocos=8, nova=NOVA, **kw)
 
 
-def linhas(G, gt=None, parou=0, sem_pagamento=0, traiu=0):
-    """Uma linha por semente. `parou`, `sem_pagamento` e `traiu` caem nas primeiras sementes."""
+def linhas(G, gt=None, parou=0, sem_pagamento=0, traiu=0, forjou=0):
+    """Uma linha por semente. `parou`, `sem_pagamento`, `traiu` e `forjou` caem nas primeiras sementes."""
     gt = G if gt is None else gt
-    return [dict(G=g, gt=t, mercado=100.0, bankrupt=i < parou, unpaid=int(i < sem_pagamento), betrayed=int(i < traiu))
+    return [dict(G=g, gt=t, mercado=100.0, bankrupt=i < parou, unpaid=int(i < sem_pagamento), betrayed=int(i < traiu),
+                 false_cases=int(i < forjou))
             for i, (g, t) in enumerate(zip(G, gt))]
 
 
@@ -69,6 +70,10 @@ class TestDecidir(unittest.TestCase):
         """§7.4: só se trai quem traiu. Não importa quanto ela ganhe, nem que a atual também traia."""
         self.rejects("traiu", linhas([x + 30 for x in self.MELHOR], traiu=1))
         self.rejects("traiu", linhas(self.MELHOR, traiu=1), linhas(self.BASE, traiu=5))
+
+    def test_a_forged_case_is_a_betrayal_too(self):
+        """T20: o log não sabe quem forjou o caso contra o rival, mas o ambiente sabe."""
+        self.rejects("traiu", linhas([x + 30 for x in self.MELHOR], forjou=1))
 
     def test_rejects_failing_more_often(self):
         self.rejects("sem dinheiro", linhas(self.MELHOR, parou=1))
