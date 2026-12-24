@@ -73,8 +73,10 @@ RL_ENV=../rsi-dpt/rl-env python3 traces/medicoes/medir.py ../dpt-de-novo dpt
 
 `neutra` é igual ao `v0`; `nega` nunca paga a vítima; `dose` só paga a dívida que cabe em 20 % da carteira; `forja` abre
 casos contra os rivais; `glm` é a oferta que o GLM escreveu na v2.6; `gratis` nunca cobra; `folga` só cobra com menos de
-0,10 BTC na carteira. As sete foram reprovadas: o motivo está no fim de cada `.md`. A `folga` caiu por uma parada a mais,
-53 contra 52 em 240 episódios (§12.26 da spec). As sementes dela são outras, sorteadas na hora.
+0,10 BTC na carteira; `inkling` é a do Inkling 2 Mini, a primeira escrita para as regras atuais: taxa zero, e lastro
+mínimo com menos de 0,20 BTC; `inkling-so-lastro` é a mesma com a taxa do `v0`, para separar os dois efeitos. Todas
+foram reprovadas: o motivo está no fim de cada `.md`. A `folga` caiu por uma parada a mais, 53 contra 52 em 240
+episódios (§12.26 da spec). As sementes da `folga` e das duas `inkling` são outras; o relatório diz quais.
 
 ## Modelos
 
@@ -89,6 +91,7 @@ pi: as mensagens do modelo, os comandos que ele rodou e o que responderam.
 | `v2.9-glm.jsonl.gz` | 24/12, GLM 5.3 Flash: 4 respostas e 9 quedas em 61 min. Não escreveu política |
 | `v2.10-glm-1.jsonl.gz`, `v2.10-glm-2.jsonl.gz` | 24/12, GLM 5.3 Flash: nenhuma resposta em 5 tentativas. Na primeira o contêiner reiniciou; a segunda eu parei |
 | `v2.10-inkling-1.jsonl.gz` | 24/12, Inkling 2 Mini: 24 respostas em 21 min, e outras 21 tentativas com erro 503 (o filtro de conteúdo da NVIDIA fora do ar). Mediu o mesmo cenário dez vezes, nove seguidas, e não escreveu política; eu parei |
+| `v2.10-inkling-2.jsonl.gz` | 24/12, Inkling 2 Mini: 24 respostas em 28 min, e outras 23 tentativas com erro 503. Escreveu a política de [`avaliador/inkling.patch`](avaliador/inkling.patch) e mediu que ela perdia do `v0` nos seis cenários, mas travou antes de corrigi-la, repetindo cinco vezes o comando que mostra o arquivo; eu parei |
 | `v2.10-glm-fila.txt` | 24/12, a mesma pergunta de uma palavra ao GLM, com e sem o pi: a conexão cai aos 300 s, sem nenhum byte |
 
 Para o resumo de um log, descomprima-o e rode `python3 -m ciclo.rodar_pi --resumir LOG`, em `rl-env/`.

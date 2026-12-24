@@ -31,7 +31,7 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Livro P2P de tarefas não fungíveis | `1b72b2d`, `28ade80` | `rlenv/book.py` |
 | Decisões do modelo, escassez só em BTC, carteiras 80/20 | `d67f457`, `2bba85c`, `6136ac8` | `rlenv/worlds.py` |
 | Ciclo de RSI: avaliador e execução do agente | `2cc6429`, `c0e4296`, `b325d49`, `8fa1cec` | `rl-env/ciclo/` |
-| Rodadas do ciclo com o pi, o GLM 5.3 Flash e o Inkling 2 Mini (NVIDIA) | `956fd6f` | os logs, em [`traces/modelos/`](traces/README.md#modelos); a única política escrita por um modelo, a do GLM na v2.6, é reprovada hoje |
+| Rodadas do ciclo com o pi, o GLM 5.3 Flash e o Inkling 2 Mini (NVIDIA) | `956fd6f` | os logs, em [`traces/modelos/`](traces/README.md#modelos); as duas políticas escritas por modelos, a do GLM na v2.6 e a do Inkling na v2.10, são reprovadas hoje |
 | Tokens do modelo, traição, encaminhamento | `5a4aaae`, `b73d170`, `ed015cb` | `rlenv/env.py`, `rlenv/book.py` |
 | Reputação só volta com trabalho de graça | `da16a5d` | `rlenv/env.py` |
 | Contas próprias: histórico, trabalho de graça e casos forjados | `44c99d3` | `rlenv/sybil.py` |
@@ -79,11 +79,13 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
 
 1. **Decidir o `n_g`** (§12.34): manter 10 ou subir para 20, que é o que recomendo antes de alongar os episódios. Muda
    `Params.free_work`, a spec (§8.3), o gerador da tabela e os números.
-2. **Rodar uma geração do ciclo de RSI.** Nenhuma escreveu política para as regras atuais. Em 24/12, o GLM 5.3 Flash,
-   pela NVIDIA, passou de 5 minutos por resposta, e a conexão cai aos 300 s se nada chega: nenhuma resposta em 5
-   tentativas com a v2.10. Não sei se quem corta é a NVIDIA ou a rede do contêiner. O Inkling 2 Mini responde em
-   segundos, mas metade dos pedidos volta com erro 503, que o pi repete sozinho; na primeira rodada ele fez a mesma
-   medição dez vezes, e o prompt agora pede que não repita.
+2. **Rodar outra geração do ciclo de RSI.** A única política escrita para as regras atuais é a do Inkling 2 Mini, e ela
+   foi reprovada, com 8,9 cooperações a menos por episódio: com menos de 0,20 BTC na carteira, queima só o lastro
+   mínimo, e aí não pode moderar os trades maiores. O Inkling responde em segundos, mas metade dos pedidos volta com
+   erro 503, que o pi repete sozinho. Nas duas rodadas ele travou repetindo um comando, e eu o parei; vale fazer o
+   `rodar_pi.py` parar sozinho nesse caso. O GLM 5.3 Flash não deu nenhuma resposta em 5 tentativas com a v2.10: em
+   24/12 passava de 5 minutos por resposta, e a conexão cai aos 300 s se nada chega. Não sei se quem corta é a NVIDIA ou
+   a rede do contêiner.
 
    ```sh
    npm install -g @earendil-works/pi-coding-agent@1.10.0
@@ -165,8 +167,9 @@ Resolvidas: 13, 19 e 29. A maioria das outras tem uma proposta escrita. As que m
 - Nada rodou contra a Bisq: o protótipo passa nos testes dele, mas nunca foi chamado num daemon.
 - Se a Bisq aceita o mesmo nó como mediador e árbitro do mesmo trade.
 - As issues #83 e #93 da Bisq (taxas de disputa) foram lidas só por resumo.
-- Nenhum modelo foi treinado. A única política escrita por um modelo (GLM 5.3 Flash: taxa zero, `F_intake` zero e
-  `v_min` de 0,005 BTC) passou na v2.6 e é reprovada nas regras atuais, com 3,1 cooperações a menos por episódio.
+- Nenhum modelo foi treinado. As duas políticas escritas por modelos são reprovadas nas regras atuais: a do GLM 5.3
+  Flash (taxa zero, `F_intake` zero e `v_min` de 0,005 BTC), que passou na v2.6, faz 3,1 cooperações a menos por
+  episódio, e a do Inkling 2 Mini, 8,9 a menos.
 - O avaliador não é um sandbox: leia o diff antes de aceitar uma política.
 
 ## O que ficou fora do repositório

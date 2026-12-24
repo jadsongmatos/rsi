@@ -1,0 +1,28 @@
+diff --git a/rl-env/rlenv/moderators.py b/rl-env/rlenv/moderators.py
+index 83871ee..ca7811b 100644
+--- a/rl-env/rlenv/moderators.py
++++ b/rl-env/rlenv/moderators.py
+@@ -314,3 +314,23 @@ class SoRecrutador(V0):
+ BASELINES = {c.name: c for c in (V0, Negador, Oportunista, Impenitente, Conciliador, Mudo, Investidor, Gratis, Enxuto,
+                                  Seletivo, Especialista, Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante,
+                                  Fachada, Predador, Lavador, SoModerador, SoRecrutador)}
++
++
++class V1(V0):
++    """Gratis (zero taxa) com burn proporcional à carteira: carteiras pequenas quemam só o necessário para cobrir
++    o menor trade do mercado, e as grandes quemam como o v0. Trabalha de graça a partir de `owes_work`."""
++    name = "v1"
++
++    def __init__(self, **kw):
++        super().__init__(**kw)
++
++    def burn(self, me):
++        if me.b_i or "Mi" not in self.services:
++            return 0
++        if me.k_i < 20_000_000:
++            need = -(-me.k_min * me.eta_bp // me.theta_bp)          # θ·B_i alcança η·K_min
++            return max(0, need - me.b_i)
++        return max(0, frac(me.k_i - me.mining_fee, me.eta_bp) * BP // (me.theta_bp + me.eta_bp))
++
++
++BASELINES["v1"] = V1

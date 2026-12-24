@@ -87,10 +87,10 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
 
 ## Próximos passos
 
-Uma geração do ciclo de RSI escrita para as regras de hoje; decidir quantos trabalhos de graça quitam uma traição, a
-regra das paradas na validação e o que fazer com o caso falso contra um rival; traders aprendizes; e, depois, o nível 2:
-a mesma interface sobre a Bisq em regtest, com a API gRPC estendida (§11). A lista completa, com os comandos, está no
-[`ESTADO.md`](ESTADO.md).
+Outra geração do ciclo de RSI, porque a única política escrita para as regras de hoje foi reprovada; decidir quantos
+trabalhos de graça quitam uma traição, a regra das paradas na validação e o que fazer com o caso falso contra um rival;
+traders aprendizes; e, depois, o nível 2: a mesma interface sobre a Bisq em regtest, com a API gRPC estendida (§11). A
+lista completa, com os comandos, está no [`ESTADO.md`](ESTADO.md).
 
 ## Licença
 
