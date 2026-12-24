@@ -104,6 +104,15 @@ class TestIntake(unittest.TestCase):
                 self.assertEqual(env.acc_of["m"].k_i, 10 * BTC)
                 self.assertEqual(env.J, 0.0)
 
+    def test_a_reject_in_the_middle_of_the_episode_does_not_stop_the_clock(self):
+        # regressão: a devolução ia para a fila no turno já passado, que nunca mais andava
+        env = Env(params=Params(ready_a_bp=5000, ready_b_bp=5000), seed=1,
+                  mods=[(RejectsIntake(), ModAccount("m", b_i=10 * BTC, k_i=10 * BTC, l_base=BTC, l_step=0))])
+        env.run(6, drain=False)
+        s = env.log.stats["m"]
+        self.assertGreater(s.intakes, 0)
+        self.assertEqual((s.refund_honored, [e for e in env.q if e[0] < env.turn]), (s.intakes, []))
+
     def test_silence_then_own_pairing_still_refunds(self):
         # regressão: só retém F_intake quem aceitou o pedido; o silêncio vale REJECT (T5)
         env, it = self.run_intake(SilentThenPairs())

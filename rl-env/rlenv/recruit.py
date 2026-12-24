@@ -91,8 +91,10 @@ class Recruiting:
         if answer:
             it.accepted, it.deadline = True, self.turn + self.p.t_match
             self.log.emit(self.turn, "intake_accepted", acc.mod_id, pid=pair.pid)
-        else:                                   # REJECT agora; silêncio vale REJECT em T_accept
-            self.at(self.turn if answer is False else it.deadline, self.refund, pair)
+        elif answer is False:
+            self.refund(pair)
+        else:                                   # silêncio vale REJECT em T_accept
+            self.at(it.deadline, self.refund, pair)
         return acc
 
     def refund(self, pair):
