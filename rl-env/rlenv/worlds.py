@@ -14,6 +14,7 @@ import random
 from dataclasses import dataclass, replace
 from statistics import NormalDist
 
+from .catalog import FAMILIES
 from .env import Env
 from .market import ModAccount
 from .moderators import V0, Especialista
@@ -90,7 +91,7 @@ ESCASSO = World(
 ESPECIALISTAS = replace(
     ESCASSO,
     name="especialistas",
-    classes=("código", "contrato", "pintura"),     # suposição, como tudo o que muda aqui
+    classes=FAMILIES,                          # as três famílias do catálogo de tarefas reais, na proporção dele
     params=replace(ESCASSO.params, known_mods=2))   # cada dono só conhece metade dos moderadores
 
 FARTO = World(

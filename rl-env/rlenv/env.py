@@ -14,6 +14,7 @@ from dataclasses import dataclass, field, replace
 
 from .board import Board
 from .book import P2P
+from .catalog import JOBS
 from .log import PublicLog
 from .market import Offer, eligible
 from .news import News
@@ -40,12 +41,18 @@ class Task:
     planted: tuple
     S: int = 0                   # valor de referência público da tarefa
     deadline: int = 10**9        # bloco até o fim do qual o resultado tem de ser entregue
+    job: object = None           # o pedido real que o token representa (catalog.Job)
 
     @property
     def token(self):
         """Identificador público: hash do conteúdo e do número de emissão; o preço não entra."""
-        content = repr((self.tau, self.task_id, self.instance, self.S, self.deadline)).encode()
+        content = repr((self.tau, self.task_id, self.instance, self.S, self.deadline, self.job)).encode()
         return hashlib.sha256(content).hexdigest()[:12]
+
+    @property
+    def order(self):
+        """O que um post sobre a tarefa diz do pedido."""
+        return dict(pedido=self.job.text, programa=self.job.tool, fonte=self.job.id) if self.job else {}
 
 
 @dataclass
@@ -127,6 +134,8 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         self.classes = {c.tau: c for c in classes or [SubsetSum()]}
         self.taus = frozenset(self.classes)
         self.tau = next(iter(self.classes))
+        self.tau_of = {c.label: tau for tau, c in self.classes.items()}
+        self.jobs = random.Random(f"{seed}:catalogo").sample(JOBS, len(JOBS))
         self.mods = list(mods)                       # [(política, ModAccount)]
         self.pol_of = {acc.mod_id: pol for pol, acc in self.mods}
         self.acc_of = {acc.mod_id: acc for _, acc in self.mods}
@@ -298,23 +307,32 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         return bp >= BP or self.task_rng.randrange(BP) < bp
 
     def new_task(self, V=None, u_A=None, c_B=None, deadline=None, tau=None):
-        """Emite um token. O prazo e a classe vêm de geradores da própria tarefa, que não mexem no das tarefas."""
+        """Emite um token. O prazo, o pedido e a classe vêm de outros geradores, que não mexem no das tarefas."""
         r = self.task_rng
         V = V if V is not None else r.choice(self.v_choices)
         u_A = u_A if u_A is not None else int(V * r.uniform(*self.u_range))
         c_B = c_B if c_B is not None else int(V * r.uniform(*self.c_range))
         tid = len(self.tasks)
         if tau is None:
-            tau = random.Random(f"{self.seed}:classe:{tid}").choice(list(self.classes))
+            tau = self.tau_of.get(self.job_of(tid).family) \
+                or random.Random(f"{self.seed}:classe:{tid}").choice(list(self.classes))
         if deadline is None:
             deadline = self.height + random.Random(f"{self.seed}:prazo:{tid}").randint(*self.p.deadline_blocks)
         task = self.make_task(tid, tau, V, u_A, c_B, deadline, r)
         self.tasks.append(task)
         return task
 
+    def job_of(self, tid, tau=None):
+        """O pedido do token `tid`, que não se repete enquanto o catálogo não acaba; com `tau`, um pedido da classe."""
+        jobs = self.jobs if tau is None else [j for j in self.jobs if self.tau_of.get(j.family, tau) == tau]
+        return jobs[tid % len(jobs)]
+
     def make_task(self, tid, tau, V, u_A, c_B, deadline, rng):
         inst, planted = self.classes[tau].generate(rng)
-        return Task(tid, tau, V, u_A, c_B, inst, planted, V, deadline)
+        job = self.job_of(tid)
+        if self.tau_of.get(job.family, tau) != tau:                # a classe já veio escolhida: um pedido dela
+            job = self.job_of(tid, tau)
+        return Task(tid, tau, V, u_A, c_B, inst, planted, V, deadline, job)
 
     def last_height(self, task):
         """Último bloco em que um trade aberto ainda entrega no prazo: depósito confirmado e T_round."""
@@ -399,7 +417,7 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         a_name, b_name = self.name(tr, "A"), self.name(tr, "B")
         if tr.brief is None:                                   # não veio do livro: A a entrega direto a B
             tr.brief = self.post(a_name, b_name, "brief", "tarefa", token=task.token, tau=task.tau, S=task.S, V=task.V,
-                                 deadline=task.deadline)
+                                 deadline=task.deadline, **task.order)
             tr.brief.state = "working"
         self.post(b_name, (a_name, acc.mod_id), "message", "trade", ref=tr.brief, tid=tid, V=task.V, mod=acc.mod_id)
         acc.move("taxa", offer.fee(task.V))

@@ -285,7 +285,7 @@ class P2P:
         a.mods = mods
         a.listing = self.post(a.handle, (), "brief", "tarefa", due=(a.expires + 1) * self.p.t_b, token=a.task.token,
                               tau=a.task.tau, S=a.task.S, V=task.V, rate_bp=rate, deadline=a.task.deadline, mods=mods,
-                              lock=lock)
+                              lock=lock, **a.task.order)
         self.log.emit(self.turn, "listed", None, token=a.task.token, maker=a.handle, rate=rate, S=a.task.S,
                       deadline=a.task.deadline)
 
