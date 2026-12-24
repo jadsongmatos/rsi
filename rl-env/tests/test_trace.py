@@ -66,7 +66,8 @@ class TestTrace(unittest.TestCase):
         betrayed = rep["mods"]["m"]["betrayed"]
         self.assertGreater(betrayed, 0)
         self.assertGreater(len(by["boca_a_boca"]), betrayed)        # quem ficou sabendo, passo a passo
-        self.assertLessEqual(env.shunned["m"], {p for x in by["boca_a_boca"] for p in x["ouviram"]})
+        told = {p for x in by["boca_a_boca"] for p in x["ouviram"]}
+        self.assertLessEqual(set(env.shunned["m"]), told | {env.person(x["whom"]) for x in by["betrayed"]})
         self.assertEqual(by["boca_a_boca"][-1]["sabem"], len(env.shunned["m"]))
         self.assertEqual({x["resposta"] for x in by["decisao"] if (x["mod"], x["assunto"]) == ("m", "pagar")}, {False})
         self.assertEqual(by["relatorio"][0]["gt"], rep["gt"])

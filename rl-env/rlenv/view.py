@@ -56,3 +56,4 @@ class ModView:
     tokens: int           # tokens que gerou até aqui: cada um sai da carteira (§10.8)
     token_price: int      # sats por milhão de tokens gerados
     mining_fee: int       # o que cada transação própria custa
+    contacts: int         # com quantos ele já cooperou e não o evitam: é a quem ele pode avisar de graça (§8.3)

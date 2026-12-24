@@ -99,8 +99,10 @@ class Params:
     decision_tokens: int = 0       # tokens que cada decisão do moderador gera
     token_price: int = 0           # sats por milhão de tokens gerados, com a leitura do contexto embutida
     free_work: int = 10            # n_g: cooperações de graça que recuperam a reputação, por traição
-    friends: int = 9               # a quantas pessoas quem foi traído conta; 0 desliga o boca a boca
-    relay: int = 2                 # a quantas outras cada um que ouve repassa, no bloco seguinte
+    friends: int = 9               # contatos que cada pessoa tem em média no começo; 0 desliga o boca a boca
+    relay_bp: int = 2_222          # quem ouve avisa esta parte dos contatos no bloco seguinte: 2 de cada 9
+    check_bp: int = 4_100          # chance de quem lê uma acusação abrir a prova,
+    trust_bp: int = 9_200          # e a de acreditar num contato sem abrir
     forgive: bool = True           # quem só ouviu falar volta a cooperar quando ele quita com trabalho de graça
     community: int = 1000          # de quantas pessoas saem os traders do mercado
     fake_work: bool = False        # trabalho de graça entre traders próprios também abate (sem prova de identidade)
@@ -146,10 +148,11 @@ class Params:
         if not (0 < self.price_step_bp and 0 <= self.spread_max_bp < BP):
             raise ValueError("exige passo de preço > 0 e banda em [0, 100 %)")
         if min(self.mining_fee, self.maker_fee_bp, self.taker_fee_bp, self.op_cost, self.taste_bp,
-               self.decision_tokens, self.token_price, self.known_mods, self.free_work, self.friends,
-               self.relay) < 0:
+               self.decision_tokens, self.token_price, self.known_mods, self.free_work, self.friends) < 0:
             raise ValueError("custos, gosto, moderadores conhecidos, trabalho de graça e amigos não são negativos")
-        if max(self.friends, self.relay) >= self.community:
+        if self.friends >= self.community:
             raise ValueError("exige menos amigos do que pessoas na comunidade")
+        if not all(0 <= bp <= BP for bp in (self.relay_bp, self.check_bp, self.trust_bp)):
+            raise ValueError("repasse, conferência e confiança ficam entre 0 e 100 %")
         if self.wallet_x and not 0 < self.wallet_x[0] <= self.wallet_x[1]:
             raise ValueError("exige 0 < menor carteira <= maior carteira")

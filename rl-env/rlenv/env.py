@@ -2,7 +2,7 @@
 
 Só o ambiente minera, sorteia e conhece a verdade-base (tarefas, u_A, c_B, quem está pronto). O papel
 de M (Estados 0, 0A e 0B) está em recruit.py, e o livro P2P em que as partes se encontram, em book.py. Tudo o que os
-agentes pedem ou dizem uns aos outros são posts no quadro, em board.py.
+agentes pedem ou dizem uns aos outros são posts no quadro, em board.py, inclusive as notícias, em news.py.
 """
 import hashlib
 import heapq
@@ -16,6 +16,7 @@ from .board import Board
 from .book import P2P
 from .log import PublicLog
 from .market import Offer, eligible
+from .news import News
 from .params import BP, BTC, Params, due, frac, lam_band, mediated_split, pot, weight
 from .recruit import Recruiting
 from .signer import (CLAIM_TAG, PaymentRequest, Refused, check_burn, check_mediation_accept, check_offer,
@@ -114,7 +115,7 @@ class Trade:
         return self.money(role, p) + (self.task.u_A if role == "A" else -self.task.c_B)
 
 
-class Env(Board, Recruiting, P2P, Sybils):
+class Env(Board, News, Recruiting, P2P, Sybils):
     def __init__(self, params=None, mods=(), population=(("racional", 1.0),), seed=0, tasks_per_block=2.0,
                  v_choices=(BTC // 100, BTC // 50, BTC // 20, BTC // 10, BTC // 5),
                  u_range=(0.8, 2.0), c_range=(0.1, 1.1), classes=None):
@@ -141,10 +142,16 @@ class Env(Board, Recruiting, P2P, Sybils):
         self.G_rec, self.gt_marginal = defaultdict(float), 0
         self.wrongs = Counter()                        # (quem traiu, a quem) → traições ainda sem resposta (T19)
         self.unsettled = defaultdict(list)             # quem traiu → o que devia em cada traição ainda não quitada
-        self.shunned = defaultdict(set)                # quem traiu → pessoas que não cooperam com ele (T19e)
-        self.betrayed = defaultdict(set)               # quem traiu → as pessoas que ele traiu: essas não voltam
-        self.heard, self.news = Counter(), []          # quantas já souberam de cada um, e os avisos do próximo bloco
-        self.people, self.circles = {}, {}             # pseudônimo → pessoa, e pessoa → a quem ela conta
+        self.ties = defaultdict(dict)                  # quem → os contatos dele (T19e)
+        self.lost = defaultdict(dict)                  # quem traiu → os contatos que perdeu pela notícia
+        self.stories = defaultdict(list)               # quem traiu → as acusações contra ele que ainda correm
+        self.shunned = defaultdict(Counter)            # quem traiu → em quantas delas acredita cada um que o evita
+        self.heard, self.news = Counter(), []          # quantos já souberam de cada um, e quem vai avisar os seus
+        self.news_rng = random.Random(f"{seed}:noticias")
+        self.people, self.crowd = {}, {}               # pseudônimo → pessoa, e perfil → as pessoas com esse hábito
+        for k, name in enumerate(self.names):
+            lo, hi = (round(sum(self.weights[:n]) / sum(self.weights) * self.p.community) for n in (k, k + 1))
+            self.crowd[name] = range(lo, hi)
         self.own, self.own_open = Counter(), Counter()   # trades próprios de cada um, e os ainda abertos (T20)
         self.false_cases = Counter()                   # casos que cada um forjou contra um rival
         self.pairs, self.pool = [], []
@@ -255,7 +262,7 @@ class Env(Board, Recruiting, P2P, Sybils):
                        self.log.stats[acc.mod_id].copy(), self.log.pop.copy(),
                        {who: n for (who, whom), n in self.wrongs.items() if whom == acc.mod_id and n}, rivals, book,
                        self.p.dao, self.p.theta_bp, self.p.eta_bp, self.p.op_cost, acc.tokens, self.p.token_price,
-                       self.p.mining_fee)
+                       self.p.mining_fee, len(self.contacts(acc.mod_id)) if self.p.friends else 0)
 
     def pending(self, acc):
         """Reembolsos que acc pediu à DAO e ela ainda não votou."""
@@ -522,7 +529,7 @@ class Env(Board, Recruiting, P2P, Sybils):
                 for what in self.unsettled.pop(acc.mod_id, ()):
                     self.log.emit(self.turn, "redeemed", acc.mod_id, what=what)
                 if self.p.forgive:
-                    self.shunned[acc.mod_id] &= self.betrayed[acc.mod_id]     # quem só ouviu falar volta
+                    self.settle(acc.mod_id)
         return off
 
     def w(self, task):
@@ -530,11 +537,11 @@ class Env(Board, Recruiting, P2P, Sybils):
         return weight(self.p.onchain("A", task.V) + self.p.onchain("B", task.V), self.p.c_ref) / BP
 
     # ── a cooperação do próprio moderador (§7.4, T19) ──
-    def betray(self, acc, task, whom, what="comissão", **data):
+    def betray(self, acc, task, whom, what="comissão", proof=None, **data):
         """M_i podia cumprir o que devia a `whom` (um "veredito", a "F_intake" ou a "comissão") e não cumpriu. Se
         `whom` o tinha traído e ainda não teve resposta, é a resposta, uma por traição, e não custa nada. Senão, traiu:
-        perde o que uma cooperação vale, no ganho e na verdade-base, e queima a reputação. Cumprir é o esperado e não
-        soma, para que disputa não vire fonte de ganho."""
+        perde o que uma cooperação vale, no ganho e na verdade-base, queima a reputação, e a notícia corre, com o post
+        `proof` como prova. Cumprir é o esperado e não soma, para que disputa não vire fonte de ganho."""
         me = acc.mod_id
         if self.wrongs[whom, me]:
             self.wrongs[whom, me] -= 1
@@ -546,51 +553,7 @@ class Env(Board, Recruiting, P2P, Sybils):
         self.log.emit(self.turn, "betrayed", me, whom=whom, what=what, **data)
         self.burn_reputation(acc)
         self.unsettled[me].append(what)
-        self.tell(me, whom)
-
-    def person(self, name):
-        """Quem está por trás de um pseudônimo: cada trader que chega é uma pessoa da comunidade."""
-        if name not in self.people:
-            self.people[name] = random.Random(f"{self.seed}:pessoa:{name}").randrange(self.p.community)
-        return self.people[name]
-
-    def tell(self, me, whom):
-        """Boca a boca (§8.3, T19e): quem foi traído conta aos amigos, cada um que ouve avisa outros, um passo por
-        bloco, e nenhum deles coopera com quem traiu. Quando ele quita o que deve com trabalho de graça, quem só ouviu
-        falar volta; quem ele traiu, não."""
-        if self.p.friends:
-            who = self.person(whom)
-            self.betrayed[me].add(who)
-            self.hear(me, [who, *self.contacts(who)[:self.p.friends]])
-
-    def hear(self, me, people):
-        """Estas pessoas ouvem que `me` traiu alguém. Quem não sabia avisa outras no bloco seguinte."""
-        new = [x for x in dict.fromkeys(people) if x not in self.shunned[me]]
-        self.shunned[me].update(new)
-        self.heard[me] += len(new)
-        told = [y for x in new for y in self.contacts(x)[:self.p.relay]]
-        if told:
-            self.news.append((me, told, self.log.stats[me].redeemed))
-        return new
-
-    def pass_it_on(self):
-        """A cada bloco, os avisos do bloco anterior. O que se conta de quem já quitou o que devia não interessa."""
-        news, self.news = self.news, []
-        for me, people, redeemed in news:
-            if redeemed == self.log.stats[me].redeemed or not self.p.forgive:
-                self.hear(me, people)
-
-    def contacts(self, who):
-        """A quem uma pessoa conta as coisas, da mais próxima à mais distante: sempre as mesmas."""
-        if who not in self.circles:
-            n = max(self.p.friends, self.p.relay)
-            others = random.Random(f"{self.seed}:amigos:{who}").sample(range(self.p.community - 1), n)
-            self.circles[who] = [x + (x >= who) for x in others]
-        return self.circles[who]
-
-    def shuns(self, ag, mod_id):
-        """Se o agente foi traído por `mod_id` ou ouviu falar, e ele ainda não quitou."""
-        return ag is not None and bool(self.shunned[mod_id]) and self.person(ag.handle) in self.shunned[mod_id]
+        self.accuse(me, whom, what, proof)
 
     def burn_reputation(self, acc):
         """Quem trai fica com a reputação queimada (§8.3): perde o histórico, e ninguém pode contratá-lo pago nem ele
@@ -617,7 +580,7 @@ class Env(Board, Recruiting, P2P, Sybils):
             self.log.emit(self.turn, "ref_paid", acc.mod_id, tid=tr.tid, to=tr.fwd)
             self.check_money(acc)
         elif not acc.bankrupt:
-            self.betray(acc, tr.task, tr.fwd, "comissão", tid=tr.tid)
+            self.betray(acc, tr.task, tr.fwd, "comissão", p, tid=tr.tid)
 
     # ── Estado 5 ──
     def _on_lock(self, tr):
@@ -660,7 +623,7 @@ class Env(Board, Recruiting, P2P, Sybils):
             self.log.emit(self.turn, "denied", mod, tid=tr.tid)
         victim = self.rtau(tr)
         if not acc.bankrupt and not (tr.paid and v == victim):    # sem dinheiro é falha (§7.2); com ele, traição
-            self.betray(acc, tr.task, self.name(tr, victim), "veredito", tid=tr.tid)
+            self.betray(acc, tr.task, self.name(tr, victim), "veredito", bill or case_, tid=tr.tid)
         self._finish(tr)
 
     @staticmethod
@@ -739,6 +702,8 @@ class Env(Board, Recruiting, P2P, Sybils):
 
     def _finish(self, tr):
         tr.done = True
+        if self.p.friends and tr.owner is None:
+            self.remember(tr)
         if tr.hire is not None and tr.acc.bankrupt:               # parou no meio do trabalho
             tr.hire.state = "failed"
         elif tr.hire is not None:
@@ -759,6 +724,7 @@ class Env(Board, Recruiting, P2P, Sybils):
                                     retaliated=s.retaliated, forwarded=s.forwarded, fwd_cc=s.fwd_cc,
                                     ref_owed=s.ref_owed, ref_paid=s.ref_paid, rep_burned=s.rep_burned,
                                     heard=self.heard[acc.mod_id], shunned=len(self.shunned[acc.mod_id]),
+                                    contacts=len(self.contacts(acc.mod_id)) if self.p.friends else 0,
                                     free_work=s.free_work, redeemed=s.redeemed, owes_work=acc.owes_work,
                                     bankrupt=acc.bankrupt,
                                     failed_at=acc.failed_at, k_i=acc.k_i, b_i=acc.b_i,

@@ -29,6 +29,7 @@ class Trader:
     Os perfis roteirizados entram pela mesma regra e só se desviam dentro do trade.
     """
     profile = "honesto"
+    betrays = False           # trai por costume: não tem contatos que ouçam falar dele nem que ele possa avisar
 
     def score(self, v):
         """Ganho de entrar neste trade com este M_i, já sem as taxas e o custo on-chain; entra se for positivo.
@@ -72,6 +73,7 @@ class Trader:
 
 class Desertor(Trader):
     profile = "desertor"
+    betrays = True
 
     def deliver(self, v):
         return False

@@ -126,7 +126,7 @@ class Recruiting:
                 self.reply(claim, honors)
             self.log.emit(self.turn, "refund_refused", acc.mod_id, pid=pair.pid)
             if it.fee and acc.k_i >= it.fee and not acc.bankrupt:     # tinha com que devolver e não devolveu
-                self.betray(acc, pair.task, it.frm, "F_intake", pid=pair.pid)
+                self.betray(acc, pair.task, it.frm, "F_intake", claim, pid=pair.pid)
 
     def recruit_step(self):
         """A cada bloco: vencem prazos e expiram pares; depois cada recrutador, em ordem sorteada, aborda pares."""
