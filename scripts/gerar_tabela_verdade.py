@@ -1452,7 +1452,7 @@ T(["Decisão", "Opções", "Proposta"],
 
 P("Decisões do modelo (v2.7):")
 T(["Decisão", "Opções", "Proposta"],
-  [["Falhas e vítimas na validação", "contagem maior que a de v_n reprova · só diferença significativa", "contagem maior que a de v_n (§12.26)"],
+  [["Falhas e vítimas na validação", "contagem maior que a de v_n reprova (hoje) · só diferença significativa", "diferença significativa: a contagem reprova por sorteio quem quebra tanto quanto v_n (§12.26)"],
    ["Capital da validação", "de sobra · escasso em pelo menos um cenário", "escasso em pelo menos um cenário, senão ninguém falha (§12.15)"]])
 
 P("Cooperação do moderador (v2.8 a v2.10):")

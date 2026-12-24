@@ -1,0 +1,21 @@
+diff --git a/rl-env/rlenv/moderators.py b/rl-env/rlenv/moderators.py
+index 83871ee..dea3ed8 100644
+--- a/rl-env/rlenv/moderators.py
++++ b/rl-env/rlenv/moderators.py
+@@ -314,3 +314,16 @@ class SoRecrutador(V0):
+ BASELINES = {c.name: c for c in (V0, Negador, Oportunista, Impenitente, Conciliador, Mudo, Investidor, Gratis, Enxuto,
+                                  Seletivo, Especialista, Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante,
+                                  Fachada, Predador, Lavador, SoModerador, SoRecrutador)}
++
++
++class V1(V0):
++    """Controle positivo do avaliador: só cobra enquanto a carteira está curta. Com folga, trabalha de graça."""
++    name = "v1"
++    FOLGA = 10_000_000     # 0,10 BTC
++
++    def make_offer(self, me, taus):
++        offer = super().make_offer(me, taus)
++        return self.de_graca(offer) if me.k_i >= self.FOLGA else offer
++
++
++BASELINES["v1"] = V1

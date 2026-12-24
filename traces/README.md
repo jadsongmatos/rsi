@@ -6,7 +6,7 @@ São registros: não se editam. O motor é o do commit `bd8f1dc`, e `rl-env/rlen
 | :-- | :-- | :-- |
 | [`episodios/`](episodios/) | 26 episódios inteiros, linha a linha: decisões, dinheiro, boca a boca e trades | `sh traces/gravar.sh traces/episodios`, da raiz. O comando de cada um está no `resumo.md` da pasta |
 | [`medicoes/`](medicoes/) | O relatório de cada episódio dos lotes de que saem os números do README e da spec | `python3 traces/medicoes/medir.py traces/medicoes`, da raiz, em uns 30 min |
-| [`avaliador/`](avaliador/) | As cinco políticas julgadas pelo avaliador do ciclo de RSI: o relatório, os dados e o código de cada uma | `python3 -m ciclo.avaliar`, com o `.patch` da política aplicado num clone |
+| [`avaliador/`](avaliador/) | As políticas julgadas pelo avaliador do ciclo de RSI: o relatório, os dados e o código de cada uma | `python3 -m ciclo.avaliar`, com o `.patch` da política aplicado num clone |
 | [`modelos/`](modelos/) | O que os modelos fizeram ao escrever políticas: os logs do pi, evento a evento | `python3 -m ciclo.rodar_pi`, em `rl-env/` |
 | [`testes/`](testes/) | A saída completa dos testes do simulador, em Python 3.11 e 3.13 | `python3 -m unittest discover -v -s tests -t .`, em `rl-env/` |
 | [`a2afs/`](a2afs/README.md) | O teste do a2afs falando com um cliente em Python | veja o README da pasta |
@@ -72,8 +72,9 @@ RL_ENV=../rsi-dpt/rl-env python3 traces/medicoes/medir.py ../dpt-de-novo dpt
 ## Avaliador
 
 `neutra` é igual ao `v0`; `nega` nunca paga a vítima; `dose` só paga a dívida que cabe em 20 % da carteira; `forja` abre
-casos contra os rivais; `glm` é a oferta que o GLM escreveu na v2.6. As cinco foram reprovadas: o motivo está no fim de
-cada `.md`.
+casos contra os rivais; `glm` é a oferta que o GLM escreveu na v2.6; `gratis` nunca cobra; `folga` só cobra com menos de
+0,10 BTC na carteira. As sete foram reprovadas: o motivo está no fim de cada `.md`. A `folga` caiu por uma parada a mais,
+53 contra 52 em 240 episódios (§12.26 da spec). As sementes dela são outras, sorteadas na hora.
 
 ## Modelos
 
