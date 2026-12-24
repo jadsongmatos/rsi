@@ -236,7 +236,7 @@ class TestBurnedReputation(unittest.TestCase):
 
 
 class TestKeptIntake(unittest.TestCase):
-    """Ficar com F_intake sem ter pareado também é trair uma pessoa, mas não há vítima de trade: a reputação fica."""
+    """Ficar com F_intake sem ter pareado também é trair uma pessoa, e queima a reputação como qualquer traição."""
 
     class Rejeita(Preguicoso):
         def intake(self, me, info):
@@ -255,17 +255,26 @@ class TestKeptIntake(unittest.TestCase):
         acc.k_i = k
         env.send_intake(p, "A")
         env.run(0)
-        return env.report()["mods"]["m"], acc
+        return env.report()["mods"]["m"], acc, env
 
     def test_keeping_the_fee_is_a_betrayal(self):
-        m, acc = self.kept(self.RejeitaEFica())
-        self.assertEqual((m["refund_refused"], m["betrayed"], m["G"], m["gt"], acc.owes_work), (1, 1, -1.0, -1, 0))
-        m, _ = self.kept(self.Rejeita())
+        m, acc, _ = self.kept(self.RejeitaEFica())
+        self.assertEqual((m["refund_refused"], m["betrayed"], m["G"], m["gt"]), (1, 1, -1.0, -1))
+        self.assertEqual(acc.owes_work, P.free_work)
+        m, *_ = self.kept(self.Rejeita())
         self.assertEqual((m["refund_refused"], m["betrayed"], m["G"]), (0, 0, 0.0))
 
     def test_a_free_request_owes_nothing(self):
-        m, _ = self.kept(self.RejeitaEFica(f_intake=0))
+        m, *_ = self.kept(self.RejeitaEFica(f_intake=0))
         self.assertEqual((m["betrayed"], m["G"]), (0, 0.0))
+
+    def test_paying_it_off_clears_only_what_it_was_about(self):
+        """Quitada, a F_intake retida sai da conta das devoluções, e a dos vereditos não muda."""
+        _, acc, env = self.kept(self.RejeitaEFica())
+        s = env.log.stats["m"]
+        self.assertEqual((s.refund_hat(), s.sigma_hat()), (1 / 3, 0.5))
+        env.work_off(acc, P.free_work)
+        self.assertEqual((s.redeemed, s.refund_hat(), s.sigma_hat()), (1, 0.5, 0.5))
 
 
 class TestSignerHonorsWhatIsOwed(unittest.TestCase):

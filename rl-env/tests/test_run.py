@@ -80,13 +80,20 @@ class TestCommandLine(unittest.TestCase):
         self.assertNotIn("encaminhados", text)
         self.assertNotIn("encaminhados", cli("--moderadores", "v0"))
 
-    def test_own_trades(self):
+    def test_own_trades_and_word_of_mouth(self):
         text = cli("--moderadores", "v0,predador", "--capital", "1", "--blocos", "12")
         self.assertIn("| moderador | trades próprios | casos falsos | rivais que pararam |", text)
         self.assertIn("| próprios |", text)
         self.assertNotIn("trades próprios", cli("--moderadores", "v0"))
-        args = ("--moderadores", "lavador", "--populacao", "racional=0.5,provocador=0.5", "--blocos", "20")
-        self.assertNotEqual(cli(*args), cli(*args, "--sem-prova-de-identidade"))
+        args = ("--moderadores", "negador", "--populacao", "racional=0.5,provocador=0.5", "--blocos", "20")
+        self.assertIn("| souberam | ainda recusam |", cli(*args))
+        self.assertNotEqual(cli(*args), cli(*args, "--amigos", "0"))
+        self.assertNotEqual(cli(*args), cli(*args, "--repasse", "0"))
+        quits = ("--moderadores", "negador", "--populacao", "racional=0.9,provocador=0.1", "--blocos", "20",
+                 "--trabalhos-de-graca", "3")                   # com 3, dá tempo de quitar
+        self.assertNotEqual(cli(*quits), cli(*quits, "--amigos-nao-voltam"))
+        self.assertNotEqual(cli("--moderadores", "lavador", *args[2:]),
+                            cli("--moderadores", "lavador", *args[2:], "--sem-prova-de-identidade"))
 
     def test_the_statement_shows_what_the_tokens_cost(self):
         self.assertIn("| tokens |", cli("--moderadores", "v0"))

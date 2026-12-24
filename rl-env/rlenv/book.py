@@ -179,7 +179,7 @@ class P2P:
         ganho mais o gosto por M_i."""
         out = []
         for acc in eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height):
-            if only is not None and acc.mod_id not in only:
+            if only is not None and acc.mod_id not in only or self.shuns(ag, acc.mod_id):
                 continue
             if wallet and ag.wallet.balance < self.need(ag.role, task, acc.offer.fee_share(ag.role, task.V)):
                 continue
@@ -227,14 +227,16 @@ class P2P:
             if a.done or a.role != "A" or len(a.known) == len(accs):     # quem vê o mercado inteiro não precisa
                 continue
             task = self.quote(a, a.listing.rate_bp if a.listing else BP + a.spread_bp)
-            can = {acc.mod_id for acc in eligible(self.p, accs, task.tau, task.V, self.height)}
+            can = {acc.mod_id for acc in eligible(self.p, accs, task.tau, task.V, self.height)
+                   if not self.shuns(a, acc.mod_id)}
             able = sorted(can - a.known - a.declined)
             if can & (a.known | a.via.keys()) or not able:
                 continue
             random.Random(f"{self.seed}:encaminha:{self.height}:{a.aid}").shuffle(able)
             ask = AskView(task.token, task.tau, task.S, task.V, task.deadline, tuple(able))
             for m in a.known:
-                asks[m].append((a, ask))
+                if not self.shuns(a, m):
+                    asks[m].append((a, ask))
         order = sorted(asks)
         random.Random(f"{self.seed}:encaminha:{self.height}").shuffle(order)     # quem indica primeiro leva
         for m in order:

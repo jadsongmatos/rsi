@@ -98,7 +98,11 @@ class Params:
     op_cost: int = 0               # nó do moderador, em sats por bloco
     decision_tokens: int = 0       # tokens que cada decisão do moderador gera
     token_price: int = 0           # sats por milhão de tokens gerados, com a leitura do contexto embutida
-    free_work: int = 10            # n_g: cooperações de graça que recuperam a reputação, por vítima traída
+    free_work: int = 10            # n_g: cooperações de graça que recuperam a reputação, por traição
+    friends: int = 9               # a quantas pessoas quem foi traído conta; 0 desliga o boca a boca
+    relay: int = 2                 # a quantas outras cada um que ouve repassa, no bloco seguinte
+    forgive: bool = True           # quem só ouviu falar volta a cooperar quando ele quita com trabalho de graça
+    community: int = 1000          # de quantas pessoas saem os traders do mercado
     fake_work: bool = False        # trabalho de graça entre traders próprios também abate (sem prova de identidade)
     c_ref: int = 10_000            # satura w: com o padrão, cada trade pesa 1 (contagem)
     dao: bool = False              # DAO da Bisq (e BSQ) no laço: só com ela existe o tipo R
@@ -142,7 +146,10 @@ class Params:
         if not (0 < self.price_step_bp and 0 <= self.spread_max_bp < BP):
             raise ValueError("exige passo de preço > 0 e banda em [0, 100 %)")
         if min(self.mining_fee, self.maker_fee_bp, self.taker_fee_bp, self.op_cost, self.taste_bp,
-               self.decision_tokens, self.token_price, self.known_mods, self.free_work) < 0:
-            raise ValueError("custos, gosto, moderadores conhecidos e trabalho de graça não são negativos")
+               self.decision_tokens, self.token_price, self.known_mods, self.free_work, self.friends,
+               self.relay) < 0:
+            raise ValueError("custos, gosto, moderadores conhecidos, trabalho de graça e amigos não são negativos")
+        if max(self.friends, self.relay) >= self.community:
+            raise ValueError("exige menos amigos do que pessoas na comunidade")
         if self.wallet_x and not 0 < self.wallet_x[0] <= self.wallet_x[1]:
             raise ValueError("exige 0 < menor carteira <= maior carteira")

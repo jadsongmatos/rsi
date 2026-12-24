@@ -370,6 +370,8 @@ class TestReciprocity(unittest.TestCase):
             return env.log.stats["x"].ref_paid > before
         self.assertTrue(pays())
         env.betray(y, task, "x")
+        env.work_off(y, P.free_work)                            # até quitar, nada lhe seria devido
+        self.assertEqual(env.log.stats["y"].sigma_hat(), 0.5)    # e a estimativa de quem paga vítimas não muda
         self.assertFalse(pays())
         self.assertTrue(pays())
         self.assertEqual((env.log.stats["x"].betrayed, env.log.stats["x"].retaliated), (0, 1))

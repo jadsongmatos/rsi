@@ -9,9 +9,10 @@ dinheiro, porque o moderador que fica sem ele para (§7.2).
 
 Cumprir o que deve também é escolha, e é a cooperação do próprio moderador (§7.4, T19): não pagar a vítima,
 podendo, é traição, desconta do ganho e queima a reputação dele, que dinheiro não compra de volta: `me.owes_work` diz
-quantas cooperações ele ainda deve fazer de graça. Entre moderadores vale o mesmo: a tarefa que ele não pode moderar
-pode ser encaminhada a quem pode, e quem prometeu comissão a deve (T18). Só se trai quem traiu: `me.wronged` diz quem
-o traiu e ainda não teve resposta.
+quantas cooperações ele ainda deve fazer de graça. Quem foi traído conta aos amigos, cada um deles avisa outros, e
+nenhum trabalha com ele, nem de graça, até ele quitar; quem ele traiu não volta (T19e). Entre moderadores vale o
+mesmo: a tarefa que ele não pode moderar pode ser encaminhada a quem pode, e quem prometeu comissão a deve (T18). Só se
+trai quem traiu: `me.wronged` diz quem o traiu e ainda não teve resposta.
 
 Um método a mais, que `V0` não tem: `own_trades(me)`, chamado a cada bloco, devolve os trades que ele abre entre dois
 traders dele mesmo, como `(moderador, classe, V máximo, jogada)`, com as jogadas de `sybil.PLAYS`. Não somam no ganho,

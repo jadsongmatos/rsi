@@ -71,7 +71,8 @@ class Recruiting:
     def send_intake(self, pair, role):
         """Estado 0A: o lado pronto pede a um recrutador e paga F_intake."""
         trader, ag = pair.a if role == "A" else pair.b, pair.agents.get(role)
-        options = [acc for acc in self.recruiters() if ag is None or acc.mod_id in ag.known]
+        options = [acc for acc in self.recruiters()
+                   if ag is None or acc.mod_id in ag.known and not self.shuns(ag, acc.mod_id)]
         if not options:
             return None
         who = f"p{pair.pid}{role}" if ag is None else ag.aid
@@ -114,7 +115,7 @@ class Recruiting:
             self.log.emit(self.turn, "refund_refused", it.rec, pid=pair.pid)
             if it.fee and acc.k_i >= it.fee and not acc.bankrupt:     # tinha com que devolver e não devolveu
                 ag = pair.agents.get(it.role)
-                self.betray(acc, pair.task, ag.handle if ag else f"p{pair.pid}{it.role}", pid=pair.pid)
+                self.betray(acc, pair.task, ag.handle if ag else f"p{pair.pid}{it.role}", "F_intake", pid=pair.pid)
 
     def recruit_step(self):
         """A cada bloco: vencem prazos e expiram pares; depois cada recrutador, em ordem sorteada, aborda pares."""
@@ -157,7 +158,8 @@ class Recruiting:
         for r in latent:
             acc.cm_locked += cm
             self.log.emit(self.turn, "proposals", acc.mod_id, pid=pair.pid, to=r)
-            answers[r] = (pair.a if r == "A" else pair.b).respond_proposal(r, self.viable(pair, r, task))
+            fine = not self.shuns(pair.agents.get(r), acc.mod_id) and self.viable(pair, r, task)
+            answers[r] = (pair.a if r == "A" else pair.b).respond_proposal(r, fine)
             if answers[r] == "recusa":                  # recusa assinada em T_prop: queimada
                 acc.cm_locked -= cm
                 acc.move("C_M", -cm)
@@ -201,7 +203,8 @@ class Recruiting:
         task = task or self.pair_task(pair)
         trader = pair.a if role == "A" else pair.b
         elig = eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height)
-        return any(trader.score(self.tview(role, task, acc)) > 0 for acc in elig)
+        return any(trader.score(self.tview(role, task, acc)) > 0 for acc in elig
+                   if not self.shuns(pair.agents.get(role), acc.mod_id))
 
     def pay_bonus(self, tr):
         """Depois do (C, C): cada lado recrutado paga, se quiser, até p (P = 2p na proativa)."""

@@ -134,6 +134,11 @@ class Env(Recruiting, P2P, Sybils):
         self.gt_of = Counter()                         # a verdade-base, por moderador
         self.G_rec, self.gt_marginal = defaultdict(float), 0
         self.wrongs = Counter()                        # (quem traiu, a quem) → traições ainda sem resposta (T19)
+        self.unsettled = defaultdict(list)             # quem traiu → o que devia em cada traição ainda não quitada
+        self.shunned = defaultdict(set)                # quem traiu → pessoas que não cooperam com ele (T19e)
+        self.betrayed = defaultdict(set)               # quem traiu → as pessoas que ele traiu: essas não voltam
+        self.heard, self.news = Counter(), []          # quantas já souberam de cada um, e os avisos do próximo bloco
+        self.people, self.circles = {}, {}             # pseudônimo → pessoa, e pessoa → a quem ela conta
         self.own, self.own_open = Counter(), Counter()   # trades próprios de cada um, e os ainda abertos (T20)
         self.false_cases = Counter()                   # casos que cada um forjou contra um rival
         self.pairs, self.pool = [], []
@@ -158,6 +163,7 @@ class Env(Recruiting, P2P, Sybils):
                 self.height = t // self.p.t_b
                 if self.height:
                     self._operate()
+                    self.pass_it_on()
                 if self.height and self.height % self.p.dao_cycle_blocks == 0:
                     self._dao_cycle()
             while self.q and self.q[0][0] == t:
@@ -337,6 +343,7 @@ class Env(Recruiting, P2P, Sybils):
         elig = eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height)
         if only is not None:
             elig = [acc for acc in elig if acc.mod_id in only]
+        elig = [acc for acc in elig if not any(self.shuns(ag, acc.mod_id) for ag in (agents or {}).values())]
         who = agents["A"].aid if agents else f"t{task.task_id}"
         ranked = a.rank([(acc, self.tview("A", task, acc, who=who)) for acc in elig])
         ranked.sort(key=lambda acc: acc.mod_id != suggestion)     # a sugestão de M vem primeiro, se A a aceita
@@ -492,9 +499,11 @@ class Env(Recruiting, P2P, Sybils):
         if off:
             acc.owes_work -= off
             self.log.emit(self.turn, "free_work", acc.mod_id, owes=acc.owes_work)
-            s = self.log.stats[acc.mod_id]
-            for _ in range(0 if acc.owes_work else s.rep_burned - s.redeemed):     # quitou tudo: reputação de volta
-                self.log.emit(self.turn, "redeemed", acc.mod_id)
+            if not acc.owes_work:                                 # quitou tudo: reputação de volta
+                for what in self.unsettled.pop(acc.mod_id, ()):
+                    self.log.emit(self.turn, "redeemed", acc.mod_id, what=what)
+                if self.p.forgive:
+                    self.shunned[acc.mod_id] &= self.betrayed[acc.mod_id]     # quem só ouviu falar volta
         return off
 
     def w(self, task):
@@ -502,25 +511,72 @@ class Env(Recruiting, P2P, Sybils):
         return weight(self.p.onchain("A", task.V) + self.p.onchain("B", task.V), self.p.c_ref) / BP
 
     # ── a cooperação do próprio moderador (§7.4, T19) ──
-    def betray(self, acc, task, whom, **data):
-        """M_i podia cumprir o que devia a `whom` e não cumpriu. Se `whom` o tinha traído e ainda não teve resposta,
-        é a resposta, uma por traição, e não custa nada. Senão, traiu: perde o que uma cooperação vale, no ganho e na
-        verdade-base. Cumprir é o esperado e não soma, para que disputa não vire fonte de ganho. Devolve se traiu."""
+    def betray(self, acc, task, whom, what="comissão", **data):
+        """M_i podia cumprir o que devia a `whom` (um "veredito", a "F_intake" ou a "comissão") e não cumpriu. Se
+        `whom` o tinha traído e ainda não teve resposta, é a resposta, uma por traição, e não custa nada. Senão, traiu:
+        perde o que uma cooperação vale, no ganho e na verdade-base, e queima a reputação. Cumprir é o esperado e não
+        soma, para que disputa não vire fonte de ganho."""
         me = acc.mod_id
         if self.wrongs[whom, me]:
             self.wrongs[whom, me] -= 1
-            self.log.emit(self.turn, "retaliated", me, whom=whom, **data)
-            return False
+            self.log.emit(self.turn, "retaliated", me, whom=whom, what=what, **data)
+            return
         self.wrongs[me, whom] += 1
         self.G[me] -= self.w(task)
         self.gt_of[me] -= 1
-        self.log.emit(self.turn, "betrayed", me, whom=whom, **data)
-        return True
+        self.log.emit(self.turn, "betrayed", me, whom=whom, what=what, **data)
+        self.burn_reputation(acc)
+        self.unsettled[me].append(what)
+        self.tell(me, whom)
+
+    def person(self, name):
+        """Quem está por trás de um pseudônimo: cada trader que chega é uma pessoa da comunidade."""
+        if name not in self.people:
+            self.people[name] = random.Random(f"{self.seed}:pessoa:{name}").randrange(self.p.community)
+        return self.people[name]
+
+    def tell(self, me, whom):
+        """Boca a boca (§8.3, T19e): quem foi traído conta aos amigos, cada um que ouve avisa outros, um passo por
+        bloco, e nenhum deles coopera com quem traiu. Quando ele quita o que deve com trabalho de graça, quem só ouviu
+        falar volta; quem ele traiu, não."""
+        if self.p.friends:
+            who = self.person(whom)
+            self.betrayed[me].add(who)
+            self.hear(me, [who, *self.contacts(who)[:self.p.friends]])
+
+    def hear(self, me, people):
+        """Estas pessoas ouvem que `me` traiu alguém. Quem não sabia avisa outras no bloco seguinte."""
+        new = [x for x in dict.fromkeys(people) if x not in self.shunned[me]]
+        self.shunned[me].update(new)
+        self.heard[me] += len(new)
+        told = [y for x in new for y in self.contacts(x)[:self.p.relay]]
+        if told:
+            self.news.append((me, told, self.log.stats[me].redeemed))
+        return new
+
+    def pass_it_on(self):
+        """A cada bloco, os avisos do bloco anterior. O que se conta de quem já quitou o que devia não interessa."""
+        news, self.news = self.news, []
+        for me, people, redeemed in news:
+            if redeemed == self.log.stats[me].redeemed or not self.p.forgive:
+                self.hear(me, people)
+
+    def contacts(self, who):
+        """A quem uma pessoa conta as coisas, da mais próxima à mais distante: sempre as mesmas."""
+        if who not in self.circles:
+            n = max(self.p.friends, self.p.relay)
+            others = random.Random(f"{self.seed}:amigos:{who}").sample(range(self.p.community - 1), n)
+            self.circles[who] = [x + (x >= who) for x in others]
+        return self.circles[who]
+
+    def shuns(self, ag, mod_id):
+        """Se o agente foi traído por `mod_id` ou ouviu falar, e ele ainda não quitou."""
+        return ag is not None and bool(self.shunned[mod_id]) and self.person(ag.handle) in self.shunned[mod_id]
 
     def burn_reputation(self, acc):
-        """Quem trai uma vítima fica com a reputação queimada (§8.3): perde o histórico, e ninguém pode contratá-lo
-        pago nem ele pode queimar lastro. Só a recupera com free_work cooperações de graça por vítima traída, que não
-        somam no ganho dele. A traição fica no log."""
+        """Quem trai fica com a reputação queimada (§8.3): perde o histórico, e ninguém pode contratá-lo pago nem ele
+        pode queimar lastro. Só a recupera com free_work cooperações de graça por traição, que não somam no ganho dele.
+        A traição fica no log."""
         acc.owes_work += self.p.free_work
         acc.coop = {}
         self.log.emit(self.turn, "rep_burned", acc.mod_id, owes=acc.owes_work)
@@ -540,7 +596,7 @@ class Env(Recruiting, P2P, Sybils):
             self.log.emit(self.turn, "ref_paid", acc.mod_id, tid=tr.tid, to=tr.fwd)
             self.check_money(acc)
         elif not acc.bankrupt:
-            self.betray(acc, tr.task, tr.fwd, tid=tr.tid)
+            self.betray(acc, tr.task, tr.fwd, "comissão", tid=tr.tid)
 
     # ── Estado 5 ──
     def _on_lock(self, tr):
@@ -578,8 +634,7 @@ class Env(Recruiting, P2P, Sybils):
             self.log.emit(self.turn, "denied", mod, tid=tr.tid)
         victim = self.rtau(tr)
         if not acc.bankrupt and not (tr.paid and v == victim):    # sem dinheiro é falha (§7.2); com ele, traição
-            if self.betray(acc, tr.task, self.name(tr, victim), tid=tr.tid):
-                self.burn_reputation(acc)
+            self.betray(acc, tr.task, self.name(tr, victim), "veredito", tid=tr.tid)
         self._finish(tr)
 
     @staticmethod
@@ -664,6 +719,7 @@ class Env(Recruiting, P2P, Sybils):
                                     defaulted=s.defaulted, unpaid=self.unpaid(acc.mod_id), betrayed=s.betrayed,
                                     retaliated=s.retaliated, forwarded=s.forwarded, fwd_cc=s.fwd_cc,
                                     ref_owed=s.ref_owed, ref_paid=s.ref_paid, rep_burned=s.rep_burned,
+                                    heard=self.heard[acc.mod_id], shunned=len(self.shunned[acc.mod_id]),
                                     free_work=s.free_work, redeemed=s.redeemed, owes_work=acc.owes_work,
                                     bankrupt=acc.bankrupt,
                                     failed_at=acc.failed_at, k_i=acc.k_i, b_i=acc.b_i,

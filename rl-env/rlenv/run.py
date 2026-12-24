@@ -113,7 +113,13 @@ def main(argv=None):
     ap.add_argument("--sem-encaminhar", action="store_true", help="controle: ninguém encaminha tarefa a outro "
                     "moderador")
     ap.add_argument("--trabalhos-de-graca", type=int, default=Params.free_work, help="cooperações de graça que "
-                    "recuperam a reputação, por vítima traída (padrão: %(default)s)")
+                    "recuperam a reputação, por traição (padrão: %(default)s)")
+    ap.add_argument("--amigos", type=int, default=Params.friends, help="a quantas pessoas quem foi traído conta; elas "
+                    "param de cooperar com quem o traiu (padrão: %(default)s; 0 desliga o boca a boca)")
+    ap.add_argument("--repasse", type=int, default=Params.relay, help="a quantas outras pessoas cada uma que ouve "
+                    "repassa, um passo por bloco (padrão: %(default)s; 0: só os amigos ficam sabendo)")
+    ap.add_argument("--amigos-nao-voltam", action="store_true", help="quem ouviu falar de uma traição não volta a "
+                    "cooperar, nem depois de quitada com trabalho de graça")
     ap.add_argument("--sem-prova-de-identidade", action="store_true", help="o trabalho de graça entre traders do "
                     "próprio moderador também recupera a reputação")
     ap.add_argument("--pronto-a", type=float, default=1.0, help="fração de A com pedido ou oferta aberta")
@@ -125,7 +131,8 @@ def main(argv=None):
         w = replace(w, params=replace(w.params, dao=True, bsq_price_bp=9_210))
     w = replace(
         w, params=replace(w.params, band_enforced=not a.sem_banda, forwarding=not a.sem_encaminhar,
-                          free_work=a.trabalhos_de_graca, fake_work=a.sem_prova_de_identidade,
+                          free_work=a.trabalhos_de_graca, friends=a.amigos, relay=a.repasse,
+                          forgive=not a.amigos_nao_voltam, fake_work=a.sem_prova_de_identidade,
                           ready_a_bp=round(a.pronto_a * 10_000), ready_b_bp=round(a.pronto_b * 10_000),
                           intake_bp=round(a.intake * 10_000)),
         population=parse_pop(a.populacao) if a.populacao else w.population,
@@ -158,8 +165,9 @@ def main(argv=None):
             *cells(m, "gt", "trades", "cc", "med", "arb", "paid", "denied", "defaulted", "betrayed"), failures(rows[m])]
            for m in mods])
     if any(r["rep_burned"] for m in mods for r in rows[m]):
-        table(("moderador", "reputação queimada", "trabalhos de graça", "traições quitadas", "trabalhos que deve"),
-              [[m, *cells(m, "rep_burned", "free_work", "redeemed", "owes_work")] for m in mods])
+        table(("moderador", "reputação queimada", "trabalhos de graça", "traições quitadas", "trabalhos que deve",
+               "souberam", "ainda recusam"),
+              [[m, *cells(m, "rep_burned", "free_work", "redeemed", "owes_work", "heard", "shunned")] for m in mods])
     if w.sigma:
         lo, mid, hi = (f"{x / BTC:.3f}".replace(".", ",") for x in (w.floor, w.median, w.capital))
         table(("G_i por carteira de entrada", f"mínimo, {lo} BTC", f"até {mid}", f"até {hi}", "acima"),
