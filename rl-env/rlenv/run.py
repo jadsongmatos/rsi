@@ -13,10 +13,12 @@ Exemplo: python3 -m rlenv.run --moderadores v0,negador,investidor --sementes 5
 import argparse
 import math
 import statistics
-from dataclasses import replace
+from dataclasses import asdict, replace
+from pathlib import Path
 
 from .moderators import BASELINES
 from .params import BTC, Params
+from .trace import Trace
 from .worlds import ESCASSO, WORLDS
 
 FLOWS = ("taxa", "comissão", "veredito", "reembolso", "lastro", "operação", "tokens", "on-chain", "F_intake", "bônus",
@@ -31,16 +33,23 @@ def parse_pop(text):
     return tuple(pop)
 
 
-def run(mods, world, seeds, blocks, single):
-    """Devolve, por moderador, a lista de (linha dele, relatório) por semente.
+def run(mods, world, seeds, blocks, single, traces=None, first=0):
+    """Devolve, por moderador, a lista de (linha dele, relatório) por semente, a partir da `first`. Com `traces`, grava
+    ali um arquivo por episódio (trace.py).
 
     Em mercados separados, toda política ocupa a mesma cadeira: o gosto dos traders é sorteado por moderador, e
     um nome diferente mudaria a demanda junto com a política.
     """
     out = {m: [] for m in mods}
-    for seed in range(seeds):
+    for seed in range(first, first + seeds):
         for seats in ([{m: m for m in mods}] if single else [{m: "avaliado"} for m in mods]):
-            rep = world.env({seat: BASELINES[m]() for m, seat in seats.items()}, seed).run(blocks)
+            env = world.env({seat: BASELINES[m]() for m, seat in seats.items()}, seed)
+            trace = traces and Trace(env, mundo=world.name, semente=seed, blocos=blocks,
+                                     politicas={seat: m for m, seat in seats.items()}, populacao=world.population,
+                                     carteiras={acc.mod_id: acc.k_i for _, acc in env.mods}, params=asdict(env.p))
+            rep = env.run(blocks)
+            if trace:
+                trace.save(Path(traces, f"{world.name}-{'+'.join(seats)}-s{seed}.jsonl.gz"), rep)
             for m, seat in seats.items():
                 out[m].append((rep["mods"][seat], rep))
     return out
@@ -99,6 +108,8 @@ def main(argv=None):
                     "tarefa, rivais de uma classe só e donos que conhecem parte do mercado; farto: o controle")
     ap.add_argument("--blocos", type=int, default=60)
     ap.add_argument("--sementes", type=int, default=5)
+    ap.add_argument("--primeira-semente", type=int, default=0, help="de qual semente partir, para repetir ou gravar um "
+                    "episódio só, com --sementes 1")
     ap.add_argument("--moderadores", default=",".join(BASELINES))
     ap.add_argument("--populacao", help="traders, como racional=0.5,provocador=0.5 (padrão: a do mundo)")
     ap.add_argument("--tarefas-por-bloco", type=float, help="tarefas novas por bloco no mercado inteiro")
@@ -122,6 +133,8 @@ def main(argv=None):
                     "cooperar, nem depois de quitada com trabalho de graça")
     ap.add_argument("--sem-prova-de-identidade", action="store_true", help="o trabalho de graça entre traders do "
                     "próprio moderador também recupera a reputação")
+    ap.add_argument("--traces", metavar="PASTA", help="grava ali um arquivo por episódio, com o log público, as "
+                    "decisões e a carteira de cada moderador, para investigar depois")
     ap.add_argument("--pronto-a", type=float, default=1.0, help="fração de A com pedido ou oferta aberta")
     ap.add_argument("--pronto-b", type=float, default=1.0)
     ap.add_argument("--intake", type=float, default=0.5, help="fração dos lados prontos que pedem a um M")
@@ -139,14 +152,17 @@ def main(argv=None):
         rate=w.rate if a.tarefas_por_bloco is None else a.tarefas_por_bloco,
         **({} if a.capital is None else dict(capital=round(a.capital * BTC), sigma=0.0, floor=0)),
         rivals=a.rivais if a.rivais is not None else 0 if a.mercado_unico else w.rivals)
-    res = run(mods, w, a.sementes, a.blocos, a.mercado_unico)
+    if a.traces:
+        Path(a.traces).mkdir(parents=True, exist_ok=True)
+    res = run(mods, w, a.sementes, a.blocos, a.mercado_unico, a.traces, a.primeira_semente)
     rows = {m: [r for r, _ in res[m]] for m in mods}
     market = "mercado único" if a.mercado_unico else "um mercado por moderador"
     mean = f"{w.capital / BTC:g} BTC".replace(".", ",")
     purse = f"sorteada, média {mean}" if w.sigma else f"{mean} para todos"
     kinds = (f" · {len(w.classes)} classes de tarefa, cada dono conhece {w.params.known_mods} moderadores"
              + (", ninguém encaminha" if a.sem_encaminhar else "")) if w.classes else ""
-    print(f"mundo {w.name} · população {', '.join(f'{n} {x:g}' for n, x in w.population)} · {a.sementes} sementes"
+    seeds = f"{a.sementes} sementes" + (f", a partir da {a.primeira_semente}" if a.primeira_semente else "")
+    print(f"mundo {w.name} · população {', '.join(f'{n} {x:g}' for n, x in w.population)} · {seeds}"
           f" × {a.blocos} blocos · {w.rate:g} tarefas por bloco · {market}, com {w.rivals} rivais"
           f" · carteira de entrada {purse} · {'com' if w.params.dao else 'sem'} DAO{kinds}"
           f" · banda {'desligada' if a.sem_banda else 'ligada'}"
