@@ -26,8 +26,8 @@ from .avaliar import AQUI, CENARIOS, RAIZ, br
 
 PASSAM = ("PATH", "LANG", "LC_ALL", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy",
           "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "NODE_OPTIONS")     # o que o Node precisa para achar a rede
-# Um modelo em fila pode levar minutos por resposta, e a NVIDIA derruba a conexão depois de 5 min sem resposta. Quem
-# encerra a rodada é o --limite, não uma sequência de quedas.
+# Um modelo em fila pode levar minutos por resposta, e a conexão com a NVIDIA cai aos 5 min sem resposta. Quem encerra a
+# rodada é o --limite, não uma sequência de quedas.
 AJUSTES = {"httpIdleTimeoutMs": 900_000,
            "retry": {"enabled": True, "maxRetries": 50, "baseDelayMs": 5_000, "maxAgentDelayMs": 60_000,
                      "provider": {"timeoutMs": 900_000}}}

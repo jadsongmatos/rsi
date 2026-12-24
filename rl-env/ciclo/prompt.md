@@ -35,6 +35,8 @@ De dentro de `rl-env/`:
 - `python3 -m rlenv.run --moderadores $atual,$chave --sementes 20`, uma vez com as opções de cada cenário da validação:
 $cenarios
 
+O mesmo comando dá sempre o mesmo resultado: não repita uma medição que você já tem, use o número e passe ao próximo passo.
+
 A validação usa outras sementes. Meça com sementes suficientes para o intervalo de confiança dizer alguma coisa, e olhe também a tabela por carteira de entrada.
 
 Não use git para gravar nem enviar nada. No fim, responda com um resumo curto: o que a `$nova` muda, por que isso deve aumentar `G_i` e a verdade-base, e os números que você mediu.
