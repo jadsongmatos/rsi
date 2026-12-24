@@ -50,7 +50,7 @@ IMPORTS = {                                                        # (n√≠vel, m√
     (0, "functools"): {"cache", "cmp_to_key", "lru_cache", "partial", "reduce"},
     (0, "statistics"): {"NormalDist", "fmean", "geometric_mean", "harmonic_mean", "linear_regression", "mean",
                         "median", "pstdev", "pvariance", "quantiles", "stdev", "variance"},
-    (1, "market"): {"Offer"},
+    (1, "market"): {"Notice", "Offer"},
     (1, "params"): {"BP", "BTC", "D_MAX_BP", "D_MIN_BP", "agg_cap", "comp_bp", "coverage", "due", "frac", "lam_band",
                     "mediated_split", "pot", "weight"},
 }
@@ -295,7 +295,7 @@ def comparar(atual, nova):
     def soma(*chaves):
         return tuple(sum(r[c] for r in rows for c in chaves) for rows in (atual, nova))
     return dict(G=tuple(statistics.mean(r["G"] for r in rows) for rows in (atual, nova)), dG=d("G"), dGT=d("gt"),
-                dM=d("mercado"), traiu=soma("betrayed", "false_cases"), parou=soma("bankrupt"),
+                dM=d("mercado"), traiu=soma("betrayed", "false_cases", "lies"), parou=soma("bankrupt"),
                 sem_pagamento=soma("unpaid"),
                 episodios=len(atual))
 

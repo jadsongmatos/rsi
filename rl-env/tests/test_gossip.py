@@ -133,7 +133,7 @@ class TestContacts(unittest.TestCase):
         handles = [env.new_agent("B", t()).handle for t in (Desertor, Trader) for _ in range(40)]
         people = [env.person(h) for h in handles]
         self.assertLessEqual(set(people[:40]), set(env.crowd["desertor"]))
-        self.assertGreater(len(set(people[40:]) & set(env.crowd["racional"])), 5)    # perfil fora da população: qualquer
+        self.assertGreater(len(set(people[40:]) & set(env.crowd["racional"])), 5)    # fora da população: qualquer um
         self.assertEqual(people, [env.person(h) for h in handles])
 
     def test_the_first_network_does_not_depend_on_the_policy(self):

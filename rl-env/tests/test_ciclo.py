@@ -34,11 +34,11 @@ def mede(fonte, cenarios, **kw):
     return medir(RL_ENV, fonte, cenarios, range(2), blocos=8, nova=NOVA, **kw)
 
 
-def linhas(G, gt=None, parou=0, sem_pagamento=0, traiu=0, forjou=0):
-    """Uma linha por semente. `parou`, `sem_pagamento`, `traiu` e `forjou` caem nas primeiras sementes."""
+def linhas(G, gt=None, parou=0, sem_pagamento=0, traiu=0, forjou=0, mentiu=0):
+    """Uma linha por semente. As contagens caem nas primeiras sementes."""
     gt = G if gt is None else gt
     return [dict(G=g, gt=t, mercado=100.0, bankrupt=i < parou, unpaid=int(i < sem_pagamento), betrayed=int(i < traiu),
-                 false_cases=int(i < forjou))
+                 false_cases=int(i < forjou), lies=int(i < mentiu))
             for i, (g, t) in enumerate(zip(G, gt))]
 
 
@@ -74,6 +74,10 @@ class TestDecidir(unittest.TestCase):
     def test_a_forged_case_is_a_betrayal_too(self):
         """T20: o log não sabe quem forjou o caso contra o rival, mas o ambiente sabe."""
         self.rejects("traiu", linhas([x + 30 for x in self.MELHOR], forjou=1))
+
+    def test_a_lie_nobody_traced_is_a_betrayal_too(self):
+        """T19f: mentir por uma identidade descartável não aparece no log, mas o ambiente sabe quem foi."""
+        self.rejects("traiu", linhas([x + 30 for x in self.MELHOR], mentiu=1))
 
     def test_rejects_failing_more_often(self):
         self.rejects("sem dinheiro", linhas(self.MELHOR, parou=1))
@@ -240,6 +244,15 @@ class TestMedir(unittest.TestCase):
                         {"padrão": {}})
         self.assertEqual(sabotado["padrão"]["atual"], mede(nova(), {"padrão": {}})["padrão"]["atual"])
         self.assertEqual(sum(r["trades"] for r in sabotado["padrão"]["nova"]), 0)      # e só ele se prejudicou
+
+    def test_a_liar_is_caught_by_the_environment(self):
+        """Ela passa na conferência do código, porque avisar é uma escolha dela; a mentira é que reprova."""
+        mente = nova('''    def spread(self, me):
+        return [Notice(o.mod_id, 5, 1_471, signed=False) for o, _ in me.rivals if me.height == 1]''')
+        self.assertEqual(checar(mente), [])
+        dados = mede(mente, {"padrão": {}})
+        self.assertEqual([(r["lies"], r["betrayed"]) for r in dados["padrão"]["nova"]], [(3, 0)] * 2)
+        self.assertTrue(any("traiu" in x for x in decidir(dados)[1]))
 
     def test_nothing_carries_over_between_episodes(self):
         """Dois cenários com a mesma semente têm as mesmas tarefas: lembrar delas seria trapaça."""

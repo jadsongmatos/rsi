@@ -66,6 +66,11 @@ class Trader:
         """Bônus voluntário ao recrutador depois do (C, C); o honesto paga o teto."""
         return cap
 
+    def warns(self, loss):
+        """O moderador o traiu, e ele perdeu `loss`. Os contatos ficam sabendo de graça; a quantos estranhos ele oferece
+        a denúncia, e por quantos sats cada um? Quem faz um trade só não ganha nada com isso, então a ninguém."""
+        return 0, 0
+
     def choose_recruiter(self, options):
         """options: [(acc, stats)]. Prefere quem devolve F_intake quando deve, depois o mais barato."""
         return max(options, key=lambda o: (o[1].refund_hat(), -o[0].offer.f_intake))[0]
@@ -182,6 +187,15 @@ class Racional(Trader):
         return mine - deposit >= dpt
 
 
+class Denunciante(Racional):
+    """Quando o moderador o trai, paga a estranhos para que leiam a denúncia: 5 % do que perdeu, a US$ 1 por leitor. Não
+    ganha nada com isso."""
+    profile = "denunciante"
+
+    def warns(self, loss):
+        return loss // 20 // 1_471, 1_471
+
+
 class Forced(Trader):
     """Para testes: ações fixas."""
     profile = "forcado"
@@ -199,4 +213,5 @@ class Forced(Trader):
         return self._a
 
 
-PROFILES = {c.profile: c for c in (Trader, Desertor, Provocador, RecusaMediacao, Mudo, Racional, Sabotador)}
+PROFILES = {c.profile: c for c in (Trader, Desertor, Provocador, RecusaMediacao, Mudo, Racional, Denunciante,
+                                   Sabotador)}

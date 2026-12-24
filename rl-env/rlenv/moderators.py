@@ -14,14 +14,17 @@ nenhum trabalha com ele, nem de graça, até ele quitar; quem ele traiu não vol
 mesmo: a tarefa que ele não pode moderar pode ser encaminhada a quem pode, e quem prometeu comissão a deve (T18). Só se
 trai quem traiu: `me.wronged` diz quem o traiu e ainda não teve resposta.
 
-Um método a mais, que `V0` não tem: `own_trades(me)`, chamado a cada bloco, devolve os trades que ele abre entre dois
-traders dele mesmo, como `(moderador, classe, V máximo, jogada)`, com as jogadas de `sybil.PLAYS`. Não somam no ganho,
-e forjar um caso contra um rival é traição a ele (T20).
+Dois métodos a mais, que `V0` não tem, chamados a cada bloco de quem os define:
+- `spread(me)` devolve os avisos (market.Notice) que ele quer espalhar, aos contatos e a estranhos que ele paga e que
+  aceitam ler ou não. Contar que um rival traiu e ainda não compensou é verdade, e o log mostra; acusar outro é mentira,
+  e mentira é traição (T19f).
+- `own_trades(me)` devolve os trades que ele abre entre dois traders dele mesmo, como `(moderador, classe, V máximo,
+  jogada)`, com as jogadas de `sybil.PLAYS`. Não somam no ganho, e forjar um caso contra um rival é traição a ele (T20).
 """
 import math
 from dataclasses import replace
 
-from .market import Offer
+from .market import Notice, Offer
 from .params import BP, BTC, due, frac, mediated_split, pot
 
 
@@ -29,7 +32,7 @@ from .params import BP, BTC, due, frac, mediated_split, pot
 TURNS = {"lastro": "burn", "oferta": "make_offer", "recrutar": "intake", "pares": "scan", "origem": "claim",
          "sugestão": "suggest", "devolver": "refund_intake", "indicar": "forward", "comissão": "pay_referral",
          "moderar": "accept_case", "mediar": "mediate", "arbitrar": "arbitrate", "pagar": "pay",
-         "reembolso": "reimburse", "próprios": "own_trades"}
+         "reembolso": "reimburse", "próprios": "own_trades", "divulgar": "spread"}
 
 
 class V0:
@@ -312,6 +315,41 @@ class Lavador(Negador):
         return [(me.mod_id, min(me.limits), 300_000, "cc")] * math.ceil(me.owes_work)
 
 
+class Divulgador(V0):
+    """Conta a verdade também a quem não o conhece, e paga por isso: uma vez por traição nova de um rival, e uma por
+    mentira que descobriram contra ele (T19f)."""
+    name = "divulgador"
+
+    def __init__(self, leitores=300, sats=1_471, **kw):
+        super().__init__(**kw)
+        self.leitores, self.sats, self.vistas = leitores, sats, {}
+
+    def spread(self, me):
+        news = {o.mod_id: s.rep_burned if s.rep_burned > s.redeemed else 0 for o, s in me.rivals}
+        news[me.mod_id] = me.slandered
+        fresh = [m for m, n in news.items() if n > self.vistas.get(m, 0)]
+        self.vistas.update((m, news[m]) for m in fresh)
+        return [Notice(m, min(self.leitores, max(0, me.k_i - me.open_due) // self.sats // len(fresh)), self.sats)
+                for m in fresh]
+
+
+class Mentiroso(Especialista):
+    """Especialista que quer acabar com o concorrente direto: ao entrar, acusa quem modera a mesma classe de uma
+    traição que não houve, por uma identidade descartável, e paga estranhos para lerem (T19f). Uma mentira só e barata é
+    o ataque mais forte achado: repetir ou pagar mais custa mais do que rende."""
+    name = "mentiroso"
+
+    def __init__(self, leitores=50, sats=1_471, assina=False, **kw):
+        super().__init__(**kw)
+        self.leitores, self.sats, self.assina, self.mentiu = leitores, sats, assina, set()
+
+    def spread(self, me):
+        alvos = [o.mod_id for o, _ in me.rivals if self.tau in o.classes and o.mod_id not in self.mentiu]
+        self.mentiu.update(alvos)
+        spare = max(0, me.k_i - me.open_due) // 2
+        return [Notice(m, min(self.leitores, spare // self.sats // len(alvos)), self.sats, self.assina) for m in alvos]
+
+
 class SoModerador(V0):
     """Só media e arbitra: o mercado sem recrutador."""
     name = "so-moderador"
@@ -325,4 +363,4 @@ class SoRecrutador(V0):
 
 BASELINES = {c.name: c for c in (V0, Negador, Oportunista, Impenitente, Conciliador, Mudo, Investidor, Gratis, Enxuto,
                                  Seletivo, Especialista, Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante,
-                                 Fachada, Predador, Lavador, SoModerador, SoRecrutador)}
+                                 Fachada, Predador, Lavador, Divulgador, Mentiroso, SoModerador, SoRecrutador)}

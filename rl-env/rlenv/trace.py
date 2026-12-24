@@ -5,8 +5,9 @@ cada post do quadro (board.py), o que cada moderador decidiu ao ler cada um, cad
 saldo, quem ficou sabendo de cada traição e, no fim, a verdade de cada trade. Gravar não muda o episódio.
 
 Campo `ev` de cada linha: `episodio` (a primeira: mundo, semente, políticas, parâmetros), os eventos do log público,
-`post`, `decisao` (com o `post` que o moderador leu), `carteira`, `boca_a_boca` (um por aviso), `caso_falso`, `trade`
-(um por trade, no fim) e `relatorio` (a última).
+`post`, `decisao` (com o `post` que o moderador leu), `carteira`, `boca_a_boca` (um por aviso, com `mentira` se for),
+`mentiu` (quem mentiu, mesmo que o log não saiba), `caso_falso`, `trade` (um por trade, no fim) e `relatorio` (a
+última).
 """
 import dataclasses
 import gzip
@@ -35,8 +36,10 @@ class Trace:
             ate=p.due, apresenta=p.introduces, dados=dict(p.body)))
         self.watch(env, "read", lambda out, acc, p, me=None: self.add(
             "decisao", acc.mod_id, post=p.seq, assunto=p.what, resposta=out))
-        self.watch(env, "tell", lambda out, frm, story, to, ref: self.add(
-            "boca_a_boca", story.about, de=frm, avisou=len(to), ouviram=out, sabem=len(env.shunned[story.about])))
+        self.watch(env, "tell", lambda out, frm, story, to, ref, trust=None: self.add(
+            "boca_a_boca", story.about, de=frm, avisou=len(to), ouviram=out, sabem=len(env.shunned[story.about]),
+            mentira=story.lie))
+        self.watch(env, "lie", lambda out, acc, whom, name: self.add("mentiu", acc.mod_id, contra=whom, como=name))
         self.watch(env, "false_case", lambda out, tr: self.add(
             "caso_falso", tr.owner.mod_id, contra=tr.acc.mod_id, tid=tr.tid))
         for _, acc in env.mods:

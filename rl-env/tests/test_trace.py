@@ -8,10 +8,10 @@ import pathlib
 import tempfile
 import unittest
 
-from rlenv.moderators import V0, Negador
+from rlenv.moderators import V0, Mentiroso, Negador
 from rlenv.run import main
 from rlenv.trace import Trace
-from rlenv.worlds import ESCASSO
+from rlenv.worlds import ESCASSO, ESPECIALISTAS
 
 DISPUTA = dataclasses.replace(ESCASSO, population=(("racional", 0.5), ("provocador", 0.5)))
 
@@ -24,8 +24,8 @@ def read(path):
 class TestTrace(unittest.TestCase):
     """O trace serve para investigar um episódio depois: tem de estar completo e não pode mudar nada."""
 
-    def episode(self, pol=Negador, seed=2, blocks=20):
-        env = DISPUTA.env({"m": pol()}, seed)
+    def episode(self, pol=Negador, seed=2, blocks=20, world=DISPUTA):
+        env = world.env({"m": pol()}, seed)
         entry = {acc.mod_id: acc.k_i for _, acc in env.mods}
         trace = Trace(env, semente=seed)
         rep = env.run(blocks)
@@ -71,6 +71,17 @@ class TestTrace(unittest.TestCase):
         self.assertEqual(by["boca_a_boca"][-1]["sabem"], len(env.shunned["m"]))
         self.assertEqual({x["resposta"] for x in by["decisao"] if (x["mod"], x["assunto"]) == ("m", "pagar")}, {False})
         self.assertEqual(by["relatorio"][0]["gt"], rep["gt"])
+
+    def test_it_tells_who_lied_even_when_nobody_knows(self):
+        env, rep, _, lines, _ = self.episode(Mentiroso, blocks=6, world=ESPECIALISTAS)
+        lies = [x for x in lines if x["ev"] == "mentiu"]
+        self.assertEqual([(x["mod"], x["contra"]) for x in lies], [("m", "rival1")])
+        self.assertNotIn("m", {x["de"] for x in lines if x["ev"] == "post" and x["assunto"] in ("ouvir", "traição")})
+        heard = [x for x in lines if x["ev"] == "boca_a_boca"]
+        self.assertEqual({x["mentira"] for x in heard if x["mod"] == "rival1"}, {True})
+        self.assertEqual({x["mentira"] for x in heard if x["mod"] == lies[0]["como"]}, {False})     # o desmentido
+        paid = sum(-x["sats"] for x in lines if x["ev"] == "carteira" and x["motivo"] == "divulgação")
+        self.assertEqual((paid, rep["mods"]["m"]["lies"]), (1_471 * rep["mods"]["m"]["readers"], 1))
 
     def test_the_same_episode_gives_the_same_bytes(self):
         self.assertEqual(self.episode(V0)[4], self.episode(V0)[4])

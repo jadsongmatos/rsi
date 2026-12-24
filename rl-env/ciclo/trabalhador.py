@@ -12,8 +12,8 @@ import sys
 import traceback
 from dataclasses import replace
 
-CHAVES = ("G", "gt", "trades", "cc", "med", "arb", "paid", "unpaid", "betrayed", "false_cases", "own", "bankrupt",
-          "G_rec", "recruited", "intakes", "refund_owed", "refund_refused", "cm_burned", "k_i")
+CHAVES = ("G", "gt", "trades", "cc", "med", "arb", "paid", "unpaid", "betrayed", "false_cases", "lies", "own",
+          "bankrupt", "G_rec", "recruited", "intakes", "refund_owed", "refund_refused", "cm_burned", "k_i")
 
 
 def impressao():

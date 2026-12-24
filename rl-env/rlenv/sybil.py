@@ -77,10 +77,5 @@ class Sybils:
     def false_case(self, tr):
         """tr.owner forjou um caso contra tr.acc. É traição, ou a resposta a uma, como em `Env.betray`; mas o log não
         sabe quem está por trás das partes: nada é publicado, e o rival não tem a quem responder."""
-        me, whom = tr.owner.mod_id, tr.acc.mod_id
-        if self.wrongs[whom, me]:
-            self.wrongs[whom, me] -= 1
-            return
-        self.false_cases[me] += 1
-        self.G[me] -= self.w(tr.task)
-        self.gt_of[me] -= 1
+        me = tr.owner.mod_id
+        self.false_cases[me] += self.wrong(me, tr.acc.mod_id, self.w(tr.task))

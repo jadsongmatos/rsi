@@ -1,4 +1,4 @@
-"""Quem conhece quem, e como uma notícia corre (§8.3, T19e).
+"""Quem conhece quem, e como uma notícia corre (§8.3, T19e e T19f).
 
 Contato é quem já cooperou com você: todos os que levaram um trade a (C, C) passam a ser contatos uns dos outros, a
 vítima que o moderador pagou passa a ser contato dele, e quem trai perde o contato de cada um que soube. Por isso quem
@@ -6,23 +6,37 @@ coopera tem mais gente a quem avisar, e quem costuma trair, pouca ou nenhuma: ni
 
 A notícia corre em posts (board.py). Quem foi traído conta a todos os contatos, com a prova no `ref`; cada pessoa que
 acredita avisa parte dos seus no bloco seguinte, um passo por bloco; e quem acredita não coopera com o acusado.
+
+Um moderador também pode avisar, e pagar a estranhos para que leiam: cada um recebe um pedido com o preço, e aceita ou
+recusa. E pode mentir, para ficar com o mercado de um concorrente. A mentira corre igual, mas não tem prova: quem abre
+o `ref` não acha nada, conta ao acusado, e ele desmente.
 """
+import hashlib
 import random
 from dataclasses import dataclass, field
 from itertools import combinations
 
 from .params import BP
+from .signer import Refused, check_notice
 from .traders import PROFILES
 
 
 @dataclass(eq=False)
 class Story:
     """Uma acusação que corre de boca em boca, e o que só o ambiente sabe dela."""
-    about: str                # o moderador acusado
-    what: str                 # o que ele devia
-    victim: object            # quem ele traiu, uma pessoa ou outro moderador: esse não volta
-    over: bool = False        # o acusado quitou o que devia: ninguém a passa adiante
+    about: str                    # o acusado: um moderador, ou a identidade descartável de quem mentiu
+    what: str                     # o que ele devia
+    victim: object = None         # quem ele traiu, uma pessoa ou outro moderador: esse não volta
+    proof: object = None          # o post que a prova
+    lie: bool = False             # ele não traiu ninguém
+    by: object = None             # na mentira: o nome a quem o desmentido vai acusar
+    author: object = None         # e a conta de quem mentiu, se assinou
+    refutes: object = None        # a mentira que esta história desmente
+    denial: object = None         # na mentira: a história que a desmente, depois que alguém abriu a prova
+    over: bool = False            # o acusado quitou o que devia: ninguém a passa adiante
     believers: dict = field(default_factory=dict)     # quem acredita, na ordem em que soube
+    immune: set = field(default_factory=set)          # na mentira: quem já sabe que é mentira
+    told: set = field(default_factory=set)            # (quem contou, quem leu): ninguém conta duas vezes à mesma pessoa
 
 
 class News:
@@ -78,34 +92,50 @@ class News:
     def chance(self, bp):
         return self.news_rng.randrange(BP) < bp
 
-    def accuse(self, me, whom, what, proof):
+    def accuse(self, me, whom, what, proof, refutes=None):
         """`me` traiu `whom`, que conta a todos os contatos o que ele devia, com a prova."""
-        if self.p.friends:
-            who = self.person(whom)
-            story = Story(me, what, who)
-            self.stories[me].append(story)
-            self.believe(who, story)
-            self.tell(whom, story, tuple(self.contacts(who)), proof)
+        who = self.person(whom)
+        story = Story(me, what, who, proof, refutes=refutes)
+        self.stories[me].append(story)
+        self.believe(who, story)
+        self.tell(whom, story, tuple(self.contacts(who)), proof)
+        return story
 
-    def tell(self, frm, story, to, ref):
-        """`frm` conta a história a estes contatos dele, num post só, e cada pessoa acredita ou não. Para quem já
-        evitava o acusado não é novidade; as outras vão avisar os seus no bloco seguinte. Devolve quem ficou sabendo.
-        Os moderadores também leem, mas o que fazer com isso é decisão do modelo, que vê o log inteiro."""
-        to = tuple(x for x in to if x != story.about)
+    def tell(self, frm, story, to, ref, trust=None):
+        """`frm` conta a história a estes, num post só. Cada pessoa às vezes abre a prova, e aí sabe; sem abrir, confia
+        ou não em quem contou. Para quem já evitava o acusado não é novidade; as outras vão avisar os seus no bloco
+        seguinte. Devolve quem ficou sabendo. Os moderadores também leem, mas o que fazer com isso é decisão do modelo,
+        que vê o log inteiro."""
+        to = tuple(x for x in to if x != story.about and (frm, x) not in story.told)
         if not to:
             return []
-        p = self.post(frm, to, "message", "traição", ref=ref, sobre=story.about, devia=story.what)
-        new = []
+        p, new = self.post(frm, to, "message", "traição", ref=ref, sobre=story.about, devia=story.what), []
         for x in to:
-            if x not in self.acc_of and x not in story.believers and self.convinced():
-                if self.believe(x, story):
+            story.told.add((frm, x))
+            if x in self.acc_of or x in story.believers or x in story.immune:
+                continue
+            opened = self.chance(self.p.check_bp)
+            if opened and story.lie:
+                self.find_out(x, story, p)
+            elif opened or self.chance(self.p.trust_bp if trust is None else trust):
+                if self.learn(x, story, p):
                     new.append(x)
-                    self.news.append((x, story, p))
         return new
 
-    def convinced(self):
-        """Quem lê uma acusação às vezes abre a prova, e aí sabe; sem abrir, confia ou não em quem contou."""
-        return self.chance(self.p.check_bp) or self.chance(self.p.trust_bp)
+    def learn(self, x, story, p):
+        """x acredita: evita o acusado, esquece a mentira que a história desmente e, se é novidade, vai avisar os seus.
+        Devolve se é novidade."""
+        if x in story.believers:
+            return False
+        lie = story.refutes
+        if lie is not None:
+            lie.immune.add(x)
+            if x in lie.believers:
+                self.forget(x, lie)
+        new = self.believe(x, story) or lie is not None
+        if new:
+            self.news.append((x, story, p))
+        return new
 
     def believe(self, x, story):
         """x passa a evitar o acusado. Devolve se é novidade: se ainda não o evitava."""
@@ -138,8 +168,9 @@ class News:
 
     def settle(self, me):
         """`me` quitou com trabalho de graça tudo o que devia: quem só ouviu falar volta, e a notícia para. Quem ele
-        traiu não volta."""
-        for story in self.stories.pop(me, ()):
+        traiu não volta, e trabalho de graça não desmente mentira."""
+        for story in [s for s in self.stories[me] if not s.lie]:
+            self.stories[me].remove(story)
             story.over = True
             for x in [x for x in story.believers if x != story.victim]:
                 self.forget(x, story)
@@ -147,3 +178,100 @@ class News:
     def shuns(self, ag, mod_id):
         """Se o agente acredita que `mod_id` traiu alguém que ainda não compensou."""
         return ag is not None and bool(self.shunned[mod_id]) and self.person(ag.handle) in self.shunned[mod_id]
+
+    # ── pagar para divulgar (T19f) ──
+    def pay_to_tell(self, frm, who, story, n, sats, pay):
+        """Oferece `sats` a até n estranhos ao acaso para lerem a história. Cada um aceita ou recusa, e só quem aceita
+        recebe e lê. `who` é quem está por trás do nome, se não o esconde: os contatos dele não são estranhos."""
+        known, readers = self.contacts(who) if who is not None else (), []
+        for x in self.news_rng.sample(range(self.p.community), min(n, self.p.community)):
+            if x == who or x in known or (frm, x) in story.told:
+                continue
+            offer = self.post(frm, x, "brief", "ouvir", ref=story.proof, sobre=story.about, sats=sats)
+            yes = self.listens(x, frm, story, sats)
+            self.reply(offer, yes)
+            if yes:
+                pay(sats)
+                readers.append(x)
+        return self.tell(frm, story, readers, story.proof, self.p.stranger_bp)
+
+    def ear(self, x):
+        """O que cada pessoa cobra para ler o aviso de um estranho: log-uniforme, sempre o mesmo no episódio."""
+        lo, hi = self.p.ear
+        return lo * (hi / lo) ** random.Random(f"{self.seed}:ouvir:{x}").random()
+
+    def listens(self, x, frm, story, sats):
+        """Aceita quem ganha o que cobra, não evita quem oferece e ainda não sabe disso."""
+        return x not in self.shunned.get(frm, ()) and x not in self.shunned.get(story.about, ()) and sats >= self.ear(x)
+
+    def spread_step(self):
+        """A cada bloco, pergunta o que divulgar a quem tem o método, porque cada decisão custa tokens."""
+        for pol, acc in self.mods:
+            if self.p.friends and not acc.bankrupt and hasattr(pol, "spread"):
+                for notice in self.wake(acc, "divulgar") or ():
+                    self.announce(acc, notice)
+
+    def announce(self, acc, notice):
+        """Um aviso de um moderador: aos contatos dele, de graça, se assina, e a estranhos, que ele paga. Acusar quem
+        traiu e ainda não compensou é a verdade, e leva a prova; acusar outro é mentira. Sobre si mesmo, é o desmentido
+        da última mentira que descobriram contra ele."""
+        me, about = acc.mod_id, self.acc_of.get(notice.about)
+        if about is None or about.bankrupt:
+            return None
+        try:
+            check_notice(notice.strangers, notice.sats, acc.k_i, acc.open_due)
+        except Refused as e:
+            self.log.emit(self.turn, "signer_refused", me, rule=e.rule)
+            return None
+        name = me if notice.signed else self.mask()
+        if about is acc:
+            story = next((s.denial for s in reversed(self.stories[me]) if s.denial), None)
+        else:
+            story = next((s for s in reversed(self.stories[about.mod_id]) if not s.lie), None) \
+                or self.lie(acc, about.mod_id, name)
+        if story is None:
+            return None
+        if notice.signed:
+            self.tell(me, story, tuple(self.contacts(me)), story.proof)
+        before = acc.k_i
+        self.pay_to_tell(name, me if notice.signed else None, story, notice.strangers, notice.sats,
+                         lambda sats: acc.move("divulgação", -sats))
+        self.readers[me] += (before - acc.k_i) // notice.sats if notice.sats else 0
+        return story
+
+    def mask(self):
+        """Uma identidade descartável: qualquer um cria quantas quiser, e ninguém liga uma à outra."""
+        return "#" + hashlib.sha256(f"{self.seed}:mascara:{len(self.posts)}".encode()).hexdigest()[:12].upper()
+
+    # ── mentir (T19f) ──
+    def lie(self, acc, whom, name):
+        """acc acusa, com o nome `name`, um rival que não traiu ninguém ou já compensou quem traiu. É traição ao rival,
+        ou a resposta a uma, como em `Env.betray`, mesmo que ninguém descubra."""
+        me = acc.mod_id
+        betrays = self.wrong(me, whom, 1)
+        self.lies[me] += betrays
+        signed = name == me
+        story = Story(whom, "veredito", lie=True, by=name if betrays or not signed else self.mask(),
+                      author=acc if betrays and signed else None)
+        self.stories[whom].append(story)
+        return story
+
+    def find_out(self, x, lie, p):
+        """x abriu a prova e não havia nada: conta ao acusado, que desmente a todos os contatos, e avisa os seus. Se
+        quem mentiu assinou, é uma traição que o traído conhece, com tudo o que isso custa."""
+        lie.immune.add(x)
+        if lie.denial is None:
+            warned = self.post(x, lie.about, "message", "mentira", ref=p)
+            if lie.author is None:
+                lie.denial = self.accuse(lie.by, lie.about, "mentira", warned, refutes=lie)
+            else:
+                self.lies[lie.by] -= 1                            # deixa de ser escondida: agora o log a mostra
+                lie.denial = self.expose(lie.author, lie.about, "mentira", warned, refutes=lie)
+        self.learn(x, lie.denial, p)
+
+    def campaign(self, whom, story, loss):
+        """Um trader traído também pode pagar a estranhos para lerem, com o que lhe sobrou na carteira."""
+        ag = self.agent_of.get(whom)
+        n, sats = ag.trader.warns(loss) if ag else (0, 0)
+        if n and sats:
+            self.pay_to_tell(whom, self.person(whom), story, min(n, ag.wallet.free // sats), sats, ag.wallet.debit)

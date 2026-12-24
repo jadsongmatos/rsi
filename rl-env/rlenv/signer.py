@@ -76,6 +76,14 @@ def check_burn(amount, k_i, owed, fee, burned=False):
         raise Refused("lastro", "acima do que sobra na carteira depois do que ele deve")
 
 
+def check_notice(n, sats, k_i, owed):
+    """Pagar para divulgar é escolha de M_i, mas nunca com o dinheiro que ele deve, mesmo que todos aceitem ler."""
+    if type(n) is not int or type(sats) is not int or min(n, sats) < 0:
+        raise Refused("divulgar", "leitores e preço são inteiros, zero ou mais")
+    if n * sats > k_i - owed:
+        raise Refused("divulgar", "acima do que sobra na carteira depois do que ele deve")
+
+
 def check_selection(offer, tau, V, d_bp, eff_cov, open_due, agg_cap, fee_charged, burned=False):
     """Condições 1, 2, 5 e 7 da seleção (§8.2, T10); 3, 4 e 6 são escolhas das partes e de M_i."""
     if tau not in offer.classes or not offer.v_min <= V <= offer.v_max:

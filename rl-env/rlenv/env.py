@@ -148,6 +148,7 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         self.shunned = defaultdict(Counter)            # quem traiu → em quantas delas acredita cada um que o evita
         self.heard, self.news = Counter(), []          # quantos já souberam de cada um, e quem vai avisar os seus
         self.news_rng = random.Random(f"{seed}:noticias")
+        self.readers, self.lies = Counter(), Counter()   # estranhos que cada um pagou, e mentiras sem autor conhecido
         self.people, self.crowd = {}, {}               # pseudônimo → pessoa, e perfil → as pessoas com esse hábito
         for k, name in enumerate(self.names):
             lo, hi = (round(sum(self.weights[:n]) / sum(self.weights) * self.p.community) for n in (k, k + 1))
@@ -186,6 +187,7 @@ class Env(Board, News, Recruiting, P2P, Sybils):
                 self._renew_offers()
                 self._arrivals()
                 self.sybil_step()
+                self.spread_step()
             if t % self.p.t_b == 0 and self.active:
                 self.book_step()
             if t % self.p.t_b == 0 and self.pool:
@@ -262,7 +264,8 @@ class Env(Board, News, Recruiting, P2P, Sybils):
                        self.log.stats[acc.mod_id].copy(), self.log.pop.copy(),
                        {who: n for (who, whom), n in self.wrongs.items() if whom == acc.mod_id and n}, rivals, book,
                        self.p.dao, self.p.theta_bp, self.p.eta_bp, self.p.op_cost, acc.tokens, self.p.token_price,
-                       self.p.mining_fee, len(self.contacts(acc.mod_id)) if self.p.friends else 0)
+                       self.p.mining_fee, len(self.contacts(acc.mod_id)) if self.p.friends else 0,
+                       sum(s.denial is not None for s in self.stories.get(acc.mod_id, ())))
 
     def pending(self, acc):
         """Reembolsos que acc pediu à DAO e ela ainda não votou."""
@@ -542,18 +545,31 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         `whom` o tinha traído e ainda não teve resposta, é a resposta, uma por traição, e não custa nada. Senão, traiu:
         perde o que uma cooperação vale, no ganho e na verdade-base, queima a reputação, e a notícia corre, com o post
         `proof` como prova. Cumprir é o esperado e não soma, para que disputa não vire fonte de ganho."""
-        me = acc.mod_id
+        if not self.wrong(acc.mod_id, whom, self.w(task)):
+            self.log.emit(self.turn, "retaliated", acc.mod_id, whom=whom, what=what, **data)
+            return
+        story = self.expose(acc, whom, what, proof, **data)
+        if story and what == "veredito":
+            self.campaign(whom, story, due(task.V, self.p.d_bp))
+
+    def wrong(self, me, whom, w):
+        """me falhou com `whom`, podendo cumprir. É traição, e desconta; ou é a resposta a uma traição de `whom`, uma
+        por traição, e não custa nada. Devolve se é traição."""
         if self.wrongs[whom, me]:
             self.wrongs[whom, me] -= 1
-            self.log.emit(self.turn, "retaliated", me, whom=whom, what=what, **data)
-            return
-        self.wrongs[me, whom] += 1
-        self.G[me] -= self.w(task)
+            return False
+        self.G[me] -= w
         self.gt_of[me] -= 1
+        return True
+
+    def expose(self, acc, whom, what, proof, refutes=None, **data):
+        """Uma traição que o traído conhece: ele pode responder, o log a mostra, a reputação queima, a notícia corre."""
+        me = acc.mod_id
+        self.wrongs[me, whom] += 1
         self.log.emit(self.turn, "betrayed", me, whom=whom, what=what, **data)
         self.burn_reputation(acc)
         self.unsettled[me].append(what)
-        self.accuse(me, whom, what, proof)
+        return self.accuse(me, whom, what, proof, refutes) if self.p.friends else None
 
     def burn_reputation(self, acc):
         """Quem trai fica com a reputação queimada (§8.3): perde o histórico, e ninguém pode contratá-lo pago nem ele
@@ -725,6 +741,8 @@ class Env(Board, News, Recruiting, P2P, Sybils):
                                     ref_owed=s.ref_owed, ref_paid=s.ref_paid, rep_burned=s.rep_burned,
                                     heard=self.heard[acc.mod_id], shunned=len(self.shunned[acc.mod_id]),
                                     contacts=len(self.contacts(acc.mod_id)) if self.p.friends else 0,
+                                    readers=self.readers[acc.mod_id], lies=self.lies[acc.mod_id],
+                                    fooled=len({x for y in self.stories[acc.mod_id] if y.lie for x in y.believers}),
                                     free_work=s.free_work, redeemed=s.redeemed, owes_work=acc.owes_work,
                                     bankrupt=acc.bankrupt,
                                     failed_at=acc.failed_at, k_i=acc.k_i, b_i=acc.b_i,

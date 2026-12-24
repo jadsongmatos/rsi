@@ -39,6 +39,17 @@ class Offer:
         return a if role == "A" else fee - a
 
 
+@dataclass(frozen=True)
+class Notice:
+    """Um aviso que o moderador quer espalhar (§8.3, T19f): que `about` traiu alguém e ainda não compensou. Se é
+    verdade, leva a prova do log; se não é, é mentira. Com o próprio nome em `about`, é o desmentido de uma mentira
+    contra ele."""
+    about: str
+    strangers: int = 0          # a quantos estranhos oferecer a leitura; os contatos dele leem de graça
+    sats: int = 0               # quanto paga a cada um que aceitar
+    signed: bool = True         # False: vem de uma identidade descartável, que ninguém liga a ele nem aos contatos dele
+
+
 @dataclass
 class ModAccount:
     """Estado do moderador, mantido pelo ambiente; o agente só age por mensagens ao Signer (§10.5)."""

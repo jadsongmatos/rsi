@@ -95,6 +95,14 @@ class TestCommandLine(unittest.TestCase):
         self.assertNotEqual(cli("--moderadores", "lavador", *args[2:]),
                             cli("--moderadores", "lavador", *args[2:], "--sem-prova-de-identidade"))
 
+    def test_paid_notices_and_lies(self):
+        args = ("--mundo", "especialistas", "--moderadores", "especialista,mentiroso", "--blocos", "12")
+        text = cli(*args)
+        self.assertIn("| moderador | leitores que pagou | mentiras que ninguém liga a ele |", text)
+        self.assertIn("| divulgação |", text)
+        self.assertNotIn("leitores que pagou", cli("--moderadores", "v0"))
+        self.assertNotEqual(text, cli(*args, "--confere", "0"))
+
     def test_the_statement_shows_what_the_tokens_cost(self):
         self.assertIn("| tokens |", cli("--moderadores", "v0"))
 

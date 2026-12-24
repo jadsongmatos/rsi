@@ -22,7 +22,7 @@ from .trace import Trace
 from .worlds import ESCASSO, WORLDS
 
 FLOWS = ("taxa", "comissão", "veredito", "reembolso", "lastro", "operação", "tokens", "on-chain", "F_intake", "bônus",
-         "C_M", "próprios")
+         "C_M", "divulgação", "próprios")
 
 
 def parse_pop(text):
@@ -130,6 +130,8 @@ def main(argv=None):
     ap.add_argument("--repasse", type=float, default=Params.relay_bp / BP, help="a que parte dos contatos quem ouve "
                     "repassa, um passo por bloco (padrão: %(default)s, 2 de cada 9; 0: só os contatos de quem foi "
                     "traído ficam sabendo)")
+    ap.add_argument("--confere", type=float, default=Params.check_bp / BP, help="parte das pessoas que abre a prova "
+                    "antes de acreditar numa acusação, e por isso não cai em mentira (padrão: %(default)s)")
     ap.add_argument("--amigos-nao-voltam", action="store_true", help="quem ouviu falar de uma traição não volta a "
                     "cooperar, nem depois de quitada com trabalho de graça")
     ap.add_argument("--sem-prova-de-identidade", action="store_true", help="o trabalho de graça entre traders do "
@@ -146,7 +148,8 @@ def main(argv=None):
     w = replace(
         w, params=replace(w.params, band_enforced=not a.sem_banda, forwarding=not a.sem_encaminhar,
                           free_work=a.trabalhos_de_graca, friends=a.amigos, relay_bp=round(a.repasse * BP),
-                          forgive=not a.amigos_nao_voltam, fake_work=a.sem_prova_de_identidade,
+                          check_bp=round(a.confere * BP), forgive=not a.amigos_nao_voltam,
+                          fake_work=a.sem_prova_de_identidade,
                           ready_a_bp=round(a.pronto_a * 10_000), ready_b_bp=round(a.pronto_b * 10_000),
                           intake_bp=round(a.intake * 10_000)),
         population=parse_pop(a.populacao) if a.populacao else w.population,
@@ -185,6 +188,12 @@ def main(argv=None):
         table(("moderador", "reputação queimada", "trabalhos de graça", "traições quitadas", "trabalhos que deve",
                "souberam", "ainda recusam", "contatos dele"),
               [[m, *cells(m, "rep_burned", "free_work", "redeemed", "owes_work", "heard", "shunned", "contacts")]
+               for m in mods])
+    if any(r["readers"] or r["lies"] or r["fooled"] for m in mods for r in rows[m]):
+        table(("moderador", "leitores que pagou", "mentiras que ninguém liga a ele", "enganados sobre ele no fim",
+               "enganados sobre os rivais"),
+              [[m, *cells(m, "readers", "lies", "fooled"),
+                fmt([sum(x["fooled"] for x in rep["mods"].values() if x is not r) for r, rep in res[m]])]
                for m in mods])
     if w.sigma:
         lo, mid, hi = (f"{x / BTC:.3f}".replace(".", ",") for x in (w.floor, w.median, w.capital))

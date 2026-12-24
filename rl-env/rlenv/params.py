@@ -102,7 +102,9 @@ class Params:
     friends: int = 9               # contatos que cada pessoa tem em média no começo; 0 desliga o boca a boca
     relay_bp: int = 2_222          # quem ouve avisa esta parte dos contatos no bloco seguinte: 2 de cada 9
     check_bp: int = 4_100          # chance de quem lê uma acusação abrir a prova,
-    trust_bp: int = 9_200          # e a de acreditar num contato sem abrir
+    trust_bp: int = 9_200          # e a de acreditar num contato sem abrir,
+    stranger_bp: int = 7_000       # ou num estranho que pagou para ser lido
+    ear: tuple = (262, 82_720)     # o que cada um cobra para ler um estranho, em sats: log-uniforme entre os dois
     forgive: bool = True           # quem só ouviu falar volta a cooperar quando ele quita com trabalho de graça
     community: int = 1000          # de quantas pessoas saem os traders do mercado
     fake_work: bool = False        # trabalho de graça entre traders próprios também abate (sem prova de identidade)
@@ -152,7 +154,9 @@ class Params:
             raise ValueError("custos, gosto, moderadores conhecidos, trabalho de graça e amigos não são negativos")
         if self.friends >= self.community:
             raise ValueError("exige menos amigos do que pessoas na comunidade")
-        if not all(0 <= bp <= BP for bp in (self.relay_bp, self.check_bp, self.trust_bp)):
+        if not all(0 <= bp <= BP for bp in (self.relay_bp, self.check_bp, self.trust_bp, self.stranger_bp)):
             raise ValueError("repasse, conferência e confiança ficam entre 0 e 100 %")
+        if not 0 < self.ear[0] <= self.ear[1]:
+            raise ValueError("ear vai do menor ao maior preço, os dois acima de zero")
         if self.wallet_x and not 0 < self.wallet_x[0] <= self.wallet_x[1]:
             raise ValueError("exige 0 < menor carteira <= maior carteira")
