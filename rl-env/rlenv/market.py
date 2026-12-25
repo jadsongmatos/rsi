@@ -41,9 +41,8 @@ class Offer:
 
 @dataclass(frozen=True)
 class Notice:
-    """Um aviso que o moderador quer espalhar (§8.3, T19f): que `about` traiu alguém e ainda não compensou. Se é
-    verdade, leva a prova do log; se não é, é mentira. Com o próprio nome em `about`, é o desmentido de uma mentira
-    contra ele."""
+    """Um aviso que o moderador quer espalhar (§8.3, T19f): que `about` traiu alguém. Se é verdade, leva a prova do
+    log; se não é, é mentira. Com o próprio nome em `about`, é o desmentido de uma mentira contra ele."""
     about: str
     strangers: int = 0          # a quantos estranhos oferecer a leitura; os contatos dele leem de graça
     sats: int = 0               # quanto paga a cada um que aceitar
@@ -60,7 +59,7 @@ class ModAccount:
     l_step: int                 # quanto cada (C, C) moderado em τ soma a L_i,τ
     coop: dict = field(default_factory=dict)
     open_due: int = 0           # Σ_abertas D
-    owes_work: float = 0        # reputação queimada: cooperações de graça que faltam para recuperá-la (§8.3)
+    burned: bool = False        # reputação queimada: ninguém o contratou pago desde a última traição (§8.3)
     offer: Offer | None = None
     moderates: bool = False     # já ofereceu moderar: a carteira passa a ser medida por isso (§7.2)
     bankrupt: bool = False      # ficou sem dinheiro: parou, porque falhou (§7.2)
@@ -91,14 +90,14 @@ class ModAccount:
 
 
 def eligible(p, accounts, tau, V, height):
-    """Moderadores que passam nas condições 1, 2, 5 e 7 da seleção, como o Signer as confere no log."""
+    """Moderadores que passam nas condições 1, 2 e 5 da seleção, como o Signer as confere no log."""
     out = []
     for acc in accounts:
         if not acc.active(height) or "Mi" not in acc.offer.services:
             continue
         try:
             check_selection(acc.offer, tau, V, p.d_bp, acc.eff_cov(p, tau), acc.open_due,
-                            acc.agg(p), acc.offer.fee(V), acc.owes_work > 0)
+                            acc.agg(p), acc.offer.fee(V))
         except Refused:
             continue
         out.append(acc)

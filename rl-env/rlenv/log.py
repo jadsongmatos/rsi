@@ -27,8 +27,9 @@ class ModStats:
     betrayed: int = 0        # traições: podia cumprir o que devia a alguém e não cumpriu (§7.4)
     retaliated: int = 0      # respostas: não cumpriu com quem o tinha traído, uma por traição (T19)
     rep_burned: int = 0      # traições que queimaram a reputação dele: todas as que o traído conhece (T19c)
-    free_work: int = 0       # cooperações de graça que abateram o que ele devia para recuperar a reputação (T19c)
-    redeemed: int = 0        # as que o trabalho de graça já quitou
+    free_work: int = 0       # trades que ele levou a (C, C) de graça depois de trair alguém
+    free_since: float = 0    # quantas cooperações dessas, depois da última traição: é o que convence as pessoas (T19c)
+    redeemed: int = 0        # vezes em que alguém voltou a pagá-lo depois de uma traição
     # encaminhamento (T18)
     forwarded: int = 0       # tarefas que não podia moderar e passou a quem pode, com o aval do dono
     fwd_cc: int = 0          # as que terminaram em (C, C)
@@ -46,18 +47,17 @@ class ModStats:
     rec_cc: int = 0
     bonus_paid: int = 0
     by_tau: dict = field(default_factory=dict)   # (C, C) por classe: a especialidade que o log mostra
-    settled: dict = field(default_factory=dict)  # traições quitadas, pelo que ele devia: saem das estimativas
 
     def copy(self):
-        return replace(self, by_tau=dict(self.by_tau), settled=dict(self.settled))
+        return replace(self, by_tau=dict(self.by_tau))
 
     def sigma_hat(self, a=1, b=1):
-        """σ estimada: Beta(a, b) sobre pagos / devidos, sem as traições que o trabalho de graça já quitou."""
-        return (self.paid + a) / (self.owed - self.settled.get("veredito", 0) + a + b)
+        """σ estimada: Beta(a, b) sobre pagos / devidos."""
+        return (self.paid + a) / (self.owed + a + b)
 
     def refund_hat(self, a=1, b=1):
-        """Chance estimada de M devolver F_intake quando deve (garantia R_M), também sem as já quitadas."""
-        return (self.refund_honored + a) / (self.refund_owed - self.settled.get("F_intake", 0) + a + b)
+        """Chance estimada de M devolver F_intake quando deve (garantia R_M)."""
+        return (self.refund_honored + a) / (self.refund_owed + a + b)
 
     def m_hat(self, a=1, b=1):
         return (self.med_proposed + a) / (self.med_opened + a + b)
@@ -75,7 +75,7 @@ class ModStats:
         return (self.a_retain + k * prior) / (self.valid_deliveries + k)
 
 
-COUNTERS = {f.name for f in fields(ModStats)} - {"by_tau", "settled"}
+COUNTERS = {f.name for f in fields(ModStats)} - {"by_tau", "free_since"}
 
 
 class PublicLog:
@@ -90,14 +90,12 @@ class PublicLog:
             setattr(self.stats[mod], kind, getattr(self.stats[mod], kind) + 1)
             setattr(self.pop, kind, getattr(self.pop, kind) + 1)
         if kind == "cc" and "tau" in data:
-            self.tally("by_tau", mod, data["tau"])
-        elif kind == "redeemed":
-            self.tally("settled", mod, data["what"])
-
-    def tally(self, name, mod, key):
-        for s in (self.stats[mod], self.pop):
-            d = getattr(s, name)
-            d[key] = d.get(key, 0) + 1
+            for s in (self.stats[mod], self.pop):
+                s.by_tau[data["tau"]] = s.by_tau.get(data["tau"], 0) + 1
+        elif kind == "rep_burned":                                # o que ele fez de graça antes não vale mais
+            self.stats[mod].free_since = 0
+        elif kind == "free_work":
+            self.stats[mod].free_since += data["share"]
 
     def count(self, kind, mod=None):
         return sum(1 for _, k, m, _ in self.events if k == kind and (mod is None or m == mod))

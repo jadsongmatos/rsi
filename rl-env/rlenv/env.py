@@ -98,7 +98,8 @@ class Trade:
     bonus: dict = field(default_factory=dict)
     agents: dict = field(default_factory=dict)   # os agentes do livro, com carteira, se houver
     fwd: str | None = None          # quem encaminhou a tarefa a M_i (T18)
-    burned: frozenset = frozenset()   # moderadores com a reputação queimada no OPEN: aqui trabalham de graça
+    distrusted: frozenset = frozenset()   # moderadores que um dos lados não pagaria, por já terem traído alguém
+    record: dict = field(default_factory=dict)   # quantas traições o log já mostrava de cada um no OPEN
     dao_paid: int = 0               # o que a DAO pagou direto à vítima
     owner: object = None            # o moderador que controla os dois lados (T20); só o ambiente sabe
     brief: object = None            # o post de A com a tarefa, que a entrega de B atende
@@ -150,11 +151,10 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         self.gt_of = Counter()                         # a verdade-base, por moderador
         self.G_rec, self.gt_marginal = defaultdict(float), 0
         self.wrongs = Counter()                        # (quem traiu, a quem) → traições ainda sem resposta (T19)
-        self.unsettled = defaultdict(list)             # quem traiu → o que devia em cada traição ainda não quitada
         self.ties = defaultdict(dict)                  # quem → os contatos dele (T19e)
         self.lost = defaultdict(dict)                  # quem traiu → os contatos que perdeu pela notícia
-        self.stories = defaultdict(list)               # quem traiu → as acusações contra ele que ainda correm
-        self.shunned = defaultdict(Counter)            # quem traiu → em quantas delas acredita cada um que o evita
+        self.stories = defaultdict(list)               # o acusado → as acusações contra ele
+        self.shunned = defaultdict(Counter)            # o acusado → em quantas delas acredita cada um que soube
         self.heard, self.news = Counter(), []          # quantos já souberam de cada um, e quem vai avisar os seus
         self.news_rng = random.Random(f"{seed}:noticias")
         self.readers, self.lies = Counter(), Counter()   # estranhos que cada um pagou, e mentiras sem autor conhecido
@@ -243,7 +243,7 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         if not amount:
             return
         try:
-            check_burn(amount, acc.k_i, acc.open_due, self.p.mining_fee, acc.owes_work > 0)
+            check_burn(amount, acc.k_i, acc.open_due, self.p.mining_fee, acc.burned)
         except Refused as e:
             self.log.emit(self.turn, "signer_refused", acc.mod_id, rule=e.rule)
             return
@@ -267,7 +267,7 @@ class Env(Board, News, Recruiting, P2P, Sybils):
                        if o is not acc and o.active(self.height))
         book = tuple(ListingView(p.token, p.tau, p.S, p.V, p.deadline, self.agent_of[p.frm].mods)
                      for p in self.inbox())
-        return ModView(acc.mod_id, self.height, acc.k_i, self.k_min, acc.b_i, acc.owes_work, acc.open_due,
+        return ModView(acc.mod_id, self.height, acc.k_i, self.k_min, acc.b_i, acc.burned, acc.open_due,
                        self.pending(acc), acc.cm_locked, {tau: acc.l_i(tau) for tau in self.classes},
                        lam_band(self.p.d_bp, self.p.loser_floor), self.G[acc.mod_id],
                        self.log.stats[acc.mod_id].copy(), self.log.pop.copy(),
@@ -351,6 +351,17 @@ class Env(Board, News, Recruiting, P2P, Sybils):
                      self.log.stats[acc.mod_id], self.log.pop,
                      0 if who is None else self.taste(who, acc.mod_id, V))
 
+    def trusts(self, role, trader, task, acc, offer=None):
+        """Se este lado pagaria M_i neste trade, pelo que o log diz dele."""
+        return not self.log.stats[acc.mod_id].rep_burned or trader.trusts(self.tview(role, task, acc, offer))
+
+    def refuses(self, role, trader, ag, task, acc, pays):
+        """Se este lado não trabalha com M_i por causa de uma traição (§8.3). Quem ele traiu nunca mais; quem acredita
+        numa mentira, até o desmentido. Quem soube de uma traição a outro, nem de graça, e quem teria de lhe pagar
+        (`pays`), só quando o trabalho de graça dele convence."""
+        grudge = self.grudge(ag, acc.mod_id)
+        return grudge == "nunca" or bool(grudge or pays) and not self.trusts(role, trader, task, acc)
+
     def taste(self, who, mod_id, V):
         """Gosto pessoal de um trader por M_i, em sats: um sorteio de Gumbel, que faz da demanda um logit.
         Quem cobra menos ou tem histórico melhor fica com mais trades, não com todos, e o empate não é
@@ -372,7 +383,8 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         elig = eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height)
         if only is not None:
             elig = [acc for acc in elig if acc.mod_id in only]
-        elig = [acc for acc in elig if not any(self.shuns(ag, acc.mod_id) for ag in (agents or {}).values())]
+        elig = [acc for acc in elig if not any(self.refuses(r, t, (agents or {}).get(r), task, acc,
+                                                            acc.offer.fee(task.V)) for r, t in (("A", a), ("B", b)))]
         who = agents["A"].aid if agents else f"t{task.task_id}"
         ranked = a.rank([(acc, self.tview("A", task, acc, who=who)) for acc in elig])
         ranked.sort(key=lambda acc: acc.mod_id != suggestion)     # a sugestão de M vem primeiro, se A a aceita
@@ -406,7 +418,9 @@ class Env(Board, News, Recruiting, P2P, Sybils):
             check_terms(self.p, task.V, self.p.d_bp, self.addr(role, tid))
         offer = acc.offer
         tr = Trade(tid, task, a, b, acc, offer, fwd=fwd, hire=hire,
-                   burned=frozenset(o.mod_id for _, o in self.mods if o.owes_work))
+                   record={o.mod_id: self.log.stats[o.mod_id].rep_burned for _, o in self.mods},
+                   distrusted=frozenset(o.mod_id for _, o in self.mods if not all(
+                       self.trusts(r, t, task, o, offer) for r, t in (("A", a), ("B", b)))))
         if agents:
             for ag in agents.values():
                 self._leave(ag, "traded")                      # destrava oferta e contraproposta
@@ -504,12 +518,10 @@ class Env(Board, News, Recruiting, P2P, Sybils):
             tr.phi = 1                                            # (C, C) confirmado a tempo
             w = self.w(tr.task)
             real = tr.task.u_A > tr.task.c_B                      # verdade-base: excedente real
-            team, part = ([tr.acc], 1) if tr.fwd is None else ([tr.acc, self.acc_of[tr.fwd]], 0.5)
-            for acc in team:                                      # crédito de M_i (T4), a meias com quem encaminhou
-                if acc is not tr.owner:
-                    self.earn(acc, w * part, part if real else 0, acc.mod_id in tr.burned)
-                elif self.p.fake_work and acc.mod_id in tr.burned:
-                    self.work_off(acc, w * part)                  # sem prova de identidade, o log aceita (T20)
+            fee, part = tr.offer.fee(tr.task.V), 1 if tr.fwd is None else 0.5
+            self.earn(tr, tr.acc, w * part, part * real, fee)     # crédito de M_i (T4), a meias com quem encaminhou
+            if tr.fwd is not None:
+                self.earn(tr, self.acc_of[tr.fwd], w * part, part * real, self.commission(tr))
             self.J += w
             self.gt += real
             tr.acc.coop[tr.task.tau] = tr.acc.coop.get(tr.task.tau, 0) + 1
@@ -519,10 +531,9 @@ class Env(Board, News, Recruiting, P2P, Sybils):
             if tr.rec is not None and not self.acc_of[tr.rec].bankrupt:   # crédito do recrutador: n_rec/2 (T4)
                 it = tr.pair and tr.pair.intake                   # a F_intake que ele reteve já pagou o trabalho
                 kept = it and it.to == (tr.rec,) and it.fee > 0 and not tr.pair.refunded
-                self.G_rec[tr.rec] += self.earn(self.acc_of[tr.rec], w * len(tr.recruited) / 2, 0,
-                                                tr.rec in tr.burned and not kept)
+                self.G_rec[tr.rec] += self.earn(tr, self.acc_of[tr.rec], w * len(tr.recruited) / 2, 0, kept)
                 self.log.emit(self.turn, "rec_cc", tr.rec, tid=tr.tid)
-                if tr.rec not in tr.burned:
+                if tr.rec not in tr.distrusted:
                     self.pay_bonus(tr)
             if tr.latent and real:                               # só existiu porque alguém recrutou
                 self.gt_marginal += 1
@@ -530,28 +541,32 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         if tr.phi and tr.fwd is not None:
             self.pay_commission(tr)
 
-    def earn(self, acc, share, truth, free):
-        """Credita a acc a sua parte de uma cooperação, no ganho e na verdade-base. O trabalho de graça de quem está com
-        a reputação queimada abate antes o que falta para recuperá-la (§8.3); só a sobra é ganho, e é o que devolve."""
-        off = self.work_off(acc, share) if free else 0
-        self.gt_of[acc.mod_id] += truth * (1 - off / share) if off else truth
+    def earn(self, tr, acc, share, truth, paid):
+        """Credita a acc a sua parte de uma cooperação, no ganho e na verdade-base, e a devolve. Se ele trabalhou de
+        graça para quem, por uma traição dele, não lhe pagaria, a parte não é ganho: é o que ele faz para voltar a
+        merecer confiança (§8.3). Os trades entre traders dele mesmo não são ganho nunca (T20)."""
+        own = acc is tr.owner
+        if share and not (own and not self.p.fake_work):          # sem prova de identidade, o log aceita os forjados
+            self.show(tr, acc, share, paid)
+        if own or not paid and acc.mod_id in tr.distrusted:
+            return 0
+        self.gt_of[acc.mod_id] += truth
         if acc.bankrupt:                                          # depois de parar, nada mais conta para ele
             return 0
-        self.G[acc.mod_id] += share - off
-        return share - off
+        self.G[acc.mod_id] += share
+        return share
 
-    def work_off(self, acc, share):
-        """Abate uma parte `share` de cooperação do trabalho de graça que acc deve; devolve quanto abateu."""
-        off = min(acc.owes_work, share)
-        if off:
-            acc.owes_work -= off
-            self.log.emit(self.turn, "free_work", acc.mod_id, owes=acc.owes_work)
-            if not acc.owes_work:                                 # quitou tudo: reputação de volta
-                for what in self.unsettled.pop(acc.mod_id, ()):
-                    self.log.emit(self.turn, "redeemed", acc.mod_id, what=what)
-                if self.p.forgive:
-                    self.settle(acc.mod_id)
-        return off
+    def show(self, tr, acc, share, paid):
+        """O que o log mostra de quem já traiu, em trades abertos depois da última traição: cada cooperação que ele fez
+        de graça, que é o que convence as pessoas, e a primeira pela qual alguém voltou a pagá-lo."""
+        betrayals = self.log.stats[acc.mod_id].rep_burned
+        if not betrayals or tr.record[acc.mod_id] < betrayals:
+            return
+        if not paid:
+            self.log.emit(self.turn, "free_work", acc.mod_id, share=share)
+        elif acc.burned:
+            acc.burned = False
+            self.log.emit(self.turn, "redeemed", acc.mod_id, free=self.log.stats[acc.mod_id].free_since)
 
     def w(self, task):
         """Quanto pesa uma cooperação: w(c_r), com c_r o custo irrecuperável do trade."""
@@ -586,24 +601,25 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         self.wrongs[me, whom] += 1
         self.log.emit(self.turn, "betrayed", me, whom=whom, what=what, **data)
         self.burn_reputation(acc)
-        self.unsettled[me].append(what)
         return self.accuse(me, whom, what, proof, refutes) if self.p.friends else None
 
     def burn_reputation(self, acc):
-        """Quem trai fica com a reputação queimada (§8.3): perde o histórico, e ninguém pode contratá-lo pago nem ele
-        pode queimar lastro. Só a recupera com free_work cooperações de graça por traição, que não somam no ganho dele.
-        A traição fica no log."""
-        acc.owes_work += self.p.free_work
-        acc.coop = {}
-        self.log.emit(self.turn, "rep_burned", acc.mod_id, owes=acc.owes_work)
+        """Quem trai fica com a reputação queimada (§8.3): perde o histórico, não pode queimar lastro, e só o contrata
+        pago quem o trabalho de graça dele convencer. Quantos trabalhos são, ninguém fixou: cada pessoa decide pelo log,
+        onde a traição fica."""
+        acc.burned, acc.coop = True, {}
+        self.log.emit(self.turn, "rep_burned", acc.mod_id)
+
+    def commission(self, tr):
+        """A comissão que a oferta de M_i prometia a quem lhe encaminhou o trade (T18). Se um dos lados não confia em
+        quem encaminhou, nada lhe é devido: trabalhou de graça."""
+        return 0 if tr.fwd in tr.distrusted else frac(tr.offer.fee(tr.task.V), tr.offer.ref_bp)
 
     def pay_commission(self, tr):
-        """T18: a comissão que a oferta de M_i prometia vence quando o trade encaminhado termina em (C, C). Pagar é
-        escolha dele, mas não com o dinheiro que deve nos trades abertos; poder pagar e não pagar é traição. Quem
-        encaminhou com a reputação queimada trabalhou de graça: nada lhe é devido."""
-        acc, to = tr.acc, self.acc_of[tr.fwd]
-        amount = frac(tr.offer.fee(tr.task.V), tr.offer.ref_bp)
-        if not amount or tr.fwd in tr.burned or acc.bankrupt or to.bankrupt or acc.k_i - acc.open_due < amount:
+        """T18: a comissão vence quando o trade encaminhado termina em (C, C). Pagar é escolha de M_i, mas não com o
+        dinheiro que deve nos trades abertos; poder pagar e não pagar é traição."""
+        acc, to, amount = tr.acc, self.acc_of[tr.fwd], self.commission(tr)
+        if not amount or acc.bankrupt or to.bankrupt or acc.k_i - acc.open_due < amount:
             return
         self.log.emit(self.turn, "ref_owed", acc.mod_id, tid=tr.tid, to=tr.fwd)
         p, pays = self.ask(tr.fwd, acc, "comissão", self._case(tr.task, tr.offer, tr), ref=tr.hire, sats=amount)
@@ -761,7 +777,10 @@ class Env(Board, News, Recruiting, P2P, Sybils):
                                     contacts=len(self.contacts(acc.mod_id)) if self.p.friends else 0,
                                     readers=self.readers[acc.mod_id], lies=self.lies[acc.mod_id],
                                     fooled=len({x for y in self.stories[acc.mod_id] if y.lie for x in y.believers}),
-                                    free_work=s.free_work, redeemed=s.redeemed, owes_work=acc.owes_work,
+                                    free_work=s.free_work, free_since=s.free_since, redeemed=s.redeemed,
+                                    burned=acc.burned,
+                                    until_paid=[d["free"] for _, k, m, d in self.log.events
+                                                if (k, m) == ("redeemed", acc.mod_id)],
                                     bankrupt=acc.bankrupt,
                                     failed_at=acc.failed_at, k_i=acc.k_i, b_i=acc.b_i,
                                     flows=dict(acc.flows), gt=self.gt_of[acc.mod_id],

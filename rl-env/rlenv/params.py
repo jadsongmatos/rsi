@@ -54,6 +54,13 @@ def agg_cap(b_i, k_i, theta_bp, eta_bp):
     return min(frac(b_i, theta_bp), frac(max(k_i, 0), eta_bp))
 
 
+def trusts(betrayals, free, gain, loss):
+    """Se alguém volta a pagar quem já traiu (§8.3, T19c). Cada traição no log pesa como uma prova de má-fé, e cada
+    cooperação que ele fez de graça desde a última, como uma de boa-fé, a partir de uma de cada: a mesma conta de σ̂.
+    Paga se o ganho esperado do trade cobre a perda esperada. Quantas de graça bastam depende de quem escolhe."""
+    return not betrayals or (free + 1) * gain >= (betrayals + 1) * loss
+
+
 def weight(c_r, c_ref):
     """w(c) = min(c/c_ref, 1), como fração exata em bp."""
     return min(BP, c_r * BP // c_ref)
@@ -98,16 +105,15 @@ class Params:
     op_cost: int = 0               # nó do moderador, em sats por bloco
     decision_tokens: int = 0       # tokens que cada decisão do moderador gera
     token_price: int = 0           # sats por milhão de tokens gerados, com a leitura do contexto embutida
-    free_work: int = 10            # n_g: cooperações de graça que recuperam a reputação, por traição
     friends: int = 9               # contatos que cada pessoa tem em média no começo; 0 desliga o boca a boca
     relay_bp: int = 2_222          # quem ouve avisa esta parte dos contatos no bloco seguinte: 2 de cada 9
     check_bp: int = 4_100          # chance de quem lê uma acusação abrir a prova,
     trust_bp: int = 9_200          # e a de acreditar num contato sem abrir,
     stranger_bp: int = 7_000       # ou num estranho que pagou para ser lido
     ear: tuple = (262, 82_720)     # o que cada um cobra para ler um estranho, em sats: log-uniforme entre os dois
-    forgive: bool = True           # quem só ouviu falar volta a cooperar quando ele quita com trabalho de graça
+    forgive: bool = True           # quem só ouviu falar volta quando o trabalho de graça o convence
     community: int = 1000          # de quantas pessoas saem os traders do mercado
-    fake_work: bool = False        # trabalho de graça entre traders próprios também abate (sem prova de identidade)
+    fake_work: bool = False        # trabalho de graça entre traders próprios também convence (sem prova de identidade)
     c_ref: int = 10_000            # satura w: com o padrão, cada trade pesa 1 (contagem)
     dao: bool = False              # DAO da Bisq (e BSQ) no laço: só com ela existe o tipo R
     dao_approve_bp: int = 9500
@@ -150,8 +156,8 @@ class Params:
         if not (0 < self.price_step_bp and 0 <= self.spread_max_bp < BP):
             raise ValueError("exige passo de preço > 0 e banda em [0, 100 %)")
         if min(self.mining_fee, self.maker_fee_bp, self.taker_fee_bp, self.op_cost, self.taste_bp,
-               self.decision_tokens, self.token_price, self.known_mods, self.free_work, self.friends) < 0:
-            raise ValueError("custos, gosto, moderadores conhecidos, trabalho de graça e amigos não são negativos")
+               self.decision_tokens, self.token_price, self.known_mods, self.friends) < 0:
+            raise ValueError("custos, gosto, moderadores conhecidos e amigos não são negativos")
         if self.friends >= self.community:
             raise ValueError("exige menos amigos do que pessoas na comunidade")
         if not all(0 <= bp <= BP for bp in (self.relay_bp, self.check_bp, self.trust_bp, self.stranger_bp)):

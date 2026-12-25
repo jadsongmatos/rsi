@@ -193,7 +193,7 @@ class TestTable(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         rude = (("racional", 6), *((x, 1) for x in ("honesto", "desertor", "provocador", "sabotador", "mudo")))
-        cls.envs = [episode(Ingrato, seed=3), episode(Ingrato, seed=4)]
+        cls.envs = [episode(Ingrato, seed=3), episode(Ingrato, seed=5), episode(Negador, seed=0)]
         for seed, base in enumerate((V0, Mentiroso, Predador) * 6):
             dao = seed % 2 > 0                                # no tipo R, com o servidor caro: há quem pare no meio
             par = dataclasses.replace(CHEIO.params, dao=dao, dao_approve_bp=5000,

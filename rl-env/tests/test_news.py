@@ -172,7 +172,7 @@ class TestLying(unittest.TestCase):
         env, _ = self.lie()
         rep = env.report()["mods"]
         self.assertEqual((env.G["x"], rep["x"]["gt"], rep["x"]["lies"], rep["x"]["betrayed"]), (-1, -1, 1, 0))
-        self.assertEqual((env.acc_of["x"].owes_work, env.log.stats["m"].betrayed), (0, 0))     # ninguém sabe quem foi
+        self.assertEqual((env.acc_of["x"].burned, env.log.stats["m"].betrayed), (False, 0))    # ninguém sabe quem foi
         readers = {p.to[0] for p in offers(env, "completed")}
         self.assertEqual((set(env.shunned["m"]), rep["m"]["fooled"]), (readers, len(readers)))  # e todos acreditaram
 
@@ -180,7 +180,10 @@ class TestLying(unittest.TestCase):
         env, _ = self.lie()
         ag = env.new_agent("B", Trader())
         env.people[ag.handle] = next(iter(env.shunned["m"]))
-        self.assertTrue(env.shuns(ag, "m"))
+        task = env.new_task(V=S, u_A=U, c_B=C)
+        self.assertTrue(env.refuses("B", ag.trader, ag, task, env.acc_of["m"], 0))
+        env.log.stats["m"].free_since = 10_000                        # e trabalho de graça não desmente mentira
+        self.assertTrue(env.refuses("B", ag.trader, ag, task, env.acc_of["m"], 0))
 
     def test_who_opens_the_proof_finds_none(self):
         env, _ = self.lie(LE)
@@ -195,16 +198,14 @@ class TestLying(unittest.TestCase):
         env, circle = self.lie(LE, signed=True, coop=5)
         x, rep = env.acc_of["x"], env.report()["mods"]
         self.assertEqual((env.G["x"], rep["x"]["gt"], rep["x"]["betrayed"], rep["x"]["lies"]), (-1, -1, 1, 0))
-        self.assertEqual((x.owes_work, env.wrongs["x", "m"]), (MIL.free_work, 1))      # e m pode responder uma vez
+        self.assertEqual((x.burned, env.wrongs["x", "m"]), (True, 1))                  # e m pode responder uma vez
         readers = {p.to[0] for p in offers(env, "completed")}
         self.assertEqual(set(env.shunned["x"]), {"m", *circle, *readers})     # o caluniado, os contatos e os leitores
         self.assertEqual([d["what"] for _, k, _, d in env.log.events if k == "betrayed"], ["mentira"])
-        env.work_off(x, MIL.free_work)
-        self.assertEqual(set(env.shunned["x"]), {"m"})                # quitou: só quem ele traiu não volta
 
     def test_unsigned_nobody_knows_whom_to_blame(self):
         env, _ = self.lie(LE, coop=5)
-        self.assertEqual((env.acc_of["x"].owes_work, dict(env.shunned["x"])), (0, {}))
+        self.assertEqual((env.acc_of["x"].burned, dict(env.shunned["x"])), (False, {}))
         self.assertEqual(env.report()["mods"]["x"]["lies"], 1)
 
     def test_the_denial_brings_back_who_believed(self):
@@ -239,30 +240,18 @@ class TestLying(unittest.TestCase):
             with self.subTest(signed=signed):
                 env, _ = self.lie(LE, signed=signed, wronged=True)
                 self.assertEqual((env.G["x"], env.report()["mods"]["x"]["lies"], env.wrongs["m", "x"]), (0, 0, 0))
-                self.assertEqual((env.acc_of["x"].owes_work, dict(env.shunned["x"])), (0, {}))
+                self.assertEqual((env.acc_of["x"].burned, dict(env.shunned["x"])), (False, {}))
                 self.assertIsNotNone(env.stories["m"][0].denial)
 
-    def test_an_old_betrayal_already_settled_is_a_lie(self):
+    def test_an_old_betrayal_is_still_the_truth(self):
+        """O log guarda a traição, e o que ele fez depois também: contar não é mentir, e cada um lê os dois."""
         env = market(LE, m=Negador(), x=Avisa())
         betrayal(env)
-        self.assertEqual(env.G["x"], 0)
-        env.pol_of["x"].notices = [Notice("m")]
-        env.spread_step()
-        self.assertEqual(env.report()["mods"]["x"]["lies"], 0)        # ele deve: é verdade
-        env.work_off(env.acc_of["m"], MIL.free_work)
-        env.pol_of["x"].notices = [Notice("m")]
-        env.spread_step()
-        self.assertEqual(env.report()["mods"]["x"]["lies"], 1)        # já compensou
-
-    def test_free_work_does_not_refute_a_lie(self):
-        """Quitar traz de volta quem ouviu a verdade; quem acreditou na mentira só volta com o desmentido."""
-        env, _ = self.lie()
-        fooled = set(env.stories["m"][0].believers)
-        env.people["#vitima"] = 0
-        env.expose(env.acc_of["m"], "#vitima", "veredito", None)
-        self.assertGreater(len(env.shunned["m"]), len(fooled))
-        env.work_off(env.acc_of["m"], MIL.free_work)
-        self.assertEqual(set(env.shunned["m"]), fooled | {0})
+        for free in (0, 99):
+            env.log.stats["m"].free_since = free
+            env.pol_of["x"].notices = [Notice("m")]
+            env.spread_step()
+            self.assertEqual((env.G["x"], env.report()["mods"]["x"]["lies"]), (0, 0))
 
     def test_a_betrayed_moderator_and_his_slanderer_are_not_friends(self):
         env = market(LE, x=Avisa(Notice("m", 50, 100 * USD)), m=V0())
@@ -275,7 +264,7 @@ class TestLying(unittest.TestCase):
         env = market(dataclasses.replace(LE, known_mods=1), x=Avisa(Notice("m", 50, 100 * USD)), m=V0())
         env.spread_step()
         self.assertEqual(env.me(env.acc_of["m"]).wronged, {"x": 1})
-        env.acc_of["x"].owes_work = 0                                 # como se já tivesse quitado: a comissão é devida
+        env.log.stats["x"].free_since = 99                     # os dois lados já confiam em x: a comissão é devida
         trade(env, "m", fwd="x")
         env.run(env.height)
         self.assertEqual((env.log.stats["m"].retaliated, env.log.stats["m"].betrayed), (1, 0))

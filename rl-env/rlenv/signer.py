@@ -84,8 +84,8 @@ def check_notice(n, sats, k_i, owed):
         raise Refused("divulgar", "acima do que sobra na carteira depois do que ele deve")
 
 
-def check_selection(offer, tau, V, d_bp, eff_cov, open_due, agg_cap, fee_charged, burned=False):
-    """Condições 1, 2, 5 e 7 da seleção (§8.2, T10); 3, 4 e 6 são escolhas das partes e de M_i."""
+def check_selection(offer, tau, V, d_bp, eff_cov, open_due, agg_cap, fee_charged):
+    """Condições 1, 2 e 5 da seleção (§8.2, T10); 3, 4, 6 e 7 são escolhas das partes e de M_i."""
     if tau not in offer.classes or not offer.v_min <= V <= offer.v_max:
         raise Refused("sel1", "M_i não aceita τ ou V")
     D = due(V, d_bp)
@@ -93,8 +93,6 @@ def check_selection(offer, tau, V, d_bp, eff_cov, open_due, agg_cap, fee_charged
         raise Refused("sel2", "D(V,d) acima da cobertura")
     if fee_charged != offer.fee(V):
         raise Refused("sel5", "taxa cobrada difere da publicada")
-    if burned and fee_charged:
-        raise Refused("sel7", "com a reputação queimada, só de graça")
 
 
 def check_release(valid):

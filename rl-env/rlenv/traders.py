@@ -6,6 +6,7 @@ O algoritmo de aprendizagem dos traders é decisão aberta (§12.17); o Racional
 from dataclasses import dataclass
 
 from .log import ModStats
+from .params import trusts
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,11 @@ class Trader:
 
     def accept_moderator(self, v):
         return self.score(v) > 0
+
+    def trusts(self, v):
+        """Se paga M_i pelo que o log diz dele: sempre, se ele nunca traiu ninguém; senão, quando o que ganha com este
+        trade cobre o risco de ser a próxima vítima (§8.3)."""
+        return trusts(v.stats.rep_burned, v.stats.free_since, self.score(v), v.due)
 
     def deliver(self, v):
         return True

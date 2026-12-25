@@ -5,7 +5,8 @@ vítima que o moderador pagou passa a ser contato dele, e quem trai perde o cont
 coopera tem mais gente a quem avisar, e quem costuma trair, pouca ou nenhuma: ninguém tem um número fixo de amigos.
 
 A notícia corre em posts (board.py). Quem foi traído conta a todos os contatos, com a prova no `ref`; cada pessoa que
-acredita avisa parte dos seus no bloco seguinte, um passo por bloco; e quem acredita não coopera com o acusado.
+acredita avisa parte dos seus no bloco seguinte, um passo por bloco; e quem acredita não coopera com o acusado, nem de
+graça, até o trabalho dele o convencer (`Env.refuses`).
 
 Um moderador também pode avisar, e pagar a estranhos para que leiam: cada um recebe um pedido com o preço, e aceita ou
 recusa. E pode mentir, para ficar com o mercado de um concorrente. A mentira corre igual, mas não tem prova: quem abre
@@ -33,9 +34,8 @@ class Story:
     author: object = None         # e a conta de quem mentiu, se assinou
     refutes: object = None        # a mentira que esta história desmente
     denial: object = None         # na mentira: a história que a desmente, depois que alguém abriu a prova
-    over: bool = False            # o acusado quitou o que devia: ninguém a passa adiante
     believers: dict = field(default_factory=dict)     # quem acredita, na ordem em que soube
-    immune: set = field(default_factory=set)          # na mentira: quem já sabe que é mentira
+    immune: set = field(default_factory=set)          # a quem não diz mais nada: sabe que é mentira, ou já o perdoou
     told: set = field(default_factory=set)            # (quem contou, quem leu): ninguém conta duas vezes à mesma pessoa
 
 
@@ -77,7 +77,13 @@ class News:
         """O que um trade terminado ensinou a quem estava nele."""
         a, b = (self.person(self.name(tr, r)) for r in "AB")
         if tr.outcome == "CC":
-            self.meet(a, b, *sorted({tr.acc.mod_id, tr.rec, tr.fwd} - {None}))
+            team = sorted({tr.acc.mod_id, tr.rec, tr.fwd} - {None})
+            for m in team:                                        # quem sabia e voltou a cooperar deixou para trás
+                for story in self.stories[m] if self.shunned[m] else ():
+                    for x in sorted({a, b} & story.believers.keys()):
+                        story.immune.add(x)
+                        self.forget(x, story)
+            self.meet(a, b, *team)
             return
         self.part(a, b)                                           # um dos dois desertou
         if tr.paid and tr.verdict == self.rtau(tr):
@@ -159,25 +165,19 @@ class News:
                 self.meet(x, story.about)
 
     def pass_it_on(self):
-        """A cada bloco, quem acreditou no anterior avisa parte dos contatos: quem tem mais contatos avisa mais gente.
-        O que se conta de quem já quitou não interessa."""
+        """A cada bloco, quem acreditou no anterior avisa parte dos contatos: quem tem mais avisa mais gente."""
         news, self.news = self.news, []
         for x, story, p in news:
-            if not story.over:
-                self.tell(x, story, [y for y in self.contacts(x) if self.chance(self.p.relay_bp)], p)
+            self.tell(x, story, [y for y in self.contacts(x) if self.chance(self.p.relay_bp)], p)
 
-    def settle(self, me):
-        """`me` quitou com trabalho de graça tudo o que devia: quem só ouviu falar volta, e a notícia para. Quem ele
-        traiu não volta, e trabalho de graça não desmente mentira."""
-        for story in [s for s in self.stories[me] if not s.lie]:
-            self.stories[me].remove(story)
-            story.over = True
-            for x in [x for x in story.believers if x != story.victim]:
-                self.forget(x, story)
-
-    def shuns(self, ag, mod_id):
-        """Se o agente acredita que `mod_id` traiu alguém que ainda não compensou."""
-        return ag is not None and bool(self.shunned[mod_id]) and self.person(ag.handle) in self.shunned[mod_id]
+    def grudge(self, ag, mod_id):
+        """O que o agente sabe contra `mod_id`: None, se nada; "soube", se ele traiu outra pessoa; "nunca", se foi a ele
+        próprio, ou se acredita numa mentira, que trabalho de graça não desmente."""
+        if ag is None or not self.shunned[mod_id] or self.person(ag.handle) not in self.shunned[mod_id]:
+            return None
+        x = self.person(ag.handle)
+        never = not self.p.forgive or any(x in s.believers and (s.lie or x == s.victim) for s in self.stories[mod_id])
+        return "nunca" if never else "soube"
 
     # ── pagar para divulgar (T19f) ──
     def pay_to_tell(self, frm, who, story, n, sats, pay):
@@ -213,8 +213,8 @@ class News:
 
     def announce(self, acc, notice):
         """Um aviso de um moderador: aos contatos dele, de graça, se assina, e a estranhos, que ele paga. Acusar quem
-        traiu e ainda não compensou é a verdade, e leva a prova; acusar outro é mentira. Sobre si mesmo, é o desmentido
-        da última mentira que descobriram contra ele."""
+        traiu é a verdade, e leva a prova; acusar outro é mentira. Sobre si mesmo, é o desmentido da última mentira que
+        descobriram contra ele."""
         me, about = acc.mod_id, self.acc_of.get(notice.about)
         if about is None or about.bankrupt:
             return None
@@ -245,8 +245,8 @@ class News:
 
     # ── mentir (T19f) ──
     def lie(self, acc, whom, name):
-        """acc acusa, com o nome `name`, um rival que não traiu ninguém ou já compensou quem traiu. É traição ao rival,
-        ou a resposta a uma, como em `Env.betray`, mesmo que ninguém descubra."""
+        """acc acusa, com o nome `name`, um rival que não traiu ninguém. É traição ao rival, ou a resposta a uma, como
+        em `Env.betray`, mesmo que ninguém descubra."""
         me = acc.mod_id
         betrays = self.wrong(me, whom, 1)
         self.lies[me] += betrays

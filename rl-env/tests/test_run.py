@@ -86,12 +86,11 @@ class TestCommandLine(unittest.TestCase):
         self.assertIn("| próprios |", text)
         self.assertNotIn("trades próprios", cli("--moderadores", "v0"))
         args = ("--moderadores", "negador", "--populacao", "racional=0.5,provocador=0.5", "--blocos", "20")
-        self.assertIn("| souberam | ainda recusam |", cli(*args))
+        self.assertIn("| de graça até lá | souberam | souberam e não voltaram |", cli(*args))
         self.assertNotEqual(cli(*args), cli(*args, "--amigos", "0"))
         self.assertNotEqual(cli(*args), cli(*args, "--repasse", "0"))
-        quits = ("--moderadores", "negador", "--populacao", "racional=0.9,provocador=0.1", "--blocos", "20",
-                 "--trabalhos-de-graca", "3")                   # com 3, dá tempo de quitar
-        self.assertNotEqual(cli(*quits), cli(*quits, "--amigos-nao-voltam"))
+        works = ("--moderadores", "negador", "--populacao", "racional=0.95,provocador=0.05", "--blocos", "30")
+        self.assertNotEqual(cli(*works), cli(*works, "--amigos-nao-voltam"))
         self.assertNotEqual(cli("--moderadores", "lavador", *args[2:]),
                             cli("--moderadores", "lavador", *args[2:], "--sem-prova-de-identidade"))
 

@@ -46,9 +46,8 @@ class Recruiting:
     """Mixin do Env com o papel de M."""
 
     def recruiters(self):
-        """Quem oferece recrutar. Com a reputação queimada, só de graça (§8.3)."""
-        return [acc for _, acc in self.mods if acc.active(self.height) and "M" in acc.offer.services
-                and not (acc.owes_work and acc.offer.f_intake)]
+        """Quem oferece recrutar."""
+        return [acc for _, acc in self.mods if acc.active(self.height) and "M" in acc.offer.services]
 
     def info(self, pair):
         return PairInfo(pair.pid, pair.task.tau, pair.task.V, pair.ready["A"], pair.ready["B"],
@@ -70,8 +69,8 @@ class Recruiting:
     def send_intake(self, pair, role):
         """Estado 0A: o lado pronto pede a um recrutador e paga F_intake."""
         trader, ag = pair.a if role == "A" else pair.b, pair.agents.get(role)
-        options = [acc for acc in self.recruiters()
-                   if ag is None or acc.mod_id in ag.known and not self.shuns(ag, acc.mod_id)]
+        options = [acc for acc in self.recruiters() if (ag is None or acc.mod_id in ag.known)
+                   and not self.refuses(role, trader, ag, pair.task, acc, acc.offer.f_intake)]
         if not options:
             return None
         who = f"p{pair.pid}{role}" if ag is None else ag.aid
@@ -168,8 +167,9 @@ class Recruiting:
             self.log.emit(self.turn, "proposals", acc.mod_id, pid=pair.pid, to=r)
             p = self.post(acc.mod_id, self.side(pair, r), "brief", "propor", due=self.turn + self.p.t_prop,
                           tau=task.tau, V=task.V, cm=cm)
-            fine = not self.shuns(pair.agents.get(r), acc.mod_id) and self.viable(pair, r, task)
-            answers[r] = (pair.a if r == "A" else pair.b).respond_proposal(r, fine)
+            trader = pair.a if r == "A" else pair.b
+            fine = not self.refuses(r, trader, pair.agents.get(r), task, acc, 0) and self.viable(pair, r, task)
+            answers[r] = trader.respond_proposal(r, fine)
             self.reply(p, answers[r])
             if answers[r] is None:                      # silêncio nunca pune: liberada em T_prop
                 self.expect(p, self.release_cm, acc, cm)
@@ -212,7 +212,7 @@ class Recruiting:
         trader = pair.a if role == "A" else pair.b
         elig = eligible(self.p, [acc for _, acc in self.mods], task.tau, task.V, self.height)
         return any(trader.score(self.tview(role, task, acc)) > 0 for acc in elig
-                   if not self.shuns(pair.agents.get(role), acc.mod_id))
+                   if not self.refuses(role, trader, pair.agents.get(role), task, acc, acc.offer.fee(task.V)))
 
     def pay_bonus(self, tr):
         """Depois do (C, C): cada lado recrutado paga, se quiser, até p (P = 2p na proativa)."""

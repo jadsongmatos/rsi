@@ -4,7 +4,7 @@ Sem prova de identidade, qualquer um cria quantos traders quiser. A política qu
 abrir trades entre dois traders dela, moderados por ela ou por um rival, com o dinheiro da carteira dela. O log não
 os distingue dos outros: contam no histórico, em J e nas estatísticas, e o rival os vê como um caso qualquer.
 
-O ambiente sabe de quem são. Eles não contam no G_i de quem os abriu nem na verdade-base, não abatem trabalho de
+O ambiente sabe de quem são. Eles não contam no G_i de quem os abriu nem na verdade-base, não valem como trabalho de
 graça, e levar um rival a arbitrar um caso forjado é traição a ele (§7.4), mesmo que ele nunca descubra quem foi.
 """
 import random
@@ -25,6 +25,9 @@ class Own(Forced):
 
     def score(self, v):
         return 1
+
+    def trusts(self, v):
+        return True
 
 
 class Sybils:

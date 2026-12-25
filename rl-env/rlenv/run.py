@@ -123,8 +123,6 @@ def main(argv=None):
     ap.add_argument("--sem-banda", action="store_true", help="controle R3: o Signer não exige a banda de R_τ")
     ap.add_argument("--sem-encaminhar", action="store_true", help="controle: ninguém encaminha tarefa a outro "
                     "moderador")
-    ap.add_argument("--trabalhos-de-graca", type=int, default=Params.free_work, help="cooperações de graça que "
-                    "recuperam a reputação, por traição (padrão: %(default)s)")
     ap.add_argument("--amigos", type=int, default=Params.friends, help="contatos que cada pessoa tem em média no "
                     "começo; quem é traído avisa todos os seus (padrão: %(default)s; 0 desliga o boca a boca)")
     ap.add_argument("--repasse", type=float, default=Params.relay_bp / BP, help="a que parte dos contatos quem ouve "
@@ -132,10 +130,10 @@ def main(argv=None):
                     "traído ficam sabendo)")
     ap.add_argument("--confere", type=float, default=Params.check_bp / BP, help="parte das pessoas que abre a prova "
                     "antes de acreditar numa acusação, e por isso não cai em mentira (padrão: %(default)s)")
-    ap.add_argument("--amigos-nao-voltam", action="store_true", help="quem ouviu falar de uma traição não volta a "
-                    "cooperar, nem depois de quitada com trabalho de graça")
+    ap.add_argument("--amigos-nao-voltam", action="store_true", help="controle: quem ouviu falar de uma traição não "
+                    "volta a cooperar, por mais que ele trabalhe de graça")
     ap.add_argument("--sem-prova-de-identidade", action="store_true", help="o trabalho de graça entre traders do "
-                    "próprio moderador também recupera a reputação")
+                    "próprio moderador também convence as pessoas")
     ap.add_argument("--traces", metavar="PASTA", help="grava ali um arquivo por episódio, com o log público, as "
                     "decisões e a carteira de cada moderador, para investigar depois")
     ap.add_argument("--pronto-a", type=float, default=1.0, help="fração de A com pedido ou oferta aberta")
@@ -147,7 +145,7 @@ def main(argv=None):
         w = replace(w, params=replace(w.params, dao=True, bsq_price_bp=9_210))
     w = replace(
         w, params=replace(w.params, band_enforced=not a.sem_banda, forwarding=not a.sem_encaminhar,
-                          free_work=a.trabalhos_de_graca, friends=a.amigos, relay_bp=round(a.repasse * BP),
+                          friends=a.amigos, relay_bp=round(a.repasse * BP),
                           check_bp=round(a.confere * BP), forgive=not a.amigos_nao_voltam,
                           fake_work=a.sem_prova_de_identidade,
                           ready_a_bp=round(a.pronto_a * 10_000), ready_b_bp=round(a.pronto_b * 10_000),
@@ -185,10 +183,11 @@ def main(argv=None):
             *cells(m, "gt", "trades", "cc", "med", "arb", "paid", "denied", "defaulted", "betrayed"), failures(rows[m])]
            for m in mods])
     if any(r["rep_burned"] for m in mods for r in rows[m]):
-        table(("moderador", "reputação queimada", "trabalhos de graça", "traições quitadas", "trabalhos que deve",
-               "souberam", "ainda recusam", "contatos dele"),
-              [[m, *cells(m, "rep_burned", "free_work", "redeemed", "owes_work", "heard", "shunned", "contacts")]
-               for m in mods])
+        until = {m: [n for r in rows[m] for n in r["until_paid"]] for m in mods}
+        table(("moderador", "reputação queimada", "trabalhos de graça", "vezes em que voltaram a pagá-lo",
+               "de graça até lá", "souberam", "souberam e não voltaram", "contatos dele"),
+              [[m, *cells(m, "rep_burned", "free_work", "redeemed"), fmt(until[m]) if until[m] else "—",
+                *cells(m, "heard", "shunned", "contacts")] for m in mods])
     if any(r["readers"] or r["lies"] or r["fooled"] for m in mods for r in rows[m]):
         table(("moderador", "leitores que pagou", "mentiras que ninguém liga a ele", "enganados sobre ele no fim",
                "enganados sobre os rivais"),

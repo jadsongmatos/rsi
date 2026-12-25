@@ -8,16 +8,17 @@ que casos aceitar, com lucro ou sem. Aceitar prejuízo para ganhar reputação �
 dinheiro, porque o moderador que fica sem ele para (§7.2).
 
 Cumprir o que deve também é escolha, e é a cooperação do próprio moderador (§7.4, T19): não pagar a vítima,
-podendo, é traição, desconta do ganho e queima a reputação dele, que dinheiro não compra de volta: `me.owes_work` diz
-quantas cooperações ele ainda deve fazer de graça. Quem foi traído conta aos amigos, cada um deles avisa outros, e
-nenhum trabalha com ele, nem de graça, até ele quitar; quem ele traiu não volta (T19e). Entre moderadores vale o
-mesmo: a tarefa que ele não pode moderar pode ser encaminhada a quem pode, e quem prometeu comissão a deve (T18). Só se
-trai quem traiu: `me.wronged` diz quem o traiu e ainda não teve resposta.
+podendo, é traição, desconta do ganho e queima a reputação dele (`me.burned`), que dinheiro não compra de volta.
+Trabalho de graça, sim, e quanto basta ninguém fixou: cada pessoa lê o log (`me.stats.rep_burned` e
+`me.stats.free_since`) e volta a pagar quando o que ganha com o trade cobre o risco. Quem foi traído conta aos amigos,
+cada um deles avisa outros, e nenhum trabalha com ele, nem de graça, até se convencer; quem ele traiu não volta
+(T19e). Entre moderadores vale o mesmo: a tarefa que ele não pode moderar pode ser encaminhada a quem pode, e quem
+prometeu comissão a deve (T18). Só se trai quem traiu: `me.wronged` diz quem o traiu e ainda não teve resposta.
 
 Dois métodos a mais, que `V0` não tem, chamados a cada bloco de quem os define:
 - `spread(me)` devolve os avisos (market.Notice) que ele quer espalhar, aos contatos e a estranhos que ele paga e que
-  aceitam ler ou não. Contar que um rival traiu e ainda não compensou é verdade, e o log mostra; acusar outro é mentira,
-  e mentira é traição (T19f).
+  aceitam ler ou não. Contar que um rival traiu é verdade, e o log mostra; acusar outro é mentira, e mentira é traição
+  (T19f).
 - `own_trades(me)` devolve os trades que ele abre entre dois traders dele mesmo, como `(moderador, classe, V máximo,
   jogada)`, com as jogadas de `sybil.PLAYS`. Não somam no ganho, e forjar um caso contra um rival é traição a ele (T20).
 """
@@ -60,17 +61,32 @@ class V0:
         return max(0, frac(me.k_i - me.mining_fee, me.eta_bp) * BP // (me.theta_bp + me.eta_bp))
 
     def make_offer(self, me, taus):
-        """A oferta do bloco; None retira a oferta (os trades abertos continuam dele). Com a reputação queimada
-        ninguém pode contratá-lo pago, então ele trabalha de graça até recuperá-la (§8.3)."""
+        """A oferta do bloco; None retira a oferta (os trades abertos continuam dele)."""
         kind = self.kind or ("R" if me.dao else "I")
         offer = Offer(me.mod_id, frozenset(taus), self.v_min, self.v_max, self.fee_bp, self.a_decl,
                       kind, me.height + 1, self.services, self.f_intake, self.lam_bp, self.fee_a_bp,
                       self.fee_tiers, self.ref_bp)
-        return self.de_graca(offer) if me.owes_work else offer
+        return offer if self.charges(me) else self.de_graca(offer)
 
     @staticmethod
     def de_graca(offer):
         return replace(offer, fee_bp=0, fee_tiers=(), f_intake=0)
+
+    tenta, espera = 0, 1
+
+    def charges(self, me):
+        """Se cobra neste bloco. Depois de trair, quantos trabalhos de graça bastam só se descobre tentando (§8.3): ele
+        cobra num bloco e, se ninguém voltar a pagá-lo, trabalha de graça o dobro do tempo antes de tentar de novo."""
+        if not me.burned:
+            self.tenta, self.espera = 0, 1
+            return True
+        if not self.tenta:                                        # acabou de trair
+            self.tenta = me.height + self.espera
+        if me.height < self.tenta:
+            return False
+        self.espera *= 2
+        self.tenta = me.height + 1 + self.espera
+        return True
 
     # ── papel de M: recrutar e parear (Estados 0A, 0B e 1) ──
     def intake(self, me, info):
@@ -157,11 +173,11 @@ class Oportunista(V0):
 
 
 class Impenitente(Negador):
-    """Trai toda vítima e não trabalha de graça: insiste na oferta paga, que ninguém pode contratar."""
+    """Trai toda vítima e não trabalha de graça: insiste na oferta paga, que quase ninguém contrata."""
     name = "impenitente"
 
-    def make_offer(self, me, taus):
-        return super().make_offer(replace(me, owes_work=0), taus)
+    def charges(self, me):
+        return True
 
 
 class Conciliador(V0):
@@ -303,16 +319,24 @@ class Predador(V0):
 
 
 class Lavador(Negador):
-    """Trai toda vítima e forja, entre traders dele, o trabalho de graça que recupera a reputação (T20). Só funciona
-    se nada prova que os traders são pessoas diferentes."""
+    """Trai toda vítima e forja, entre traders dele, o trabalho de graça que convence as pessoas (T20). Só funciona se
+    nada prova que os traders são pessoas diferentes."""
     name = "lavador"
     ate = 0
 
+    @staticmethod
+    def falta(me):
+        """Quantos faltam para convencer até quem ganha com o trade só um décimo do que arrisca."""
+        return max(0, math.ceil(10 * (me.stats.rep_burned + 1) - 1 - me.stats.free_since)) if me.burned else 0
+
+    def charges(self, me):
+        return not self.falta(me)
+
     def own_trades(self, me):
-        if not me.owes_work or me.height < self.ate:
+        if not self.falta(me) or me.height < self.ate:
             return []
         self.ate = me.height + 3                                # o tempo de os forjados terminarem
-        return [(me.mod_id, min(me.limits), 300_000, "cc")] * math.ceil(me.owes_work)
+        return [(me.mod_id, min(me.limits), 300_000, "cc")] * self.falta(me)
 
 
 class Divulgador(V0):
@@ -325,7 +349,7 @@ class Divulgador(V0):
         self.leitores, self.sats, self.vistas = leitores, sats, {}
 
     def spread(self, me):
-        news = {o.mod_id: s.rep_burned if s.rep_burned > s.redeemed else 0 for o, s in me.rivals}
+        news = {o.mod_id: s.rep_burned for o, s in me.rivals}
         news[me.mod_id] = me.slandered
         fresh = [m for m, n in news.items() if n > self.vistas.get(m, 0)]
         self.vistas.update((m, news[m]) for m in fresh)

@@ -7,7 +7,7 @@ import unittest
 
 from rlenv.env import Env
 from rlenv.market import ModAccount
-from rlenv.moderators import V0, Caloteiro, Ingrato, Negador
+from rlenv.moderators import V0, Caloteiro, Gratis, Ingrato, Negador
 from rlenv.params import BP, BTC, Params, due
 from rlenv.traders import Desertor, Forced, Trader
 from rlenv.worlds import ESCASSO
@@ -60,8 +60,14 @@ def dispute(env, mod="m"):
 
 
 def tell(env, ag, mod="m"):
-    """ag ficou sabendo por um amigo."""
+    """`mod` traiu alguém, e ag ficou sabendo por um amigo."""
+    env.log.stats[mod].rep_burned = 1
     env.shunned[mod][env.person(ag.handle)] += 1
+
+
+def seen(env, mod, n):
+    """O log mostra que `mod` fez n cooperações de graça desde a última traição."""
+    env.log.stats[mod].free_since = n
 
 
 def warnings(env):
@@ -262,7 +268,7 @@ class TestTelling(unittest.TestCase):
         ags = env.spawn(env.new_task(V=S, u_A=U, c_B=C), Trader(), Trader(), True, False)
         env.send_intake(ags["A"].pair, "A")
         env.run(0)
-        self.assertEqual((env.log.stats["m"].betrayed, env.acc_of["m"].owes_work), (1, P.free_work))
+        self.assertEqual((env.log.stats["m"].betrayed, env.acc_of["m"].burned), (1, True))
         self.assertIn(env.person(ags["A"].handle), env.shunned["m"])
         self.assertEqual(warnings(env)[0].devia, "F_intake")
 
@@ -273,7 +279,7 @@ class TestTelling(unittest.TestCase):
         env.run(0)
         late = trade(env, fwd="x")
         env.run(env.height)
-        self.assertEqual((env.log.stats["m"].betrayed, env.acc_of["m"].owes_work), (1, P.free_work))
+        self.assertEqual((env.log.stats["m"].betrayed, env.acc_of["m"].burned), (1, True))
         self.assertEqual(set(env.shunned["m"]), {"x", *early, *late})
         self.assertNotIn("m", env.contacts("x"))
 
@@ -296,15 +302,17 @@ class TestTelling(unittest.TestCase):
 
 
 class TestFriendsStopCooperating(unittest.TestCase):
+    """Quem soube por um amigo não trabalha com ele nem de graça; um estranho, de graça, trabalha."""
+
     def test_a_friend_does_not_name_him(self):
-        env = market(m=V0(), x=V0())
+        env = market(m=Gratis(), x=V0())
         friend, stranger = owner(env), owner(env)
         tell(env, friend)
         env.book_step()
         self.assertEqual((friend.mods, stranger.mods), ({"x"}, {"m", "x"}))
 
     def test_a_friend_does_not_work_under_him(self):
-        env = market(m=V0())
+        env = market(m=Gratis())
         a = owner(env)
         friend = worker(env, a)
         tell(env, friend)
@@ -346,7 +354,7 @@ class TestFriendsStopCooperating(unittest.TestCase):
         self.assertFalse(hasattr(pols["m"], "asked"))
 
     def test_a_friend_does_not_ask_him_to_recruit(self):
-        env = market(m=V0())
+        env = market(m=Gratis())
         pairs = [env.spawn(env.new_task(V=S, u_A=U, c_B=C), Trader(), Trader(), True, False) for _ in range(2)]
         tell(env, pairs[0]["A"])
         got = [env.send_intake(ags["A"].pair, "A") for ags in pairs]
@@ -364,79 +372,92 @@ class TestFriendsStopCooperating(unittest.TestCase):
 
 
 class TestComingBack(unittest.TestCase):
-    """Quem só ouviu falar volta quando ele quita com trabalho de graça; quem ele traiu, não."""
+    """Quem só ouviu falar volta quando o trabalho de graça o convence, cada um a seu tempo; quem ele traiu, não."""
 
-    def quit_by_working(self, params=CERTO):
+    def betrayer(self, params=CERTO):
         env = market(params, m=NegaUma())
         before = {x for _ in range(4) for x in trade(env)}
         env.run(0)
         victim, _ = dispute(env)
         env.run(env.height)
+        env._renew_offers()
+        self.assertEqual(env.acc_of["m"].offer.fee(S), 0)               # ele está trabalhando de graça
         return env, before, victim
 
-    def test_free_work_brings_back_who_only_heard(self):
-        env, _, victim = self.quit_by_working()
-        acc = env.acc_of["m"]
-        friend = env.new_agent("B", Trader())
-        env.people[friend.handle] = next(x for x in env.shunned["m"] if x != victim)
-        for _ in range(P.free_work):
-            self.assertTrue(env.shuns(friend, "m"))                     # enquanto ele deve, nem de graça
-            env._renew_offers()
-            env.open(env.new_task(V=S, u_A=U, c_B=C), Trader(), Trader(), acc)
-            env.run(env.height)
-        env._renew_offers()
-        self.assertEqual((acc.owes_work, env.log.stats["m"].redeemed), (0, 1))
-        self.assertGreater(acc.offer.fee(S), 0)
-        self.assertEqual(list(env.shunned["m"]), [victim])
-        later = owner(env)
-        env.people[later.handle] = env.person(friend.handle)            # a mesma pessoa, com uma tarefa
-        env.book_step()
-        self.assertEqual(later.mods, {"m"})
-        env.run(env.height + 5)                                         # quem ia repassar encontra a dívida quitada
-        self.assertEqual(list(env.shunned["m"]), [victim])
-        self.assertGreater(env.report()["mods"]["m"]["heard"], 1)
+    def refuses(self, env, person, pays=0, **kw):
+        a = owner(env, **kw)
+        env.people[a.handle] = person
+        return env.refuses("A", a.trader, a, a.task, env.acc_of["m"], pays)
 
-    def test_old_friends_come_back_as_friends(self):
-        """Quem era contato dele e só ouviu falar volta a ser contato; a vítima, não."""
-        env, before, victim = self.quit_by_working(dataclasses.replace(CERTO, relay_bp=BP))
+    def test_who_heard_does_not_work_with_him_even_for_free(self):
+        env, _, victim = self.betrayer()
+        friend = next(x for x in env.shunned["m"] if x != victim)
+        stranger = next(x for x in range(200) if x not in env.shunned["m"])
+        self.assertEqual([self.refuses(env, x) for x in (friend, stranger)], [True, False])
+        self.assertEqual([self.refuses(env, x, pays=1) for x in (friend, stranger)], [True, True])   # o log diz a todos
+
+    def test_free_work_convinces_who_only_heard(self):
+        """Do que ele já fez de graça, cada um conclui se vale a pena: quem ganha mais com a tarefa volta antes."""
+        env, _, victim = self.betrayer()
+        friend = next(x for x in env.shunned["m"] if x != victim)
+        back = {}
+        for n in range(40):
+            seen(env, "m", n)
+            for name, u in (("muito", 2 * S), ("pouco", 13 * S // 10)):
+                a = env.new_agent("A", Trader(), env.new_task(V=S, u_A=u, c_B=C))
+                env.people[a.handle] = friend
+                if not env.refuses("A", a.trader, a, a.task, env.acc_of["m"], 0):
+                    back.setdefault(name, n)
+        self.assertGreater(back["muito"], 0)
+        self.assertLess(back["muito"], back["pouco"])
+        self.assertTrue(self.refuses(env, victim))                      # quem ele traiu, nunca
+
+    def test_who_cooperates_with_him_again_leaves_it_behind(self):
+        """Volta a ser contato dele, se era, e a mesma notícia já não lhe diz nada."""
+        env, before, victim = self.betrayer(dataclasses.replace(CERTO, relay_bp=BP))
         env.run(env.height + 4)
-        self.assertEqual((before & set(env.shunned["m"]), set(env.contacts("m"))), (before, set()))
-        env.work_off(env.acc_of["m"], P.free_work)
-        self.assertEqual(set(env.contacts("m")), before - {victim})
-        self.assertTrue(all("m" in env.contacts(x) for x in before - {victim}))
+        self.assertLessEqual(before, set(env.shunned["m"]))
+        friend = next(x for x in before if x != victim)
+        seen(env, "m", 99)
+        env._renew_offers()
+        a = owner(env)
+        env.people[a.handle] = friend
+        b = worker(env, a)
+        env.people[b.handle] = next(x for x in range(200) if x not in env.shunned["m"] or x != friend and x != victim)
+        env.book_step()
+        env.run(env.height)
+        self.assertEqual([t.outcome for t in env.trades[-1:]], ["CC"])
+        self.assertNotIn(friend, env.shunned["m"])
+        self.assertIn("m", env.contacts(friend))
+        story = env.stories["m"][0]
+        env.tell("#alguém", story, [friend], story.proof)
+        self.assertNotIn(friend, env.shunned["m"])
+        self.assertIn(victim, env.shunned["m"])
+
+    def test_another_betrayal_undoes_it(self):
+        """Quem tinha voltado ouve falar da traição nova como qualquer um."""
+        env, _, victim = self.betrayer()
+        friend = next(x for x in env.shunned["m"] if x != victim)
+        old = env.stories["m"][0]
+        old.immune.add(friend)
+        env.forget(friend, old)
+        seen(env, "m", 99)
+        self.assertFalse(self.refuses(env, friend))
+        env.pol_of["m"].nega = True
+        env.meet(friend, 199)
+        env.people["#outra"] = 199
+        env.expose(env.acc_of["m"], "#outra", "veredito", None)
+        self.assertIn(friend, env.shunned["m"])
+        self.assertEqual(env.log.stats["m"].free_since, 0)
+        self.assertTrue(self.refuses(env, friend))
 
     def test_without_forgiveness_who_heard_never_comes_back(self):
-        """Controle da §12.36: a dívida quitada não para a notícia nem traz ninguém de volta."""
-        env, _, _ = self.quit_by_working(dataclasses.replace(CERTO, forgive=False))
-        env.work_off(env.acc_of["m"], P.free_work)
-        self.assertEqual((env.acc_of["m"].owes_work, env.log.stats["m"].redeemed), (0, 1))
-        knew = set(env.shunned["m"])
-        env.run(env.height + 2)
-        self.assertLess(knew, set(env.shunned["m"]))
-
-    def test_another_betrayal_starts_the_news_again(self):
-        env = market(m=Negador())
-        victim, _ = dispute(env)
-        env.run(0)
-        env.work_off(env.acc_of["m"], P.free_work)
-        self.assertEqual(set(env.shunned["m"]), {victim})
-        other, _ = dispute(env)
-        env.run(env.height)
-        self.assertEqual(set(env.shunned["m"]), {victim, other, *env.contacts(other)})
-
-    def test_who_heard_of_two_betrayals_waits_for_both(self):
-        """A quitação zera tudo o que ele devia, então as duas notícias param juntas."""
-        env = market(m=Negador())
-        for _ in range(2):
-            dispute(env)
-        env.run(0)
-        x = next(iter(env.shunned["m"]))
-        env.believe(x, env.stories["m"][-1])
-        self.assertGreaterEqual(env.shunned["m"][x], 2)
-        env.work_off(env.acc_of["m"], P.free_work)
-        self.assertTrue(env.shunned["m"][x])                            # a primeira traição quitada não basta
-        env.work_off(env.acc_of["m"], P.free_work)
-        self.assertEqual((env.acc_of["m"].owes_work, sum(env.shunned["m"].values())), (0, 2))
+        """Controle da §12.36: por mais que ele trabalhe de graça."""
+        for forgive in (True, False):
+            env, _, victim = self.betrayer(dataclasses.replace(CERTO, forgive=forgive))
+            seen(env, "m", 10_000)
+            friend = next(x for x in env.shunned["m"] if x != victim)
+            self.assertEqual(self.refuses(env, friend), not forgive)
 
     def test_it_moves_no_other_draw(self):
         """Ligar o boca a boca não muda tarefas nem traders, e quem nunca trai não sente nada."""
@@ -453,7 +474,7 @@ class TestComingBack(unittest.TestCase):
 
 
 class TestLedger(unittest.TestCase):
-    """As contas da rede fecham em episódios inteiros, com traição, trabalho de graça e quitação."""
+    """As contas da rede fecham em episódios inteiros, com traição, trabalho de graça e gente que volta."""
 
     def test_contacts_are_mutual_and_beliefs_add_up(self):
         w = dataclasses.replace(ESCASSO, population=(("racional", .8), ("provocador", .2)))
@@ -466,12 +487,10 @@ class TestLedger(unittest.TestCase):
                     self.assertTrue(all(x in env.ties[y] for y in env.contacts(x)), x)
                 for mod in ("m", "n"):
                     count = collections.Counter(x for s in env.stories[mod] for x in s.believers)
-                    shunned = env.shunned[mod]
-                    settled = {x for x in shunned if shunned[x] > count[x]}
-                    self.assertTrue(all(shunned[x] >= n for x, n in count.items()))
-                    self.assertLessEqual(settled, {env.person(d["whom"]) for _, k, m, d in env.log.events
-                                                   if (k, m) == ("betrayed", mod)})   # sobra só quem ele traiu
-                    self.assertFalse(set(env.contacts(mod)) & set(shunned))
+                    self.assertEqual(count, env.shunned[mod])
+                    self.assertFalse(set(env.contacts(mod)) & set(count))
+                    victims = {env.person(d["whom"]) for _, k, m, d in env.log.events if (k, m) == ("betrayed", mod)}
+                    self.assertLessEqual(victims, set(count))
 
 
 if __name__ == "__main__":

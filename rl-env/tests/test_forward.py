@@ -288,13 +288,21 @@ class TestCommission(unittest.TestCase):
         self.assertEqual((m["y"]["ref_owed"], m["y"]["ref_paid"], m["y"]["betrayed"]), (1, 1, 0))
 
     def test_who_burned_the_reputation_forwards_for_free(self):
-        """Nada lhe é devido, e a metade dele do crédito abate o que ele deve em trabalho (T19c)."""
+        """Nada lhe é devido, e a metade dele do crédito é trabalho de graça, que não soma no ganho (T19c)."""
         env = market(x=cheio(), y=V0())
-        x = env.acc_of["x"]
-        x.owes_work = P.free_work
+        env.burn_reputation(env.acc_of["x"])
         m = play(env)
         self.assertEqual((m["y"]["ref_owed"], m["y"]["betrayed"], m["y"]["G"]), (0, 0, 0.5))
-        self.assertEqual((m["x"]["G"], m["x"]["gt"], x.owes_work), (0.0, 0, P.free_work - 0.5))
+        self.assertEqual((m["x"]["G"], m["x"]["gt"], m["x"]["free_since"], m["x"]["burned"]), (0.0, 0, 0.5, True))
+
+    def test_who_convinced_them_earns_the_commission_again(self):
+        """Com os dois lados dispostos a pagar a quem encaminhou, a comissão volta a ser devida, e o log mostra."""
+        env = market(x=cheio(), y=V0())
+        env.burn_reputation(env.acc_of["x"])
+        env.log.stats["x"].free_since = 99
+        m = play(env)
+        self.assertEqual((m["y"]["ref_paid"], m["x"]["G"]), (1, 0.5))
+        self.assertEqual((m["x"]["burned"], m["x"]["until_paid"]), (False, [99]))
 
     def test_nothing_promised_nothing_owed(self):
         env = market(x=cheio(), y=Ingrato(ref_bp=0))
@@ -370,7 +378,7 @@ class TestReciprocity(unittest.TestCase):
             return env.log.stats["x"].ref_paid > before
         self.assertTrue(pays())
         env.betray(y, task, "x")
-        env.work_off(y, P.free_work)                            # até quitar, nada lhe seria devido
+        env.log.stats["y"].free_since = 99                       # até convencer os dois lados, nada lhe seria devido
         self.assertEqual(env.log.stats["y"].sigma_hat(), 0.5)    # e a estimativa de quem paga vítimas não muda
         self.assertFalse(pays())
         self.assertTrue(pays())

@@ -37,7 +37,7 @@ class ModView:
     k_i: int              # carteira de reembolso: sem dinheiro, o modelo para (§7.2)
     k_min: int            # abaixo disto a carteira não cobre nem o menor trade do mercado
     b_i: int              # lastro queimado
-    owes_work: float      # reputação queimada: cooperações de graça que faltam; até lá, só trabalha de graça
+    burned: bool          # reputação queimada: ninguém o contratou pago desde a última traição (§8.3)
     open_due: int         # Σ_abertas D: o que pode ter de pagar nos trades abertos
     pending: int          # reembolsos pedidos à DAO e ainda não votados (sempre 0 sem ela)
     cm_locked: int

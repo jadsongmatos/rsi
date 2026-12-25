@@ -174,33 +174,44 @@ class TestBaselines(unittest.TestCase):
         self.assertEqual({t.acc.mod_id for t in env.trades if t.owner} & {"x"}, set())
 
     def test_the_launderer_works_only_for_himself(self):
-        """Sem dever nada, ele não gasta; devendo, forja o trabalho de graça."""
-        acc = ModAccount("x", b_i=5 * BTC, k_i=10 * BTC, l_base=5 * BTC, l_step=0)
-        for owes, left in ((0, 0), (P.free_work, 0)):
-            acc.owes_work = owes
+        """Sem ter traído ninguém, ele não gasta; depois, forja de uma vez o que convence quase todos."""
+        for burned, own in ((False, 0), (True, 19)):
+            acc = ModAccount("x", b_i=5 * BTC, k_i=10 * BTC, l_base=5 * BTC, l_step=0)
             env = Env(replace(P, fake_work=True), [(Lavador(), acc)], population=(), tasks_per_block=0)
-            env.run(2)
-            self.assertEqual((env.own["x"], acc.owes_work), (owes, left))
+            if burned:
+                env.burn_reputation(acc)
+            env.run(8)
+            self.assertEqual((env.own["x"], env.log.stats["x"].free_since), (own, own))
+            self.assertGreater(acc.offer.fee(BTC), 0)                 # e volta a cobrar
 
 
 class TestFabricatedFreeWork(unittest.TestCase):
     """Quem queimou a reputação simula os trabalhos de graça com traders próprios (§6, §8.3)."""
 
-    def burned(self, fake_work):
-        trades = [("x", TAU, P.v_piso, "cc")] * P.free_work
-        acc = ModAccount("x", b_i=5 * BTC, k_i=10 * BTC, l_base=5 * BTC, l_step=0, owes_work=P.free_work)
-        env = Env(replace(P, fake_work=fake_work), [(Forja(*trades), acc)], population=(), tasks_per_block=0)
+    def forged(self, fake_work, fee=0):
+        class Queimado(Forja):
+            def charges(self, me):
+                return fee > 0
+        acc = ModAccount("x", b_i=5 * BTC, k_i=10 * BTC, l_base=5 * BTC, l_step=0)
+        env = Env(replace(P, fake_work=fake_work), [(Queimado(*[("x", TAU, P.v_piso, "cc")] * 20), acc)], population=(),
+                  tasks_per_block=0)
+        env.burn_reputation(acc)
         env.run(1)
+        self.assertEqual((env.log.stats["x"].cc, env.G["x"], env.gt_of["x"]), (20, 0, 0))
         return env, acc
 
     def test_the_environment_does_not_accept_it(self):
-        env, acc = self.burned(False)
-        self.assertEqual((acc.owes_work, env.log.stats["x"].cc, env.G["x"]), (P.free_work, P.free_work, 0))
+        env, acc = self.forged(False)
+        self.assertEqual((env.log.stats["x"].free_since, acc.burned), (0, True))
+        _, acc = self.forged(False, fee=1)
+        self.assertTrue(acc.burned)                                   # nem ser contratado pago por ele mesmo
 
     def test_without_proof_of_identity_it_buys_the_reputation_back(self):
-        env, acc = self.burned(True)
-        self.assertEqual((acc.owes_work, env.G["x"], env.gt_of["x"]), (0, 0, 0))
-        self.assertLess(10 * BTC - acc.k_i, P.free_work * (4 * P.mining_fee))   # uns poucos milhares de sats
+        env, acc = self.forged(True)
+        self.assertEqual(env.log.stats["x"].free_since, 20)
+        self.assertLess(10 * BTC - acc.k_i, 20 * (4 * P.mining_fee))  # uns poucos milhares de sats
+        _, acc = self.forged(True, fee=1)
+        self.assertFalse(acc.burned)
 
 
 if __name__ == "__main__":
