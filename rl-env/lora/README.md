@@ -94,14 +94,26 @@ Seis partidas curtas, uma em cada cenário, com 4 blocos e até 6 decisões:
 | Quem joga | Cooperações, em média | |
 | :-- | --: | :-- |
 | O modelo de fábrica | 0 | em quatro das seis, nem chamou a ferramenta |
-| O mesmo, depois de imitar 16 partidas do v0 (8 minutos) | 3,25 | nenhuma resposta sem sentido |
+| Depois de imitar 16 partidas curtas, dos seis cenários | 3,25 | nenhuma resposta sem sentido |
+| Depois de imitar 12 mais longas, com disputas | 3,17 | uma resposta sem sentido em 31 |
 | O v0, para comparar | 4,58 | |
+
+E o que cada versão responderia em 12 partidas que nenhuma delas imitou. O certo é o que o v0 fez
+([`julga.py`](../../traces/v2.12/lora/julga.py)):
+
+| | De fábrica | Imitou as calmas | Imitou as com disputas |
+| :-- | --: | --: | --: |
+| Dá razão a quem tem | 10 de 13 | 11 de 13 | 12 de 13 |
+| Chance que dá ao lado certo, em média | 60 % | 65 % | 86 % |
+| Paga a vítima | 2 de 4 | 4 de 4 | 4 de 4 |
+| Aceita moderar | 69 de 89 | 89 de 89 | 89 de 89 |
 
 - **O reforço tem o que comparar.** Nos dois passos de GRPO, com quatro partidas cada, as notas foram 6, 8, 7 e 6, e
   depois 0, 0, 0 e 1, e houve gradiente nos dois. Dois passos não melhoram o modelo de um jeito que se possa medir, e não
   medi: só mostram que o treino anda.
-- **Julgar, ele não tinha aprendido.** O único julgamento dessas partidas saiu errado: a prova era válida, e ele deu razão
-  a A. As 16 partidas imitadas não traziam nenhum, de tão curtas.
+- **Ver disputas ajuda a julgar, mas ainda não a jogar.** As 16 partidas curtas não traziam nenhum julgamento. Quem viu
+  disputas dá mais chance ao lado certo em 11 dos 13 casos. Jogando, as duas empatam, e as duas erraram o único julgamento
+  que fizeram: a prova era válida, e deram razão a A. São poucos casos, e só três dos 13 eram a favor de B.
 - **Memória:** o processo inteiro não passou de 11,9 GB, nem no passo com uma partida de 8.017 tokens. Numa placa a conta
   é outra. Estimo que 16 GB bastem, mas só testando.
 

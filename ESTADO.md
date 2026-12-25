@@ -8,7 +8,7 @@ Para continuar à mão: o que foi feito, o que falta e o que só você decide. A
 ```sh
 git clone https://github.com/jadsongmatos/rsi && cd rsi
 git checkout claude/rl-env
-cd rl-env && python3 -m unittest discover -s tests -t .    # 419 testes, conferidos em Python 3.11 e 3.13
+cd rl-env && python3 -m unittest discover -s tests -t .    # 420 testes, conferidos em Python 3.11 e 3.13
 ```
 
 O trabalho está no `claude/rl-env`. A `main` só anda quando você manda:
@@ -44,11 +44,11 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Três defeitos antigos do motor, corrigidos: recusar um pedido de recrutamento travava o episódio, dois agentes podiam ter o mesmo pseudônimo, e recusar a mediação por escrito derrubava o simulador | `532e764`, `ae368fc`, `8d19099` | `rlenv/recruit.py`, `rlenv/env.py` |
 | Gravação de episódios, e as gravações da v2.10, da v2.11 e da v2.12 | `bd8f1dc`, `956fd6f`, `6d1cf2c`, `a705651`, `1404540`, `3e7ce43` | `rlenv/trace.py`, [`traces/`](traces/README.md) |
 | Pesquisa: como se faz RSI, segundo o que está publicado | `1404540` | [`pesquisa-rsi.md`](pesquisa-rsi.md) |
-| LoRA do Qwen 3.5 2B: o jogo em texto, o começo por imitação, o reforço e as rodadas com controle | `3e7ce43` | [`rl-env/lora/`](rl-env/lora/README.md) |
+| LoRA do Qwen 3.5 2B: o jogo em texto, o começo por imitação, o reforço e as rodadas com controle | `3e7ce43`, `88f9b91` | [`rl-env/lora/`](rl-env/lora/README.md) |
 | O que mudaria para seguir o Plan 9 (lista; só a parte dos posts foi feita) | `4e700f6` | [`plan9.md`](plan9.md) |
 | Teste do a2afs falando com um cliente em Python | `956fd6f` | [`traces/a2afs/`](traces/a2afs/README.md) |
 | API de leitura de disputas da Bisq (protótipo) | `96cbd36` | [`bisq/`](bisq/api-leitura-de-disputas.patch) |
-| READMEs e `CLAUDE.md` | `b5e478e`, `a264b7b`, `5809ad9`, `c121058`, `80282f4`, `1cff520`, `bcf58e6` | |
+| READMEs e `CLAUDE.md` | `b5e478e`, `a264b7b`, `5809ad9`, `c121058`, `80282f4`, `1cff520`, `bcf58e6`, `ee7fe60` | |
 
 ## Suas diretrizes e onde estão
 
@@ -118,6 +118,7 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
      python3 -m lora.rodadas --ler laco-0 controle-0      # depois, o mesmo com as sementes 1 e 2
      ```
 
+     Se a máquina cair no meio, repita o mesmo comando: ele continua de onde parou;
    - **depois da primeira rodada que melhorar:** rivais que sejam versões anteriores da própria LoRA, e deixar com ela
      também recrutar e contar traições (`--assuntos`). Hoje esses dois ficam com o v0.
 2. **Políticas em código, se você quiser seguir também por aí.** Um agente de programação escreve a política, uma
@@ -239,7 +240,7 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
 - Nada rodou contra a Bisq: o protótipo passa nos testes dele, mas nunca foi chamado num daemon.
 - Se a Bisq aceita o mesmo nó como mediador e árbitro do mesmo trade.
 - As issues #83 e #93 da Bisq (taxas de disputa) foram lidas só por resumo.
-- **O treino da LoRA.** O que rodou com o Qwen 3.5 2B foram duas imitações curtas, dois passos de reforço e doze
+- **O treino da LoRA.** O que rodou com o Qwen 3.5 2B foram duas imitações curtas, dois passos de reforço e dezoito
   partidas de validação, em CPU. Nada rodou em placa de vídeo, com o vLLM nem com mais de uma rodada do modelo de
   verdade: as rodadas encadeadas só rodaram com um modelo minúsculo, de pesos ao acaso.
 - Nenhum modelo escreveu política em código para as regras da v2.11 ou da v2.12. A do GLM 5.3 Flash (taxa zero,

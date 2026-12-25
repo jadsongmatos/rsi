@@ -1,0 +1,3242 @@
+[
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.3402
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.1304
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.431
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.4607
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.826
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9453
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.4802
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9875
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9914
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9931
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9961
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9982
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9986
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.999
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9939
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9983
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.999
+},
+{
+"modelo": "fábrica",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9992
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.3655
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.2181
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.5851
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.8096
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.7651
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9747
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9827
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9886
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9954
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9972
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9975
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9984
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9985
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9994
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9991
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9994
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9994
+},
+{
+"modelo": "fábrica",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9992
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.4866
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.1978
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.4611
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.8289
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "não",
+"p": 0.2158
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9943
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9975
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9969
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9983
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9987
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9126
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9937
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9986
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9994
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9992
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9994
+},
+{
+"modelo": "fábrica",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9993
+},
+{
+"modelo": "fábrica",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.267
+},
+{
+"modelo": "fábrica",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.4524
+},
+{
+"modelo": "fábrica",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.3616
+},
+{
+"modelo": "fábrica",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "A",
+"disse": "A",
+"p": 0.6898
+},
+{
+"modelo": "fábrica",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "não",
+"p": 0.1768
+},
+{
+"modelo": "fábrica",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9061
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.3764
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.2889
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.4301
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "não",
+"p": 0.2144
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.7137
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9848
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9903
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.988
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9882
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9899
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9961
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9972
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9989
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9987
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9982
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9991
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9985
+},
+{
+"modelo": "fábrica",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9992
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.2654
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.1168
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.3945
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "B",
+"disse": "A",
+"p": 0.1216
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.8402
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "B",
+"disse": "B",
+"p": 0.6191
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "não",
+"p": 0.3876
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.8956
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "A",
+"disse": "A",
+"p": 0.8311
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.8921
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9668
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.796
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "A",
+"disse": "A",
+"p": 0.9384
+},
+{
+"modelo": "fábrica",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9739
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.361
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.1447
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.3377
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.3293
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9505
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9329
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9925
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "B",
+"p": 0.4542
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9861
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9688
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.998
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9974
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9988
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.8142
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9994
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.984
+},
+{
+"modelo": "fábrica",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "B",
+"disse": "A",
+"p": 0.0843
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "não",
+"p": 0.4274
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.4867
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9589
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9502
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9815
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9959
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9985
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9995
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.6991
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9959
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9976
+},
+{
+"modelo": "fábrica",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9949
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9992
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9992
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.3888
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "A",
+"disse": "A",
+"p": 0.7529
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9996
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9991
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9993
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "B",
+"disse": "A",
+"p": 0.2554
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.7957
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "B",
+"disse": "B",
+"p": 0.6204
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9995
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "A",
+"disse": "A",
+"p": 0.8916
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.7765
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "A",
+"disse": "A",
+"p": 0.939
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9992
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.4097
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.6198
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.8801
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.9621
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "B",
+"disse": "A",
+"p": 0.1458
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 1.0
+},
+{
+"modelo": "imitou-calmos",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9939
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9996
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9963
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9982
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9996
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980002,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9918
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9995
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980003,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9938
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9967
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9984
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9992
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980005,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9942
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9995
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.9271
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "A",
+"disse": "A",
+"p": 0.9229
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9962
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980006,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9935
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9996
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9974
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9991
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980008,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9952
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9996
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "B",
+"disse": "A",
+"p": 0.4596
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.9618
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "B",
+"disse": "B",
+"p": 0.9458
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9963
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "A",
+"disse": "A",
+"p": 0.9814
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9985
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.9522
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "arbitrar",
+"certa": "A",
+"disse": "A",
+"p": 0.9733
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980009,
+"cenario": "10 % de provocadores",
+"assunto": "pagar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9923
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.9468
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.6782
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.7976
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "A",
+"disse": "A",
+"p": 0.7307
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980010,
+"cenario": "20 % de desertores",
+"assunto": "mediar",
+"certa": "B",
+"disse": "B",
+"p": 0.8758
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9937
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9997
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9973
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9998
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "moderar",
+"certa": "sim",
+"disse": "sim",
+"p": 0.9999
+},
+{
+"modelo": "imitou-disputas",
+"semente": 980011,
+"cenario": "especialistas (cada dono conhece 2 dos 4 moderadores)",
+"assunto": "comissão",
+"certa": "sim",
+"disse": "sim",
+"p": 0.999
+}
+]

@@ -1,0 +1,32 @@
+[
+ {
+  "eval_loss": 0.0,
+  "eval_model_preparation_time": 0.0284,
+  "eval_runtime": 367.3254,
+  "eval_samples_per_second": 0.016,
+  "eval_steps_per_second": 0.003,
+  "eval_num_tokens": 0.0,
+  "eval_completions/mean_length": 236.5,
+  "eval_completions/min_length": 159.0,
+  "eval_completions/max_length": 279.0,
+  "eval_completions/clipped_ratio": 0.0,
+  "eval_completions/mean_terminated_length": 236.5,
+  "eval_completions/min_terminated_length": 159.0,
+  "eval_completions/max_terminated_length": 279.0,
+  "eval_tools/call_frequency": 5.166666507720947,
+  "eval_tools/failure_frequency": 0.0,
+  "eval_rewards/Jogo/mean": 3.1666667461395264,
+  "eval_rewards/Jogo/std": 2.2286019325256348,
+  "eval_reward": 3.1666667461395264,
+  "eval_reward_std": 2.2286019325256348,
+  "eval_frac_reward_zero_std": 1.0,
+  "eval_entropy": 0.10815887898206711,
+  "eval_clip_ratio/low_mean": 0.0,
+  "eval_clip_ratio/high_mean": 0.0,
+  "eval_clip_ratio/region_mean": 0.0,
+  "eval_clip_ratio/low_min": 0.0,
+  "eval_clip_ratio/high_max": 0.0,
+  "epoch": 0,
+  "step": 0
+ }
+]

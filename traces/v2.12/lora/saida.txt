@@ -4,3 +4,10 @@
 --saida f0 --passos 0 --validar 1 --grupo 6 --blocos 4 --turnos 6 → saiu com 0 em 174 s; pico 7.7 GB
 --saida m1 --imitar 1 → saiu com 0 em 116 s; pico 11.87 GB
 --saida m2 --imitar 1 --cenarios especialistas (cada dono conhece 2 dos 4 moderadores) → saiu com 0 em 806 s; pico 11.35 GB
+comeco2 → saiu com 0 em 1197 s
+julga → saiu com 0 em 544 s
+--saida p2 --de comeco2 --passos 0 --validar 1 --grupo 6 --blocos 4 --turnos 6 → saiu com 0 em 374 s; pico 7.45 GB
+
+fábrica: arbitrar A: 3 de 3, p média 0.82; arbitrar B: 1 de 1, p média 0.62; comissão sim: 12 de 14, p média 0.80; mediar A: 6 de 7, p média 0.65; mediar B: 0 de 2, p média 0.10; moderar sim: 69 de 89, p média 0.81; pagar sim: 2 de 4, p média 0.61 (185 s)
+imitou-calmos: arbitrar A: 3 de 3, p média 0.86; arbitrar B: 1 de 1, p média 0.62; comissão sim: 14 de 14, p média 1.00; mediar A: 7 de 7, p média 0.69; mediar B: 0 de 2, p média 0.20; moderar sim: 89 de 89, p média 1.00; pagar sim: 4 de 4, p média 1.00 (174 s)
+imitou-disputas: arbitrar A: 3 de 3, p média 0.96; arbitrar B: 1 de 1, p média 0.95; comissão sim: 14 de 14, p média 1.00; mediar A: 7 de 7, p média 0.86; mediar B: 1 de 2, p média 0.67; moderar sim: 89 de 89, p média 1.00; pagar sim: 4 de 4, p média 1.00 (171 s)

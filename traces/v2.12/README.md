@@ -6,7 +6,7 @@ São registros: não se editam. O motor é o do commit `86e83bc`. Os comandos ro
 | :-- | :-- | :-- |
 | [`episodios/`](episodios/) | 19 episódios inteiros, linha a linha: posts, decisões, dinheiro, notícias e trades | `sh traces/v2.12/gravar.sh PASTA`, em uns 30 s. O comando de cada um está no `resumo.md` da pasta |
 | [`medicoes/`](medicoes/) | Os episódios de que saem os números do README do simulador e da spec, um por linha | `python3 traces/v2.12/medicoes/medir.py PASTA`, com 4 processos |
-| [`avaliador/`](avaliador/) | Onze políticas julgadas pelo avaliador do ciclo de RSI: o relatório, os dados e o código de cada uma | `python3 -m ciclo.avaliar`, com o `.patch` aplicado num clone |
+| [`avaliador/`](avaliador/) | Onze políticas em código, julgadas pelo avaliador: o relatório, os dados e o código de cada uma | `python3 -m ciclo.avaliar`, com o `.patch` aplicado num clone |
 | [`lora/`](lora/) | A prova do treino com o Qwen 3.5 2B de verdade, em CPU: as conversas inteiras, os passos e as notas | [veja abaixo](#lora) |
 | [`testes/`](testes/) | A saída completa dos testes, em Python 3.11 e 3.13 | `python3 -m unittest discover -v -s tests -t .`, em `rl-env/` |
 
@@ -82,9 +82,18 @@ inteira de cada partida. Os adaptadores, de 67 MB, não estão aqui. Os comandos
 | `comeco/` | `--saida comeco --imitar 16 --blocos 4 --turnos 6`, com os seis cenários | A perda, de 0,27 no primeiro exemplo a entre 0,05 e 0,13 nos últimos quatro |
 | `p0/` | o de `f0/`, com `--saida p0 --de comeco` | As mesmas seis partidas depois de imitar: 3,25 cooperações em média, contra 4,58 do `v0`, e nenhuma resposta inválida |
 | `r1/` | `--saida r1 --de comeco --passos 2 --grupo 4 --blocos 4 --turnos 6` | O reforço: notas 6, 8, 7 e 6 no primeiro passo e 0, 0, 0 e 1 no segundo |
-| `m1/` e `m2/` | `--imitar 1` só com o cenário padrão, e só com o de especialistas | Um passo com uma partida inteira, de 3.725 e de 8.017 tokens: a memória está no `saida.txt`. O tempo de `m2` não vale, porque outros testes rodavam ao lado |
+| `comeco2/` | `--saida comeco2 --imitar 12 --blocos 10 --turnos 20` | A imitação só com os cenários que têm mais disputas, o que passou a ser o padrão |
+| `p2/` | o de `f0/`, com `--saida p2 --de comeco2` | As mesmas seis partidas com ela: 3,17 cooperações em média, e uma resposta sem sentido em 31 |
+| `m1/` e `m2/` | `--imitar 1` só com o cenário padrão, e só com o de especialistas | Um passo com uma partida inteira, de 3.725 e de 8.017 tokens: a memória está no `saida.txt`. O tempo de `m2` e o de `comeco2` não valem, porque outros testes rodavam ao lado |
 
-O [`saida.txt`](lora/saida.txt) tem o tempo e o pico de memória de cada etapa.
+O [`julga.py`](lora/julga.py) pergunta a cada versão o que ela responderia em 12 partidas que nenhuma imitou, e o
+[`julgamentos.json`](lora/julgamentos.json) tem cada resposta. Com disputas, dá razão a quem tem em 12 de 13 casos; sem, em
+11; de fábrica, em 10. O [`saida.txt`](lora/saida.txt) tem o resumo dele, e o tempo e o pico de memória de cada etapa.
 
-Os `rodada.json` dizem o commit `1404540` porque a pasta `rl-env/lora/` ainda não estava no git. O código é o que entrou
-logo depois, menos duas coisas que esta prova fez mudar: os cenários da imitação e a recusa de reusar uma pasta.
+```sh
+python3 ../traces/v2.12/lora/julga.py julgamentos.json imitou-calmos=comeco imitou-disputas=comeco2
+```
+
+Menos em `comeco2/` e `p2/`, os `rodada.json` dizem o commit `1404540`, porque a pasta `rl-env/lora/` ainda não estava no
+git. O código é o que entrou logo depois, menos duas coisas que esta prova fez mudar: os cenários da imitação e a recusa de
+reusar uma pasta.
