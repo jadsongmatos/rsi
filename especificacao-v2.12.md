@@ -471,7 +471,7 @@ No livro, A nomeia na listagem os `M_i` que aceita, entre os que conhece e os qu
   | cooperações a mais que o `v0` | −1,0 ± 0,9 | −10,4 ± 2,1 | −2,6 ± 2,3 |
   | o mesmo, se nunca mais cobrar | −0,9 ± 0,9 | −11,6 ± 2,1 | +1,5 ± 1,9 |
 
-  As vezes em que ninguém voltou a pagá-lo entram na conta, pelo estimador de Kaplan-Meier: olhar só as que terminaram daria um número baixo demais. Em um quarto das vezes 4 já bastam, porque o primeiro que volta a pagar é quem mais ganha com a tarefa; em outras, nem 16. Nos oito casos da tabela, trair não ganhou em nenhum. O mais perto é o empate de quem trai só dívidas grandes, em episódios longos, e nunca mais cobra: a taxa não lhe faz falta, e o trabalho volta a somar quando os dois lados já lhe pagariam.
+  As vezes em que ninguém voltou a pagá-lo entram na conta, pelo estimador de Kaplan-Meier: olhar só as que terminaram daria um número baixo demais. Em um quarto das vezes 4 já bastam, porque o primeiro que volta a pagar é quem mais ganha com a tarefa; em outras, nem 16. Nos seis casos da tabela, trair não ganhou em nenhum. O mais perto é o empate de quem trai só dívidas grandes, em episódios longos, e nunca mais cobra: a taxa não lhe faz falta, e o trabalho volta a somar quando os dois lados já lhe pagariam.
 - **O que o boca a boca decide agora.** Menos do que na v2.11, porque quem paga lê o log de qualquer jeito. Em 200 blocos, sem ninguém contando nada, trair as dívidas grandes rende o mesmo que no padrão: −2,8 ± 2,6 cooperações, ou +0,7 ± 1,8 se nunca mais cobrar. O que ainda pesa é poder voltar: se quem ouviu falar não voltasse por mais que ele trabalhasse, trair custaria −20,8 ± 8,5.
 
 Dois níveis precisam escalar (T11):

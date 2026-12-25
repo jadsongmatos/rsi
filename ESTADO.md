@@ -1,14 +1,14 @@
 # Estado do projeto em 25/12/2026
 
 Para continuar à mão: o que foi feito, o que falta e o que só você decide. A especificação vigente é a
-[`especificacao-v2.11.md`](especificacao-v2.11.md).
+[`especificacao-v2.12.md`](especificacao-v2.12.md).
 
 ## Começar
 
 ```sh
 git clone https://github.com/jadsongmatos/rsi && cd rsi
 git checkout claude/rl-env
-cd rl-env && python3 -m unittest discover -s tests -t .    # 394 testes, conferidos em Python 3.11 e 3.13
+cd rl-env && python3 -m unittest discover -s tests -t .    # 419 testes, conferidos em Python 3.11 e 3.13
 ```
 
 O trabalho está no `claude/rl-env`. A `main` só anda quando você manda:
@@ -24,16 +24,17 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 
 | Etapa | Commits | Onde |
 | :-- | :-- | :-- |
-| Especificação v2.3 (a sua, intacta) até a v2.11, uma por arquivo, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668` | `especificacao-v2.*.md`, `scripts/` |
+| Especificação v2.3 (a sua, intacta) até a v2.12, uma por arquivo, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540` | `especificacao-v2.*.md`, `scripts/` |
 | Simulador de nível 1: Signer, trade da Bisq, mercado de moderadores | `821518c` | [`rl-env/`](rl-env/README.md) |
 | Recrutamento | `e3e4c8e` | `rlenv/recruit.py` |
 | Torneio Axelrod com 38 estratégias | `e057b6b` | `rlenv/tournament.py`, [relatório](rl-env/torneio-axelrod.md) |
 | Livro P2P de tarefas não fungíveis | `1b72b2d`, `28ade80` | `rlenv/book.py` |
 | Decisões do modelo, escassez só em BTC, carteiras 80/20 | `d67f457`, `2bba85c`, `6136ac8` | `rlenv/worlds.py` |
-| Ciclo de RSI: avaliador e execução do agente | `2cc6429`, `c0e4296`, `b325d49`, `8fa1cec`, `bcf58e6` | `rl-env/ciclo/` |
-| Rodadas do ciclo com o pi, o GLM 5.3 Flash e o Inkling 2 Mini (NVIDIA) | `956fd6f` | os logs, em [`traces/modelos/`](traces/README.md#modelos); as duas políticas escritas por modelos, a do GLM na v2.6 e a do Inkling na v2.10, são reprovadas hoje |
+| Políticas em código: o agente que as escreve e o avaliador | `2cc6429`, `c0e4296`, `b325d49`, `8fa1cec`, `bcf58e6` | `rl-env/ciclo/` |
+| Rodadas com o pi, o GLM 5.3 Flash e o Inkling 2 Mini (NVIDIA) | `956fd6f` | os logs, em [`traces/modelos/`](traces/README.md#modelos); as duas políticas escritas por modelos, a do GLM na v2.6 e a do Inkling na v2.10, são reprovadas hoje |
 | Tokens do modelo, traição, encaminhamento | `5a4aaae`, `b73d170`, `ed015cb` | `rlenv/env.py`, `rlenv/book.py` |
 | Reputação só volta com trabalho de graça | `da16a5d` | `rlenv/env.py` |
+| Quanto trabalho de graça basta, ninguém fixa: cada pessoa decide quando volta a pagar | `86e83bc` | `params.trusts`, `rlenv/traders.py` |
 | Contas próprias: histórico, trabalho de graça e casos forjados | `44c99d3` | `rlenv/sybil.py` |
 | Boca a boca em cascata; toda traição queima a reputação | `6af24fe` | `rlenv/news.py`, `rlenv/env.py` |
 | **Um mecanismo só:** todo pedido, resposta, aviso e mentira é um post no formato do a2afs | `0d672f4` | `rlenv/board.py` |
@@ -41,7 +42,9 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Pagar para contar uma traição, desmentir e mentir sobre um concorrente | `9350944` | `rlenv/news.py`, `rlenv/moderators.py` |
 | 446 pedidos reais no lugar das tarefas de brinquedo | `136a76f` | `rlenv/catalog.py`, `rl-env/licencas/` |
 | Três defeitos antigos do motor, corrigidos: recusar um pedido de recrutamento travava o episódio, dois agentes podiam ter o mesmo pseudônimo, e recusar a mediação por escrito derrubava o simulador | `532e764`, `ae368fc`, `8d19099` | `rlenv/recruit.py`, `rlenv/env.py` |
-| Gravação de episódios, e as gravações da v2.10 e da v2.11 | `bd8f1dc`, `956fd6f`, `6d1cf2c`, `a705651` | `rlenv/trace.py`, [`traces/`](traces/README.md) |
+| Gravação de episódios, e as gravações da v2.10, da v2.11 e da v2.12 | `bd8f1dc`, `956fd6f`, `6d1cf2c`, `a705651`, `1404540`, `3e7ce43` | `rlenv/trace.py`, [`traces/`](traces/README.md) |
+| Pesquisa: como se faz RSI, segundo o que está publicado | `1404540` | [`pesquisa-rsi.md`](pesquisa-rsi.md) |
+| LoRA do Qwen 3.5 2B: o jogo em texto, o começo por imitação, o reforço e as rodadas com controle | `3e7ce43` | [`rl-env/lora/`](rl-env/lora/README.md) |
 | O que mudaria para seguir o Plan 9 (lista; só a parte dos posts foi feita) | `4e700f6` | [`plan9.md`](plan9.md) |
 | Teste do a2afs falando com um cliente em Python | `956fd6f` | [`traces/a2afs/`](traces/a2afs/README.md) |
 | API de leitura de disputas da Bisq (protótipo) | `96cbd36` | [`bisq/`](bisq/api-leitura-de-disputas.patch) |
@@ -61,46 +64,69 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Não pagar a vítima é traição; só se trai quem traiu | §7.4 | `Env.betray` |
 | Encaminhar a um especialista | §8.6 | `P2P.forward_step` |
 | Reputação não se compra: só trabalho de graça | §8.3 | `Env.burn_reputation`, `Env.earn` |
+| Quanto trabalho de graça basta aparece quando roda, ninguém fixa | §8.3 | `params.trusts`, `Trader.trusts` |
 | Quem é traído avisa os amigos, cada um avisa outros, e eles param de cooperar com quem traiu | §8.3 | `news.News.tell`, `pass_it_on` |
 | Quem coopera tem mais amigos para avisar; quem costuma trair tem poucos | §8.3 | `Env.contacts` |
 | Pagar para divulgar, e cada um aceita ou recusa ler | §8.3 | `news.News.spread_step`, o pedido `ouvir` |
 | Mentir para acabar com um especialista concorrente | §6, §7.4 | `news.News.lie`, a política `mentiroso` |
 | Toda interação pelo mecanismo do a2afs, sem sistema separado | §3.2 | `board.py`: tudo é post |
 | Tarefas reais, só com programas livres | §10.1, §10.7 | `catalog.py` |
+| O alvo é uma LoRA do Qwen 3.5 2B, e o RSI segue o que está publicado | §10.6, §10.9 | `lora/` |
 
 ## Resultados principais
 
 Condições e tabelas no [README do simulador](rl-env/README.md).
 
 - O motor dá exatamente os pagamentos da tabela do dilema (T14).
-- Em 60 blocos, nunca pagar perde de pagar: 5,8 cooperações a menos no ritmo de disputas da Bisq, 34,8 com 10 % de
+- Em 60 blocos, nunca pagar perde de pagar: 6,3 cooperações a menos no ritmo de disputas da Bisq, 32,8 com 10 % de
   provocadores.
-- **O boca a boca segura a traição em episódios longos, se cada um tiver com quem falar.** Em 200 blocos, trair só as
-  dívidas grandes rende +3,1 ± 2,0 quando ninguém fica sabendo e +3,0 ± 2,0 quando cada pessoa começa com 2 contatos. Com
-  9, o padrão, −1,8 ± 2,4 com 10 trabalhos de graça por traição e −10,2 ± 4,4 com 20. O padrão é 10.
+- **Quanto trabalho de graça recupera a reputação:** não é um número só. Em 200 blocos, a quem trai só as dívidas
+  grandes bastaram até 4 trabalhos em um quarto das vezes, até 7 em metade e até 16 em três quartos. Em 60 blocos,
+  metade pediu até 10, e em 17 das 24 vezes o episódio acabou antes.
+- **Não pagar a vítima no máximo empata:** em 200 blocos, trair só as dívidas grandes rende −2,6 ± 2,3 cooperações, e
+  +1,5 ± 1,9 para quem, depois disso, nunca mais cobra.
+- **O boca a boca decide menos do que na v2.11,** porque quem teria de pagar lê o histórico de qualquer jeito. O que ele
+  tira de quem trai é o trabalho de graça.
 - **Quem trai por costume fica sem contatos e no escuro:** ninguém o avisa, e ele continua contratando quem não paga.
-- **Pagar para contar uma traição não rende** à política que escrevi (5,3 ± 1,8 cooperações a menos contra três rivais que
-  nunca pagam): o boca a boca já avisa de graça, e ela fica sem dinheiro mais cedo.
-- **Mentir só rende onde ninguém abre a prova:** +5,7 ± 1,6 cooperações, contra +0,2 ± 0,9 se 5 % abrem e −1,4 ± 0,6 com
+- **Pagar para contar uma traição não rende** à política que escrevi (3,3 ± 1,9 cooperações a menos contra três rivais
+  que nunca pagam): o boca a boca já avisa de graça, e ela fica sem dinheiro mais cedo.
+- **Mentir só rende onde ninguém abre a prova:** +5,8 ± 1,6 cooperações, contra −0,2 ± 0,9 se 5 % abrem e −1,2 ± 0,7 com
   os 41 % do padrão.
 - **Falha aberta:** quem tem 1 BTC, contra rivais de carteira sorteada, ganha +65,8 ± 16,4 forjando disputas até eles
   ficarem sem dinheiro, e o mercado inteiro perde 77,6 ± 19,1.
-- Encaminhar: 223,8 cooperações no mercado contra 160,2, quando cada dono conhece 2 dos 4 moderadores.
+- Encaminhar: 223,9 cooperações no mercado contra 160,2, quando cada dono conhece 2 dos 4 moderadores.
 - Recrutar (mundo farto, metade pronta): 91,8 cooperações contra 50,5.
 - No torneio, a exploração só aparece sem mecanismo crível.
 - Um em cada cinco moderadores entra com o mínimo (0,020 BTC), e ali o `v0` sempre para.
 
 ## O que falta
 
-1. **Decidir o `n_g`** (§12.34): manter 10 ou subir para 20, que é o que recomendo antes de alongar os episódios. Muda
-   `Params.free_work`, a spec (§8.3), o gerador da tabela e os números.
-2. **Rodar outra geração do ciclo de RSI.** Nenhum modelo escreveu política para as regras da v2.11; o
-   [`prompt.md`](rl-env/ciclo/prompt.md) já fala de posts, contatos, avisos pagos e mentira. As duas que modelos
-   escreveram antes são reprovadas hoje: a do Inkling 2 Mini, com 11,2 cooperações a menos por episódio, e a do GLM 5.3
-   Flash, com 3,5. O Inkling responde em segundos, mas metade dos pedidos volta com erro 503, que o pi repete sozinho. Nas
-   duas rodadas ele travou repetindo um comando, e eu o parei; vale fazer o `rodar_pi.py` parar sozinho nesse caso. O GLM
-   não deu nenhuma resposta em 5 tentativas em 24/12: passava de 5 minutos por resposta, e a conexão cai aos 300 s se nada
-   chega. Não sei se quem corta é a NVIDIA ou a rede do contêiner.
+1. **Treinar a LoRA de verdade** (§10.9). O jogo em texto, o começo por imitação, o reforço e as rodadas estão prontos,
+   e as três primeiras peças já rodaram com o Qwen 3.5 2B, em CPU. Isso prova que o código funciona, não que o treino
+   melhora o modelo. Falta:
+   - **uma placa de vídeo da NVIDIA.** Aqui não há nenhuma. A Unsloth dá [5 GB para o ajuste supervisionado do
+     2B](https://unsloth.ai/docs/models/qwen3.5/fine-tune), e o reforço pede mais. Em CPU o treino não passou de 11,9 GB
+     de memória, então estimo que uma placa de 16 GB baste, mas só testando;
+   - **o orçamento que a literatura pede** ([`pesquisa-rsi.md`](pesquisa-rsi.md)): duas rodadas ou mais, o controle com
+     o mesmo gasto e três sementes. Com os valores abaixo são 14.400 partidas de treino e umas 2.000 de validação:
+
+     ```sh
+     cd rl-env && pip install -r lora/requirements.txt    # Python 3.11 ou mais novo
+     python3 -m lora.treinar --saida comeco --imitar 24
+     python3 -m lora.rodadas laco-0 --de comeco --semente 0 -- --passos 100 --grupo 8
+     python3 -m lora.rodadas controle-0 --de comeco --semente 0 --controle -- --passos 100 --grupo 8
+     python3 -m lora.rodadas --ler laco-0 controle-0      # depois, o mesmo com as sementes 1 e 2
+     ```
+
+   - **depois da primeira rodada que melhorar:** rivais que sejam versões anteriores da própria LoRA, e deixar com ela
+     também recrutar e contar traições (`--assuntos`). Hoje esses dois ficam com o v0.
+2. **Políticas em código, se você quiser seguir também por aí.** Um agente de programação escreve a política, uma
+   tentativa por geração; não é o Dream-RSI, que faz dezenas e reescreve também o programa que explora (§12.39). As duas
+   que modelos escreveram são reprovadas hoje: a do Inkling 2 Mini, com 11,16 cooperações a menos por episódio, e a do
+   GLM 5.3 Flash, com 3,55. O Inkling responde em segundos, mas metade dos pedidos volta com erro 503, que o pi repete
+   sozinho. Nas duas rodadas ele travou repetindo um comando, e eu o parei; vale fazer o `rodar_pi.py` parar sozinho
+   nesse caso. O GLM não deu nenhuma resposta em 5 tentativas em 24/12: passava de 5 minutos por resposta, e a conexão
+   cai aos 300 s se nada chega. Não sei se quem corta é a NVIDIA ou a rede do contêiner.
 
    ```sh
    npm install -g @earendil-works/pi-coding-agent@1.10.0
@@ -113,16 +139,18 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
    Com outro modelo, passe os preços dele com `--precos` aos dois comandos; os do Inkling são `0.15,0.015,0.50`. Rode
    num contêiner: o agente executa comandos com as suas permissões. Se o repositório avançar entre os dois comandos,
    passe o mesmo `--commit` aos dois.
-3. **Decidir a regra de aceitação na validação** (§12.26). A contagem de paradas decide por sorteio: a mesma política foi
-   reprovada na v2.10 por 53 contra 52 e aceita agora, com 75 contra 75. Exigir diferença significativa resolve isso, mas
-   sozinho aceitaria quem nunca cobra, que ganha tirando cooperação do mercado inteiro (1,66 [0,25; 3,07] a menos).
-   Recomendo as duas condições: diferença significativa nas paradas, e nenhuma queda significativa na cooperação do
-   mercado. Muda `decidir()` em `ciclo/avaliar.py`, a spec (§10.6), o gerador e o `prompt.md`.
+3. **Decidir a regra de aceitação na validação** (§12.26). A contagem de paradas decide por sorteio: a mesma política
+   foi reprovada na v2.10 por 53 contra 52 e aceita agora, com 75 contra 75. A LoRA passa pela mesma regra. Exigir
+   diferença significativa resolve isso, mas sozinho aceitaria quem nunca cobra, que ganha tirando cooperação do mercado
+   inteiro (1,66 [0,25; 3,07] a menos). Recomendo as duas condições: diferença significativa nas paradas, e nenhuma
+   queda significativa na cooperação do mercado. Muda `decidir()` em `ciclo/avaliar.py`, a spec (§10.6), o gerador e o
+   `prompt.md`.
 4. **Decidir o que fazer com o caso falso contra rival** (§12.35). No simulador, a DPT pagar o moderador em vez dos
    Burning Men tira o lucro do ataque, mas não o estrago, e é um fork da Bisq. No treino, o avaliador já reprova quem
    forja.
-5. **Decidir se o cliente confere sozinho a prova de toda acusação** (§12.37). É o que acaba com a mentira, e custa ler um
-   post a mais. Recomendo que sim fora do ambiente; no treino, deixar como está, para os agentes aprenderem a se defender.
+5. **Decidir se o cliente confere sozinho a prova de toda acusação** (§12.37). É o que acaba com a mentira, e custa ler
+   um post a mais. Recomendo que sim fora do ambiente; no treino, deixar como está, para os agentes aprenderem a se
+   defender.
 6. **Erro de julgamento por classe** (§12.32), para que ser especialista seja uma escolha.
 7. **Traders aprendizes** (§12.17). Os de hoje são regras fixas.
 8. **Nível 2: Bisq em regtest.**
@@ -149,20 +177,20 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
 10. **Executar as tarefas reais** (§12.38). O nível 1 usa só o texto dos 446 pedidos. Falta um ambiente isolado com os
     programas de cada família, os verificadores de cada conjunto e a licença de cada arquivo conferida uma a uma.
     Começaria pelos pedidos de LaTeX e de jogos em Godot, que se verificam por linha de comando. O
-    [a2afs](https://github.com/jadsongmatos/a2afs) pode cuidar da execução e da prova de entrega: o formato dos posts já é
-    o mesmo, conferido com o leitor dele ([`traces/v2.11/`](traces/v2.11/README.md#a2afs)), mas a ponte de verdade ainda
-    não existe.
+    [a2afs](https://github.com/jadsongmatos/a2afs) pode cuidar da execução e da prova de entrega: o formato dos posts já
+    é o mesmo, conferido com o leitor dele ([`traces/v2.11/`](traces/v2.11/README.md#a2afs)), mas a ponte de verdade
+    ainda não existe.
 11. **Escolher itens do [`plan9.md`](plan9.md)**, se você quiser seguir esse caminho.
 
 ## Decisões suas em aberto (§12)
 
-Resolvidas: 13, 19 e 29. A maioria das outras tem uma proposta escrita. As que mais pesam no que vem agora:
+Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. As que mais pesam no que vem agora:
 
 | § | Decisão | Proposta atual |
 | :-- | :-- | :-- |
-| 12.34 | Tamanho do trabalho de graça | 20 antes de alongar os episódios; hoje é 10 |
+| 12.39 | O treino da LoRA: contra quem ela joga, se é preciso premiar a reciprocidade, quantas rodadas, e quando ligar o Dream-RSI | primeiro contra o v0, com três sementes; o resto quando ela parar de melhorar |
 | 12.35 | Caso falso contra rival | só a validação no treino; a DPT pagar o moderador antes de qualquer uso fora dele |
-| 12.36 | Boca a boca: quantos contatos, a que velocidade e quem volta | 9 em média no começo, repasse a 2 de cada 9, um passo por bloco; quem só ouviu volta quando ele quita |
+| 12.36 | Boca a boca: quantos contatos, a que velocidade e quem volta | 9 em média no começo, repasse a 2 de cada 9, um passo por bloco; quem só ouviu volta quando o histórico o convence |
 | 12.37 | Quem confere a prova de uma acusação | o cliente, sozinho, fora do ambiente; no treino, cada um decide |
 | 12.38 | Executar as tarefas reais | no nível 2, a começar por LaTeX e jogos |
 | 12.2 | Profundidade da integração | cliente da Bisq 1 pela API estendida |
@@ -175,14 +203,25 @@ Resolvidas: 13, 19 e 29. A maioria das outras tem uma proposta escrita. As que m
 
 ## Escolhas minhas que você não confirmou
 
-- Trabalho de graça quita e não soma no ganho; são 10 por traição, qualquer que seja o valor.
+- A conta de quem decide voltar a pagar: cada traição no histórico pesa como uma prova contra, cada cooperação de graça
+  desde a última, como uma a favor, começando com uma de cada, e a pessoa paga se o ganho esperado cobre a perda
+  esperada. É a do [Beta Reputation
+  System](https://mn.uio.no/ifi/english/people/aca/josang/publications/ji2002-bled.pdf). A quantidade sai daí; o que
+  cada um tem a perder é a dívida inteira, `D(V,d)`.
+- O trabalho de graça para quem não pagaria não soma no ganho. Se os dois lados já pagariam, não cobrar é preço, e soma.
+- Quem foi traído não volta nunca, e a traição fica no histórico para sempre.
+- Na LoRA: episódios de 20 blocos e até 48 decisões, 24 exemplos do v0, só dos cenários com mais disputas e do de
+  especialistas, com o lastro, a taxa e a comissão sorteados, 8 episódios por passo, 100 passos por rodada, e o modelo
+  revê a oferta a cada 10 blocos. São pontos de partida, não valores medidos.
+- As bibliotecas do treino (PyTorch, Transformers, TRL, PEFT, Accelerate e Datasets) entram só em
+  `rl-env/lora/requirements.txt`. O simulador e os testes continuam sem dependência.
 - No começo cada pessoa tem 9 contatos em média, ao acaso (o número vem de uma pesquisa com clientes de empresas). Quem
   trai por costume e os moderadores começam sem nenhum. A notícia anda um passo por bloco, e a comunidade tem 1.000
   pessoas.
 - 41 % abrem a prova antes de acreditar; dos outros, 92 % acreditam num contato, e 70 %, num estranho. Um estranho cobra
   de 262 a 82.720 sats para ler. São números de estudos de outros meios (Twitter, propaganda, Earn.com), não de traders.
-- Mentir conta como traição e desconta do ganho, mesmo que ninguém descubra. Quem é acusado sempre desmente, de graça, aos
-  próprios contatos. Só moderadores mentem.
+- Mentir conta como traição e desconta do ganho, mesmo que ninguém descubra. Quem é acusado sempre desmente, de graça,
+  aos próprios contatos. Só moderadores mentem.
 - Das 45 tarefas do Refresh GUI usei 42, e das 538 do DeskCraft, 214: só as que se fazem com programas livres. O
   Paper-Writing-Exam ficou de fora, porque os autores não querem os dados em treino. O texto do pedido não muda o preço
   nem a dificuldade.
@@ -200,24 +239,28 @@ Resolvidas: 13, 19 e 29. A maioria das outras tem uma proposta escrita. As que m
 - Nada rodou contra a Bisq: o protótipo passa nos testes dele, mas nunca foi chamado num daemon.
 - Se a Bisq aceita o mesmo nó como mediador e árbitro do mesmo trade.
 - As issues #83 e #93 da Bisq (taxas de disputa) foram lidas só por resumo.
-- Nenhum modelo foi treinado, e nenhum escreveu política para a v2.11. A do GLM 5.3 Flash (taxa zero, `F_intake` zero e
-  `v_min` de 0,005 BTC) foi escrita para a v2.6, e a do Inkling 2 Mini, para a v2.10.
+- **O treino da LoRA.** O que rodou com o Qwen 3.5 2B foram duas imitações curtas, dois passos de reforço e doze
+  partidas de validação, em CPU. Nada rodou em placa de vídeo, com o vLLM nem com mais de uma rodada do modelo de
+  verdade: as rodadas encadeadas só rodaram com um modelo minúsculo, de pesos ao acaso.
+- Nenhum modelo escreveu política em código para as regras da v2.11 ou da v2.12. A do GLM 5.3 Flash (taxa zero,
+  `F_intake` zero e `v_min` de 0,005 BTC) foi escrita para a v2.6, e a do Inkling 2 Mini, para a v2.10.
 - Nenhuma das 446 tarefas foi executada, e a licença dos arquivos delas não foi conferida um a um.
 - Quantos traders abririam a prova, acreditariam ou cobrariam para ler: não achei fonte sobre traders.
 - O avaliador não é um sandbox: leia o diff antes de aceitar uma política.
 
 ## O que ficou fora do repositório
 
-Some com o contêiner: as políticas de teste da tabela abaixo e a pasta de trabalho do pi (os logs dele estão em
-[`traces/modelos/`](traces/README.md#modelos)). O script que roda os lotes está no repositório, com os resultados
-semente a semente ao lado: [`traces/v2.11/medicoes/medir.py`](traces/v2.11/medicoes/medir.py).
+Some com o contêiner: os adaptadores da prova da LoRA (67 MB cada), as políticas de teste da tabela abaixo e a pasta de
+trabalho do pi (os logs dele estão em [`traces/modelos/`](traces/README.md#modelos)). O script que roda os lotes está no
+repositório, com os resultados semente a semente ao lado:
+[`traces/v2.12/medicoes/medir.py`](traces/v2.12/medicoes/medir.py).
 
 Ele refaz as tabelas do README, e `python3 -m rlenv.run`, uma linha de cada vez, menos estas (uma política nova só
 aparece na linha de comando depois de entrar em `BASELINES`, em `rlenv/moderators.py`):
 
 | Linha do README | Como refazer |
 | :-- | :-- |
-| "Se também somassem no ganho" | em `Env.earn`, somar `share` inteiro a `G`, sem descontar `off` |
+| "Se também somassem no ganho" | em `Env.earn`, tirar a condição `not paid and acc.mod_id in tr.distrusted` |
 | Quem nunca cobra e só trai dívidas grandes | a política `Oportunista(fee_bp=0, f_intake=0)` |
 | Comissão zero ou de 50 % | `V0(ref_bp=0)` e `V0(ref_bp=5000)` |
 | Só encaminha e não modera | uma política cujo `accept_case` devolve `False` |

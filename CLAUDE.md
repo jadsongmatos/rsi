@@ -9,16 +9,18 @@ Recursive Self-Improvement derivado dela. O usuário escreve em português do Br
 escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
 
 - `ESTADO.md` diz o que foi feito, o que falta e as decisões em aberto: leia antes de começar e mantenha em dia.
-- `especificacao-v2.11.md` é a especificação vigente. Cada versão é um arquivo próprio, e
+- `especificacao-v2.12.md` é a especificação vigente. Cada versão é um arquivo próprio, e
   `especificacao-v2.3.md` é o original do usuário: fica sem alterações.
-- `tabela-verdade-sem-contestacao.md` (tabelas T0–T21 da v2.11) é gerada por
+- `tabela-verdade-sem-contestacao.md` (tabelas T0–T21 da v2.12) é gerada por
   `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
   confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14, as regras do livro (T15), a
   regra de falha (T16), as contas da escassez (T17), o encaminhamento (T18), a traição, o boca a boca e a mentira (T19)
   e as contas próprias (T20). A T21 lista todo pedido e todo aviso entre agentes, e um teste a confere contra o motor.
 - `rl-env/` é o simulador de nível 1 (§10 e §11 da spec): só biblioteca padrão do Python, 3.10 ou mais
   nova. Não há build, linter nem dependências; a biblioteca `axelrod` foi portada de propósito, não a
-  adicione.
+  adicione. A exceção é `rl-env/lora/`, que treina a LoRA: as bibliotecas dela (`lora/requirements.txt`) só são
+  importadas dentro das funções de `lora/treinar.py`, e nenhum teste precisa delas.
+- `pesquisa-rsi.md` diz como se faz RSI segundo o que está publicado, com as fontes, e o que daqui segue ou não isso.
 - `traces/` guarda gravações de episódios e de rodadas de medição para o usuário investigar. É registro: não se edita, e
   cada pasta diz com que comando e commit foi feita.
 - `rl-env/rlenv/catalogo.jsonl` tem os pedidos reais que viram tokens. É gerado por `scripts/gerar_catalogo.py`, e as
@@ -52,6 +54,11 @@ A escassez tem de ser realista: tudo em BTC, sem BSQ, e cada número do ambiente
 muitos BTC tem pouco motivo para trabalhar: as carteiras de entrada são sorteadas de uma log-normal em que 20 % deles
 ficam com 80 % dos BTC.
 
+O alvo do treino é uma LoRA do Qwen 3.5 2B (§10.9). RSI se faz por um método publicado, com a fonte: não invente um.
+
+Não fixe números que o ambiente pode descobrir rodando. Quantos trabalhos de graça recuperam a reputação, por exemplo,
+ninguém define: cada pessoa decide quando volta a pagar.
+
 ## Comandos
 
 Os comandos do simulador rodam de dentro de `rl-env/`, porque os testes importam o pacote `rlenv`:
@@ -69,6 +76,9 @@ python3 -m rlenv.run --moderadores negador --sementes 2 --traces ../../traces-no
 python3 -m rlenv.tournament --saida torneio-axelrod.md                              # torneio, ~2 min
 python3 -m rlenv.tournament --repeticoes 2 --condicoes padrao --estrategias "Tit For Tat;Defector"
 python3 -m ciclo.avaliar --candidato CLONE --saida relatorio.md                     # avalia uma política nova, ~1 min
+python3 -m unittest tests.test_lora                                                 # o jogo em texto, sem biblioteca
+python3 -m lora.treinar --saida comeco --imitar 24                                  # pede lora/requirements.txt
+python3 -m lora.rodadas laco-0 --de comeco -- --passos 100 --grupo 8                # as rodadas; pede placa de vídeo
 ```
 
 Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
@@ -102,31 +112,41 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
 - **Traição e reciprocidade (§7.4, T19):** quem podia cumprir e não cumpriu passa por `Env.betray`. `Env.wrongs` guarda
   as traições sem resposta, e cada uma autoriza uma resposta sem custo. Falta de dinheiro é falha, não traição, e
   cumprir não soma ganho, para que disputa não vire fonte dele.
-- **Reputação queimada (§8.3, T19c):** toda traição que o traído conhece queima, dentro de `Env.betray`, e
-  `ModAccount.owes_work` guarda quantas cooperações de graça faltam (`Params.free_work` por traição). Até lá, os Signers
-  só aceitam taxa zero, e o dele recusa queimar lastro. Todo crédito de `G_i` e da verdade-base passa por `Env.earn`,
-  que abate o trabalho de graça antes de somar: não some `G` por fora dele, senão trair e trabalhar de graça volta a
-  render mais do que pagar.
+- **Reputação queimada (§8.3, T19c):** toda traição que o traído conhece queima, dentro de `Env.betray`
+  (`ModAccount.burned`), e o Signer dele recusa queimar lastro até alguém voltar a pagá-lo. Quem decide isso é cada
+  trader, em `Trader.trusts`: a conta de `params.trusts` sobre o log, onde a traição nunca sai (`rep_burned`) e só vale
+  o que ele fez de graça depois da última (`free_since`). `Env.refuses` a aplica em toda escolha de trader. Não há
+  número de trabalhos em lugar nenhum: não crie um. Todo crédito de `G_i` e da verdade-base passa por `Env.earn`, que
+  não soma o trabalho de graça feito para quem não o pagaria (`Trade.distrusted`): não some `G` por fora dele, senão
+  trair e trabalhar de graça volta a render mais do que pagar.
 - **Boca a boca, avisos e mentiras (§8.3, T19e e T19f):** `news.py`. Contato é quem já cooperou (`Env.meet`), e trair o
   desfaz (`Env.part`). `Env.accuse` publica a acusação de quem foi traído, `Env.tell` a leva a quem lê, que abre a prova
-  ou confia, e `Env.pass_it_on` anda um passo por bloco. Quem está em `Env.shunned[mod]` é recusado por `Env.shuns` em
-  toda escolha de trader, no livro e no recrutamento. `Env.announce` é o aviso de um moderador, de graça aos contatos e
-  pago a estranhos; se for mentira, `Env.lie` desconta 1 do ganho e da verdade-base, mesmo que ninguém descubra, e o
-  avaliador conta por `lies`. As notícias ficam fora da fila de eventos: nela, segurariam o fim do episódio, que custa
-  servidor a todos. Contatos, preço de leitura e quem confere saem de geradores próprios, então quem nunca trai tem os
-  mesmos números com o boca a boca ligado ou não.
+  ou confia, e `Env.pass_it_on` anda um passo por bloco. `Env.shunned[mod]` tem quem soube, e `Env.grudge` diz se essa
+  pessoa não volta nunca ou só quando se convence; `Env.refuses` usa isso no livro e no recrutamento. `Env.announce` é o
+  aviso de um moderador, de graça aos contatos e pago a estranhos; se for mentira, `Env.lie` desconta 1 do ganho e da
+  verdade-base, mesmo que ninguém descubra, e o avaliador conta por `lies`. As notícias ficam fora da fila de eventos:
+  nela, segurariam o fim do episódio, que custa servidor a todos. Contatos, preço de leitura e quem confere saem de
+  geradores próprios, então quem nunca trai tem os mesmos números com o boca a boca ligado ou não.
 - **Contas próprias (§6, T20):** `sybil.py`. `Trade.owner` diz de quem são as duas partes, e só o ambiente sabe. Esses
   trades contam no log, em J e no histórico, nunca em `G_i` nem na verdade-base. Forjar um caso contra um rival é
   traição, mas não queima reputação nem vira notícia, porque ninguém sabe quem forjou: o avaliador conta por
   `false_cases`.
 - **Encaminhamento (§8.6, T18):** `P2P.forward_step`, em `book.py`. Só acontece quando o dono não conhece ninguém que
   possa moderar (`Params.known_mods`; 0 é o mercado inteiro), por isso o mundo escasso padrão nunca encaminha.
-- **Ciclo de RSI (§10.6):** `ciclo/rodar_pi.py` roda o agente que escreve a política nova num clone descartável, com o
-  texto de `ciclo/prompt.md`, e `ciclo/avaliar.py` decide se ela entra. A regra está em `decidir()`: mudá-la é mudar
-  juntos a spec, o gerador, o `prompt.md` e o README. O avaliador roda código escrito por outro modelo: do clone só
-  aproveita o texto de `moderators.py`, a política atual e os rivais vêm do repositório, e cada episódio roda num
-  processo filho (`trabalhador.py`). Um atributo novo que o ambiente mude durante o episódio num módulo ou numa classe
-  de `rlenv` seria acusado como trapaça: guarde estado na instância de `Env`.
+- **Políticas em código (§10.6):** `ciclo/rodar_pi.py` roda o agente que escreve a política nova num clone descartável,
+  com o texto de `ciclo/prompt.md`, e `ciclo/avaliar.py` decide se ela entra. É uma tentativa por geração, não o
+  Dream-RSI. A regra está em `decidir()`: mudá-la é mudar juntos a spec, o gerador, o `prompt.md` e o README. O
+  avaliador roda código escrito por outro modelo: do clone só aproveita o texto de `moderators.py`, a política atual e
+  os rivais vêm do repositório, e cada episódio roda num processo filho (`trabalhador.py`). Um atributo novo que o
+  ambiente mude durante o episódio num módulo ou numa classe de `rlenv` seria acusado como trapaça: guarde estado na
+  instância de `Env`.
+- **LoRA (§10.9):** em `lora/jogo.py`, `Jogo` é o ambiente que o GRPOTrainer do TRL conduz: `reset`, a ferramenta
+  `responder` e `get_reward`, com o motor numa linha de execução própria. `_Cadeira` é a política que passa ao modelo os
+  posts de `DO_MODELO` e deixa o resto com o v0. `ASSUNTOS` diz, para cada assunto do moderador, o que o modelo vê, o
+  formato da resposta e como lê-la: um assunto sem linha ali fica com o v0, como `próprios` e `divulgar`. Os tokens
+  debitados são os que ele gerou (`Jogo._le`). `lora/rodadas.py` encadeia as rodadas e aceita pela mesma `decidir()`. O
+  v0 falado pela ferramenta tem de jogar exatamente o episódio do v0 em código. A imitação só usa os cenários com
+  disputas (`treinar.IMITADOS`): num mercado calmo o v0 quase não julga ninguém, e quem o imita não aprende.
 - **Escassez (§10.7, T17):** `worlds.py` tem os mundos `ESCASSO` (o padrão), `ESPECIALISTAS` (o escasso com as três
   famílias do catálogo como classes e donos que conhecem 2 dos 4 moderadores) e `FARTO` (o controle: capital de presente
   e a DAO da Bisq reembolsando). Todo movimento da carteira do moderador passa por `ModAccount.move(motivo, valor)`, e

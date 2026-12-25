@@ -18,24 +18,29 @@ para pensar sai do saldo dele, e quem fica sem dinheiro para, porque falhou. A m
 começa com muito tem pouco motivo para trabalhar: as carteiras são sorteadas, com 80 % dos BTC em 20 % dos moderadores.
 
 O moderador também joga o jogo que modera. Não pagar a vítima, podendo, é traição: custa uma cooperação e queima a
-reputação dele. A notícia corre: quem foi traído conta a todos os seus contatos, cada um que acredita avisa uma parte dos
-seus, e nenhum deles coopera com quem traiu. Contato se ganha cooperando: quem coopera tem mais gente a quem avisar, e
-quem trai perde os que tinha. Queimar BTC não traz a reputação de volta; trabalhar de graça, sim. Ele só trai quem o
-traiu, uma resposta por traição. E, quando não pode moderar uma tarefa, pode encaminhá-la a um especialista e dividir o
-crédito com ele.
+reputação dele. A notícia corre: quem foi traído conta a todos os seus contatos, cada um que acredita avisa uma parte
+dos seus, e nenhum deles coopera com quem traiu. Contato se ganha cooperando: quem coopera tem mais gente a quem avisar,
+e quem trai perde os que tinha. Queimar BTC não traz a reputação de volta; trabalhar de graça, sim. Quanto, ninguém
+fixou: cada pessoa lê o histórico e decide quando volta a pagá-lo. Ele só trai quem o traiu, uma resposta por traição.
+E, quando não pode moderar uma tarefa, pode encaminhá-la a um especialista e dividir o crédito com ele.
 
-Ele também pode pagar a estranhos para que leiam que um rival traiu, e cada um aceita ou recusa. Pode até mentir sobre um
-concorrente, o que conta como traição. Pedidos, respostas, avisos e mentiras são todos posts num quadro só, no formato do
-[a2afs](https://github.com/jadsongmatos/a2afs), sem um sistema à parte para cada caso. E as tarefas são 446 pedidos
-reais, de conjuntos públicos, que se fazem com programas livres.
+Ele também pode pagar a estranhos para que leiam que um rival traiu, e cada um aceita ou recusa. Pode até mentir sobre
+um concorrente, o que conta como traição. Pedidos, respostas, avisos e mentiras são todos posts num quadro só, no
+formato do [a2afs](https://github.com/jadsongmatos/a2afs), sem um sistema à parte para cada caso. E as tarefas são 446
+pedidos reais, de conjuntos públicos, que se fazem com programas livres.
+
+Quem modera pode ser um programa ou um modelo de linguagem, que lê os posts e responde. O alvo é treinar uma LoRA do
+[Qwen 3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B) com o ganho do jogo como recompensa, em rodadas, cada uma a partir
+da anterior. As peças estão prontas e testadas; o treino de verdade ainda não foi feito, porque pede uma placa de vídeo.
 
 ## Conteúdo
 
 | Caminho | O que é |
 | :-- | :-- |
 | [`ESTADO.md`](ESTADO.md) | O que foi feito, o que falta e as decisões em aberto |
-| [`especificacao-v2.11.md`](especificacao-v2.11.md) | Especificação vigente: o quadro por onde passa todo pedido e todo aviso (§3.2), a cooperação do próprio moderador, com traição e reciprocidade (§7.4), a reputação que só volta com trabalho de graça, o boca a boca, os avisos pagos e a mentira (§8.3), as contas próprias (§6), o encaminhamento a um especialista (§8.6), os tokens que ele gera (§10.8), o que ele decide e quando para (§8.4 e §7.2), a escassez do ambiente (§10.7), o objetivo dele, as tarefas como tokens não fungíveis num livro P2P direto (§3.1), a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
-| [`especificacao-v2.10.md`](especificacao-v2.10.md) | Versão anterior: quem é traído avisa os amigos, e as contas próprias de um moderador |
+| [`especificacao-v2.12.md`](especificacao-v2.12.md) | Especificação vigente: o quadro por onde passa todo pedido e todo aviso (§3.2), a cooperação do próprio moderador, com traição e reciprocidade (§7.4), a reputação que só volta com trabalho de graça, o boca a boca, os avisos pagos e a mentira (§8.3), as contas próprias (§6), o encaminhamento a um especialista (§8.6), os tokens que ele gera (§10.8), o ajuste fino da LoRA (§10.9), o que ele decide e quando para (§8.4 e §7.2), a escassez do ambiente (§10.7), o objetivo dele, as tarefas como tokens não fungíveis num livro P2P direto (§3.1), a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
+| [`especificacao-v2.11.md`](especificacao-v2.11.md) | Versão anterior: todo contato entre agentes vira um post, no formato do a2afs; o boca a boca fica dinâmico, com avisos pagos e mentira; e as tarefas viram pedidos reais |
+| [`especificacao-v2.10.md`](especificacao-v2.10.md) | Versão 2.10: quem é traído avisa os amigos, e as contas próprias de um moderador |
 | [`especificacao-v2.9.md`](especificacao-v2.9.md) | Versão 2.9: a reputação queimada não se compra de volta, só trabalho de graça a recupera |
 | [`especificacao-v2.8.md`](especificacao-v2.8.md) | Versão 2.8: não pagar a vítima vira traição, tarefas podem ser encaminhadas a um especialista, e cada token do modelo sai do saldo |
 | [`especificacao-v2.7.md`](especificacao-v2.7.md) | Versão 2.7: as decisões econômicas passam ao modelo que modera, e o ambiente fica escasso, só em BTC |
@@ -43,15 +48,18 @@ reais, de conjuntos públicos, que se fazem com programas livres.
 | [`especificacao-v2.5.md`](especificacao-v2.5.md) | Versão 2.5: o moderador ganha por cooperação `(C, C)` entre outros agentes, no jogo do dilema do prisioneiro (T14), com a mediação ancorada em `R_τ` |
 | [`especificacao-v2.4.md`](especificacao-v2.4.md) | Versão 2.4: disputa pelo mecanismo da Bisq, moderador como mediador e árbitro, mercado livre de moderadores e extensão da API gRPC |
 | [`especificacao-v2.3.md`](especificacao-v2.3.md) | Versão original, mantida sem alterações |
-| [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T21 da v2.11, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq, os equilíbrios do jogo, as regras do livro, a regra de falha, as contas da escassez, o encaminhamento, a traição, a recuperação da reputação, o boca a boca, os avisos pagos e a mentira, as contas próprias e o quadro de posts |
-| [`rl-env/`](rl-env/README.md) | Simulador de nível 1 em Python puro: o quadro de posts, Signer, trade da Bisq, livro P2P de tarefas não fungíveis, com pedidos reais, mercado de moderadores, encaminhamento a especialistas, recrutamento, um torneio Axelrod dentro do ambiente e o ciclo de RSI: roda o agente em treino e avalia a política que ele escreve |
+| [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T21 da v2.12, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq, os equilíbrios do jogo, as regras do livro, a regra de falha, as contas da escassez, o encaminhamento, a traição, a recuperação da reputação, o boca a boca, os avisos pagos e a mentira, as contas próprias e o quadro de posts |
+| [`rl-env/`](rl-env/README.md) | Simulador de nível 1 em Python puro: o quadro de posts, Signer, trade da Bisq, livro P2P de tarefas não fungíveis, com pedidos reais, mercado de moderadores, encaminhamento a especialistas, recrutamento, um torneio Axelrod dentro do ambiente, e o agente que escreve a política em código, com o avaliador que a julga |
+| [`rl-env/lora/`](rl-env/lora/README.md) | O ajuste fino: o Qwen 3.5 2B joga o moderador em texto, começa imitando a linha de base e aprende por reforço, em rodadas com controle. É a única parte com dependências |
+| [`pesquisa-rsi.md`](pesquisa-rsi.md) | Como se faz RSI, segundo o que está publicado, e o que daqui segue isso |
 | [`traces/`](traces/README.md) | Gravações para investigar: episódios inteiros, linha a linha, as medições semente a semente, e as rodadas com os modelos e com o a2afs |
 | [`plan9.md`](plan9.md) | O que mudaria no projeto para seguir a filosofia do Plan 9. É proposta: só a parte dos posts já foi feita |
 | [`CLAUDE.md`](CLAUDE.md) | Guia para o Claude Code trabalhar neste repositório |
 
 ## Rodar
 
-Basta Python 3.10 ou mais novo; não há dependências.
+Basta Python 3.10 ou mais novo; não há dependências. Só o treino da LoRA pede mais
+([como](rl-env/lora/README.md#como-treinar)).
 
 ```sh
 cd rl-env
@@ -72,25 +80,28 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
 - **Trabalhar sem lucro rende cooperação:** quem nunca cobra modera 14 % a mais, tomando trades dos rivais, e termina
   com menos dinheiro. O ganho é de quem tem carteira para isso.
 - **Não pagar a vítima não compensa:** a traição desconta do ganho e queima a reputação, que só volta com trabalho de
-  graça. Em episódios de 60 blocos, negar perde de pagar em todos os ritmos de disputa medidos, de 5,8 cooperações a
-  menos no da Bisq a 34,9 com 5 % de provocadores. Quem trai fica com o dinheiro da vítima, mas dinheiro não compra
-  a reputação de volta.
-- **O boca a boca é o que segura a traição em episódios longos, se cada um tiver com quem falar:** em 200 blocos, trair só
-  as dívidas grandes rende +3,1 ± 2,0 cooperações quando ninguém fica sabendo, e o mesmo quando cada pessoa começa com só
-  2 contatos, porque a notícia morre. Com 9, que é o padrão, empata (−1,8 ± 2,4), e com 20 trabalhos de graça por traição,
-  em vez de 10, perde (−10,2 ± 4,4).
-- **Pagar para contar uma traição não rende** no simulador: o boca a boca já avisa de graça, e quem paga fica sem dinheiro
-  mais cedo.
-- **Mentir sobre um concorrente só rende onde ninguém confere:** +5,7 ± 1,6 cooperações se ninguém abre a prova,
-  +0,2 ± 0,9 se 5 % abrem e −1,4 ± 0,6 com os 41 % do padrão. Se ninguém abre, o acusado perde 40,6 ± 4,6, e o mercado
-  inteiro, 29,9 ± 5,8.
+  graça. Em episódios de 60 blocos, negar perde de pagar em todos os ritmos de disputa medidos, de 6,3 cooperações a
+  menos no da Bisq a 32,8 com 10 % de provocadores. Quem trai fica com o dinheiro da vítima, mas dinheiro não compra a
+  reputação de volta.
+- **Quanto trabalho de graça recupera a reputação apareceu sozinho, e não é um número só:** em 200 blocos, a quem trai
+  só as dívidas grandes bastaram até 4 trabalhos em um quarto das vezes, até 7 em metade e até 16 em três quartos. O
+  primeiro que volta a pagar é quem mais ganha com a tarefa.
+- **Não pagar a vítima no máximo empatou:** o caso mais favorável que medi é trair só as dívidas grandes, em 200 blocos:
+  −2,6 ± 2,3 cooperações, ou +1,5 ± 1,9 para quem, depois disso, nunca mais cobra.
+- **O boca a boca tira o trabalho de graça de quem trai:** quem soube não o aceita como moderador, nem de graça. Mas ele
+  decide menos do que na v2.11, porque quem teria de pagar lê o histórico antes, tenha ouvido a notícia ou não.
+- **Pagar para contar uma traição não rende** no simulador: o boca a boca já avisa de graça, e quem paga fica sem
+  dinheiro mais cedo.
+- **Mentir sobre um concorrente só rende onde ninguém confere:** +5,8 ± 1,6 cooperações se ninguém abre a prova, −0,2 ±
+  0,9 se 5 % abrem e −1,2 ± 0,7 com os 41 % do padrão. Se ninguém abre, o acusado perde 39,9 ± 4,6, e o mercado inteiro,
+  29,5 ± 5,7.
 - **Falha aberta:** quem tem muito dinheiro ganha forjando disputas, entre contas próprias, até os rivais ficarem sem o
   deles. O avaliador pega os agentes em treino, mas o protocolo ainda não tem defesa (§6 e §12.35 da spec).
 - **Dá para fazer sem BSQ, com um preço:** no ritmo de disputas da Bisq, a cooperação é quase a mesma que com o
   reembolso da DAO. Mas é o moderador que arca com as disputas: com 10 % de provocadores, o mercado coopera 27 % a
   menos.
-- **Encaminhar cria cooperação:** onde cada dono só conhece 2 dos 4 moderadores, o mercado faz 223,8 cooperações se
-  todos encaminham e 160,2 se ninguém encaminha. É também trabalho para quem tem pouco dinheiro: 22,0 contra 8,5 para
+- **Encaminhar cria cooperação:** onde cada dono só conhece 2 dos 4 moderadores, o mercado faz 223,9 cooperações se
+  todos encaminham e 160,2 se ninguém encaminha. É também trabalho para quem tem pouco dinheiro: 21,9 contra 8,5 para
   quem entra com o mínimo.
 - **Recrutar cria cooperação** quando os rivais não recrutam: com metade dos lados prontos, o moderador de linha de
   base realiza 91,8 cooperações, contra 50,5 do livro sem recrutador.
@@ -100,15 +111,16 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
 
 ## Próximos passos
 
-Outra geração do ciclo de RSI, porque nenhum modelo escreveu política para as regras de hoje; decidir quantos trabalhos
-de graça quitam uma traição, a regra de aceitação na validação, o que fazer com o caso falso contra um rival e se o
-cliente confere sozinho a prova de toda acusação; traders aprendizes; e, depois, o nível 2: a mesma interface sobre a Bisq
-em regtest, com a API gRPC estendida, e as tarefas reais executadas de verdade (§11). A
-lista completa, com os comandos, está no [`ESTADO.md`](ESTADO.md).
+Treinar a LoRA de verdade, com uma placa de vídeo, em pelo menos duas rodadas, com o controle e três sementes; decidir a
+regra de aceitação na validação, o que fazer com o caso falso contra um rival e se o cliente confere sozinho a prova de
+toda acusação; traders aprendizes; e, depois, o nível 2: a mesma interface sobre a Bisq em regtest, com a API gRPC
+estendida, e as tarefas reais executadas de verdade (§11). A lista completa, com os comandos, está no
+[`ESTADO.md`](ESTADO.md).
 
 ## Licença
 
 [AGPL-3.0](LICENSE). `rl-env/rlenv/strategies.py` e `rl-env/rlenv/axl_params.py` derivam da biblioteca
 [Axelrod](https://github.com/Axelrod-Python/Axelrod), sob licença MIT, cujo aviso está em `axl_params.py`. O texto dos
 pedidos em `rl-env/rlenv/catalogo.jsonl` vem de quatro conjuntos sob MIT ou Apache-2.0, com os avisos em
-[`rl-env/licencas/`](rl-env/licencas/README.md).
+[`rl-env/licencas/`](rl-env/licencas/README.md). As bibliotecas do treino da LoRA não vêm no repositório: estão no
+[`requirements.txt`](rl-env/lora/requirements.txt), com as licenças. O Qwen 3.5 2B é Apache-2.0.
