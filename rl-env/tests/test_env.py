@@ -119,6 +119,14 @@ class TestEngineRules(unittest.TestCase):
             self.assertEqual(env.acc_of["m"].offer is not None, offered)
             self.assertEqual(env.log.count("signer_refused") > 0, not offered)
 
+    def test_refusing_to_mediate_is_like_silence(self):
+        """M_i pode recusar a mediação, por escrito ou calado: a disputa vai à DPT, e ele ainda deve o veredito."""
+        for answer, state in ((False, "rejected"), (None, "canceled")):
+            pol = type("Recusa", (V0,), dict(mediate=lambda self, me, case, answer=answer: answer))(fee_bp=0)
+            env, tr, _ = run_one(pol, Forced(), Forced(deliver=False))
+            self.assertEqual((tr.outcome, tr.verdict, tr.paid), ("DPT", "A", True))
+            self.assertEqual([p.state for p in env.posts if (p.what, p.kind) == ("mediar", "brief")], [state])
+
     def test_ground_truth_needs_surplus(self):
         params = dataclasses.replace(P0, mining_fee=5_000)       # c_r >= c_ref: w = 1
         env, tr, _ = run_one(V0(fee_bp=0), Trader(), Trader(), params=params, u=V // 2, c=V)

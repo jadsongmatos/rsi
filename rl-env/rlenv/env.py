@@ -463,14 +463,14 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         if not tr.delivered:
             tr.brief.state = "failed"
         med, prop = self.ask(self.name(tr, opener), tr.acc, "mediar", self._case(tr.task, tr.offer, tr), ref=tr.brief)
-        if prop is not None:
+        if prop:
             try:
                 check_proposal_form(self.p, V, d, lam, *prop)     # Signer de M_i: só a forma
             except Refused as e:
                 self.log.emit(self.turn, "signer_refused", mod, tid=tr.tid, rule=e.rule)
                 prop = None
         self.reply(med, prop)
-        if prop is None:                                          # silêncio, inclusive o de quem ficou sem dinheiro
+        if not prop:                                              # recusa ou silêncio, até o de quem ficou sem dinheiro
             return self.at(tr.t_conf + self.p.t_lock, self._on_lock, tr)
         winner, amt = prop
         a_amt = amt if winner == "A" else pot(V, d) - amt
