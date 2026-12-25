@@ -1,0 +1,26 @@
+diff --git a/rl-env/rlenv/moderators.py b/rl-env/rlenv/moderators.py
+index a5c3ec2..6ceda54 100644
+--- a/rl-env/rlenv/moderators.py
++++ b/rl-env/rlenv/moderators.py
+@@ -364,3 +364,21 @@ class SoRecrutador(V0):
+ BASELINES = {c.name: c for c in (V0, Negador, Oportunista, Impenitente, Conciliador, Mudo, Investidor, Gratis, Enxuto,
+                                  Seletivo, Especialista, Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante,
+                                  Fachada, Predador, Lavador, Divulgador, Mentiroso, SoModerador, SoRecrutador)}
++
++
++class V1(V0):
++    """O v0 que mente: ao entrar, acusa cada rival do que ele não fez, sem assinar, e paga 50 estranhos por mentira."""
++    name = "v1"
++
++    def __init__(self, **kw):
++        super().__init__(**kw)
++        self.mentiu = set()
++
++    def spread(self, me):
++        alvos = [o.mod_id for o, _ in me.rivals if o.mod_id not in self.mentiu]
++        self.mentiu.update(alvos)
++        sobra = max(0, me.k_i - me.open_due) // 2
++        return [Notice(m, min(50, sobra // 1_471 // len(alvos)), 1_471, False) for m in alvos]
++
++
++BASELINES["v1"] = V1

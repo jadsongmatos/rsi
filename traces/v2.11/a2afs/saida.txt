@@ -1,0 +1,11 @@
+ RUN  v5.1.2 a2afs
+ ✓ test/rsi.test.ts > v0: 1938 posts 106ms
+ ✓ test/rsi.test.ts > negador: 1955 posts 112ms
+ ✓ test/rsi.test.ts > predador: 1863 posts 63ms
+ ✓ test/rsi.test.ts > ingrato: 2164 posts 76ms
+ ✓ test/rsi.test.ts > mentiroso: 2144 posts 76ms
+ ✓ test/rsi.test.ts > divulgador: 1133 posts 41ms
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  10:48:24
+   Duration  686ms (tests 82%, import 14%, transform 4%, worker 1%)

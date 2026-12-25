@@ -1,6 +1,8 @@
 # Gravações para investigar
 
-São registros: não se editam. O motor é o do commit `bd8f1dc`, e `rl-env/rlenv` não mudou desde então.
+São registros: não se editam. **As da versão atual estão em [`v2.11/`](v2.11/README.md).** As desta página são da v2.10, com
+o motor do commit `bd8f1dc`. Para refazê-las, use o motor daquela versão (`git worktree add ../rsi-v2.10 ace1061`) e rode os
+comandos de lá.
 
 | Pasta | O que tem | Como foi feita |
 | :-- | :-- | :-- |
@@ -73,7 +75,7 @@ RL_ENV=../rsi-dpt/rl-env python3 traces/medicoes/medir.py ../dpt-de-novo dpt
 
 `neutra` é igual ao `v0`; `nega` nunca paga a vítima; `dose` só paga a dívida que cabe em 20 % da carteira; `forja` abre
 casos contra os rivais; `glm` é a oferta que o GLM escreveu na v2.6; `gratis` nunca cobra; `folga` só cobra com menos de
-0,10 BTC na carteira; `inkling` é a do Inkling 2 Mini, a primeira escrita para as regras atuais: taxa zero, e lastro
+0,10 BTC na carteira; `inkling` é a do Inkling 2 Mini, a primeira escrita para as regras da v2.10: taxa zero, e lastro
 mínimo com menos de 0,20 BTC; `inkling-so-lastro` é a mesma com a taxa do `v0`, para separar os dois efeitos. Todas
 foram reprovadas: o motivo está no fim de cada `.md`. A `folga` caiu por uma parada a mais, 53 contra 52 em 240
 episódios (§12.26 da spec). As sementes da `folga` e das duas `inkling` são outras; o relatório diz quais.
@@ -86,7 +88,7 @@ pi: as mensagens do modelo, os comandos que ele rodou e o que responderam.
 | Arquivo | O que é |
 | :-- | :-- |
 | `v2.6-glm.jsonl.gz` | 19/12, GLM 5.3 Flash: 19 respostas e 9 quedas de conexão em 125 min. Escreveu a política de `v2.6-glm-politica.patch` a partir de `v2.6-prompt.md`. O contêiner reiniciou antes do resumo dele |
-| `v2.6-glm-avaliacao.md` | O avaliador da época, que aceitou essa política. O de hoje a reprova: [`avaliador/glm.md`](avaliador/glm.md) |
+| `v2.6-glm-avaliacao.md` | O avaliador da época, que aceitou essa política. O da v2.10 a reprova: [`avaliador/glm.md`](avaliador/glm.md) |
 | `v2.6-nemotron.jsonl.gz` | 19/12, Nemotron 3 Ultra: 12 respostas em 10 min, parado para trocar de modelo |
 | `v2.9-glm.jsonl.gz` | 24/12, GLM 5.3 Flash: 4 respostas e 9 quedas em 61 min. Não escreveu política |
 | `v2.10-glm-1.jsonl.gz`, `v2.10-glm-2.jsonl.gz` | 24/12, GLM 5.3 Flash: nenhuma resposta em 5 tentativas. Na primeira o contêiner reiniciou; a segunda eu parei |
