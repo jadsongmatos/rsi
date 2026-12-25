@@ -33,6 +33,8 @@ Depois, o mesmo com `--semente 1` e `--semente 2`. Com menos do que três sement
 - **O que cada pasta guarda:** o adaptador, `episodios.jsonl` (cada episódio com a conversa inteira), `passos.json` (a
   trajetória do treino) e `rodada.json` (argumentos, versões e commit). `rodadas.json` tem todas as rodadas, com as
   recusadas.
+- **Se cair no meio,** repita o mesmo comando de `lora.rodadas`: o que terminou não roda de novo, e só a etapa interrompida
+  recomeça. No Colab, deixe a pasta no Google Drive, que o resto some com a sessão.
 - **Placa pequena:** diminua `--grupo` e `--tokens`. Cada passo gera o grupo inteiro e propaga um episódio por vez.
 - **Placa antiga**, como a T4 do Colab gratuito: ela não faz bfloat16 em hardware, e o PyTorch emula, mais devagar. É o
   que está no código dele; não testei em placa nenhuma.

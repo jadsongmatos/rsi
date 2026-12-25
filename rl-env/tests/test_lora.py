@@ -1,8 +1,10 @@
 import json
 import os
+import subprocess
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 from ciclo.avaliar import CENARIOS, decidir
 from lora import rodadas, treinar
@@ -248,6 +250,33 @@ class TestTreino(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "já tem episódios"):
                 treinar.main(["--saida", d])
             self.assertEqual(os.listdir(d), ["episodios.jsonl"])
+
+    def test_the_same_command_resumes_an_interrupted_loop(self):
+        """Quem cai no meio repete o comando: o que terminou não roda de novo, e o que ficou pela metade recomeça."""
+        feitos = []
+
+        def processo(cmd, check):
+            a = treinar.argumentos(cmd[3:])
+            feitos.append(os.path.basename(a.saida))
+            os.makedirs(a.saida)                                        # falharia com os restos ainda no lugar
+            with open(os.path.join(a.saida, "episodios.jsonl"), "w", encoding="utf-8") as fh:
+                fh.write(json.dumps(dict(fase="validação" if a.validar else "treino", seed=len(feitos))) + "\n")
+            if len(feitos) == 1:
+                raise subprocess.CalledProcessError(1, cmd)
+            with open(os.path.join(a.saida, "rodada.json"), "w", encoding="utf-8") as fh:
+                json.dump(vars(a), fh)
+        with tempfile.TemporaryDirectory() as d, mock.patch("lora.rodadas.subprocess.run", processo):
+            saida = os.path.join(d, "rodada-1")
+            treina, valida = rodadas.chamar(["--passos", "2"], 0)
+            with self.assertRaises(subprocess.CalledProcessError):
+                treina(saida, None, 1)
+            for _ in range(2):
+                treina(saida, None, 1)
+                self.assertEqual(valida(saida, 1), [dict(fase="validação", seed=3)])
+            self.assertEqual(feitos, ["rodada-1", "rodada-1", "validação-1"])
+            self.assertEqual(sorted(os.listdir(d)), ["rodada-1", "rodada-1.interrompida-1"])    # nada se apaga
+            with self.assertRaisesRegex(SystemExit, "outros argumentos.*passos"):
+                rodadas.chamar(["--passos", "3"], 0)[0](saida, None, 1)
 
     def rodar(self, forca, **kw):
         """O laço com um modelo de mentira, em que cada adaptador vale o ganho `forca(rodada, de onde partiu)`."""

@@ -305,6 +305,8 @@ test_the_control_always_starts_from_the_beginning (tests.test_lora.TestTreino.te
 O controle gasta o mesmo e não encadeia: é o proponente congelado em v0 do §7.3. ... ok
 test_the_imitation_shows_every_kind_of_decision (tests.test_lora.TestTreino.test_the_imitation_shows_every_kind_of_decision)
 Num mercado calmo o v0 quase só aceita casos. Quem o imita precisa ver disputas, julgadas dos dois jeitos, e ... ok
+test_the_same_command_resumes_an_interrupted_loop (tests.test_lora.TestTreino.test_the_same_command_resumes_an_interrupted_loop)
+Quem cai no meio repete o comando: o que terminou não roda de novo, e o que ficou pela metade recomeça. ... ok
 test_training_never_plays_validation_seeds (tests.test_lora.TestTreino.test_training_never_plays_validation_seeds) ... ok
 test_two_runs_never_share_a_folder (tests.test_lora.TestTreino.test_two_runs_never_share_a_folder)
 O registro só cresce: treinar de novo na mesma pasta misturaria os episódios de duas rodadas. ... ok
@@ -532,6 +534,6 @@ test_the_same_episode_gives_the_same_bytes (tests.test_trace.TestTrace.test_the_
 test_the_wallet_closes_line_by_line (tests.test_trace.TestTrace.test_the_wallet_closes_line_by_line) ... ok
 
 ----------------------------------------------------------------------
-Ran 419 tests in 88.908s
+Ran 420 tests in 63.084s
 
 OK
