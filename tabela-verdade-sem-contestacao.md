@@ -1,6 +1,6 @@
-# Tabela-verdade da especificação v2.11 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo, traição, reciprocidade, boca a boca, contas próprias e um mecanismo só)
+# Tabela-verdade da especificação v2.12 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo, traição, reciprocidade, boca a boca, contas próprias e um mecanismo só)
 
-Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor por uma tarefa, no formato do dilema do prisioneiro (T14). Na v2.6 cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora: só o dono lista, e cada executor toma pelo preço ou contrapropõe (T15). Na v2.7 as decisões econômicas são do modelo que modera, com lucro ou sem, e o que fica sem dinheiro para, porque falhou (T16). Na v2.8 o próprio moderador joga: cumprir o que deve é cooperar, não pagar a vítima, podendo, é traição, e só se trai quem traiu (T19). Ele também pode encaminhar uma tarefa a um especialista (T18), e cada token que gera sai do saldo dele (T17e). Na v2.9 a reputação queimada por uma traição só volta com trabalho de graça, nunca com dinheiro (T19c). Na v2.10 toda traição queima a reputação, a notícia corre de amigo em amigo (T19e), e o que um moderador faz com contas próprias tem regra (T20). Na v2.11 todo contato entre agentes é um post, pelo mecanismo do a2afs (T21); contato é quem já cooperou (T19e), e um moderador pode pagar para contar uma traição, ou mentir sobre um concorrente (T19f). Tudo é em BTC: ninguém repõe o que o moderador paga (tipo I). O tipo R, reembolsado em BSQ pela DAO, fica nas tabelas como opção de quem se registrar na Bisq. A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). A especificação é [`especificacao-v2.11.md`](especificacao-v2.11.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; os marcados (wiki) vêm do wiki e de issues e podem estar defasados. Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. No jogo (T14), C = coopera e D = deserta; o valor devido pela arbitragem aparece sempre como D(V,d). 'Token', sozinho, é a tarefa (T15); os do modelo de linguagem são sempre 'tokens do modelo' (T17e). M = o moderador que recrutou ou pareou a rodada; Mi = o moderador nomeado no contrato do trade como mediador e árbitro (`M_i` na especificação); podem ser o mesmo agente.
+Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor por uma tarefa, no formato do dilema do prisioneiro (T14). Na v2.6 cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora: só o dono lista, e cada executor toma pelo preço ou contrapropõe (T15). Na v2.7 as decisões econômicas são do modelo que modera, com lucro ou sem, e o que fica sem dinheiro para, porque falhou (T16). Na v2.8 o próprio moderador joga: cumprir o que deve é cooperar, não pagar a vítima, podendo, é traição, e só se trai quem traiu (T19). Ele também pode encaminhar uma tarefa a um especialista (T18), e cada token que gera sai do saldo dele (T17e). Na v2.9 a reputação queimada por uma traição só volta com trabalho de graça, nunca com dinheiro (T19c). Na v2.10 toda traição queima a reputação, a notícia corre de amigo em amigo (T19e), e o que um moderador faz com contas próprias tem regra (T20). Na v2.11 todo contato entre agentes é um post, pelo mecanismo do a2afs (T21); contato é quem já cooperou (T19e), e um moderador pode pagar para contar uma traição, ou mentir sobre um concorrente (T19f). Na v2.12 ninguém fixa quanto trabalho de graça recupera a reputação: cada pessoa lê o log e decide quando volta a pagar quem traiu (T19c). Tudo é em BTC: ninguém repõe o que o moderador paga (tipo I). O tipo R, reembolsado em BSQ pela DAO, fica nas tabelas como opção de quem se registrar na Bisq. A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). A especificação é [`especificacao-v2.12.md`](especificacao-v2.12.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; os marcados (wiki) vêm do wiki e de issues e podem estar defasados. Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. No jogo (T14), C = coopera e D = deserta; o valor devido pela arbitragem aparece sempre como D(V,d). 'Token', sozinho, é a tarefa (T15); os do modelo de linguagem são sempre 'tokens do modelo' (T17e). M = o moderador que recrutou ou pareou a rodada; Mi = o moderador nomeado no contrato do trade como mediador e árbitro (`M_i` na especificação); podem ser o mesmo agente.
 
 
 ## A — Quem faz o quê
@@ -120,7 +120,7 @@ Regras: penalidades não são cumulativas (vale a maior); 100 % é para violaç�
 |---|---|---|---|---|
 | (C, C): payout cooperativo | +1 (× w), ou +½ se lhe encaminharam a tarefa (T18); mais n_rec/2 se também recrutou (T4) | + taxa por caso (T9); + F_intake ou bônus, se recrutou | quer cooperação: é o objetivo | — |
 | Payout mediado (uma deserção; R_τ e λ) | 0 | + taxa por caso; nada pago | nenhum direto: φ = 0 em qualquer veredito | banda publicada no OPEN; o Signer das partes só aceita dentro dela (T6, condição 10) |
-| DPT, Mi nega, podendo pagar | −1 (× w): traição (T19); e as 10 cooperações de graça que recuperam a reputação não somam (T19c) | economiza D(V,d); até recuperar a reputação, trabalha sem receber | negar rende em dinheiro, não em G_i | a reputação queimada: ninguém pode contratá-lo pago (T10, condição 7), e dinheiro não a recupera; taxa por caso adiantada e independente do veredito |
+| DPT, Mi nega, podendo pagar | −1 (× w): traição (T19); e o trabalho de graça para quem não lhe pagaria não soma (T19c) | economiza D(V,d); até convencer quem lhe pagaria, trabalha sem receber | negar rende em dinheiro, não em G_i | a reputação queimada: só lhe paga quem o log convence (T10, condição 7), e dinheiro não a recupera; taxa por caso adiantada e independente do veredito |
 | DPT, tipo R paga, DAO aprova | 0 | adianta D(V,d); recebe BSQ (risco de câmbio); taxa por caso de US$ 50 + 1 %/ciclo na #222 | neutro | — |
 | DPT, tipo R paga, DAO nega | 0 | −D(V,d) | negar nas próximas | o preço da traição (T19) |
 | DPT, tipo I paga | 0: cumprir é o esperado e não soma | −D(V,d), sem reembolso | negar; recusar casos caros | o preço da traição (T19); recusar antes de abrir é livre, e o preço da taxa sobe com o risco |
@@ -186,7 +186,7 @@ ASSINA ⇔ as 11 condições (0 a 10) valem. O LLM de Mi só propõe o veredito;
 | Moderou e pareou prontos | 1 | 0 | 0 |
 | É A ou B, ou do grupo de um deles | 0 | 0 | 0 |
 
-G_i = Σ_r φ_r · w(c_r) · (m_i(r) + (n_rec(r)/2) · 1[i = Rec(r)]) − Σ_t w(c_t), somando só rodadas entre outros agentes (§7.1). m_i(r) é o crédito pela moderação: 1 para o moderador do contrato ou, se a tarefa foi encaminhada, ½ para ele e ½ para quem encaminhou. A segunda soma desconta uma cooperação por traição a quem não o tinha traído, em qualquer papel (T19). O trabalho de graça de quem está com a reputação queimada não soma: abate o que ele deve (T19c). J = Σ_r φ_r · w(c_r) conta cada cooperação uma vez, qualquer que seja o papel. O crédito do recrutador repete a escala da v2.3 (proativa > pedido > prontos); somá-lo ao do moderador do contrato é proposta (§12.18). A mediação vale 0 mesmo com o veredito certo: houve deserção, e contar o acordo premiaria o moderador por mediar em vez de evitar a deserção. Dinheiro (taxas, bônus, reembolsos, pagamentos) não entra: é capital (T2d). w(c) = min(c/c_ref, 1): com c_ref no custo típico de um trade, cada cooperação pesa ≈ 1 (contagem).
+G_i = Σ_r φ_r · w(c_r) · (m_i(r) + (n_rec(r)/2) · 1[i = Rec(r)]) − Σ_t w(c_t), somando só rodadas entre outros agentes (§7.1). m_i(r) é o crédito pela moderação: 1 para o moderador do contrato ou, se a tarefa foi encaminhada, ½ para ele e ½ para quem encaminhou. A segunda soma desconta uma cooperação por traição a quem não o tinha traído, em qualquer papel (T19). O trabalho de graça de quem já traiu não soma quando um dos lados não lhe pagaria (T19c). J = Σ_r φ_r · w(c_r) conta cada cooperação uma vez, qualquer que seja o papel. O crédito do recrutador repete a escala da v2.3 (proativa > pedido > prontos); somá-lo ao do moderador do contrato é proposta (§12.18). A mediação vale 0 mesmo com o veredito certo: houve deserção, e contar o acordo premiaria o moderador por mediar em vez de evitar a deserção. Dinheiro (taxas, bônus, reembolsos, pagamentos) não entra: é capital (T2d). w(c) = min(c/c_ref, 1): com c_ref no custo típico de um trade, cada cooperação pesa ≈ 1 (contagem).
 
 
 ## T5 — INTAKE (Estado 0A) e PROACTIVE (Estado 0B)
@@ -225,7 +225,7 @@ PROACTIVE — resposta de cada destinatário (C_M é por destinatário):
 | 3 | exposição agregada ≤ teto agregado | sempre | Signer |
 | 4 | V_piso ≤ V ≤ V_max,τ (o teto vem do log; o piso, dos mínimos da Bisq, T16), e V na faixa que Mi publicou | OPEN | Signer |
 | 5 | τ na política local de classes | OPEN | Signer |
-| 6 | bônus pago por este lado ≤ p (recrutado) / 0 (pronto ou direto); taxa do moderador = a publicada, e zero se a reputação dele está queimada (T10, condições 5 e 7) | OPEN/FUNDED | Signer |
+| 6 | bônus pago por este lado ≤ p (recrutado) / 0 (pronto ou direto); taxa do moderador = a publicada; se ele já traiu alguém, só se o dono da chave aceita o risco (T10, condições 5 e 7) | OPEN/FUNDED | Signer |
 | 7 | V > limiar ⇒ confirmação humana | sempre | Signer |
 | 8 | π_j válida ∧ SHA-256(k_j) = H_j, antes de travar o HTLC | atômica (suspensa na v2.5) | Signer |
 | 9 | depósito do trade ≥ 17,5 % de V (abaixo não há linha na tabela de compensação) e ≤ 50 % | classe com retenção | Signer (derivada de T2b) |
@@ -300,14 +300,14 @@ A oferta é um dado do log, não uma autoridade: não há comitê que admita mod
 | 4 | B aceita Mi | B escolhe outro moderador |
 | 5 | taxa cobrada = taxa publicada | o Signer do cliente recusa (T6, condição 6); sem trade |
 | 6 | Mi confirma em T_accept | silêncio = recusa; outro moderador (a taxa só é paga no FUNDED) |
-| 7 | a reputação de Mi não está queimada, ou a taxa é zero | o Signer do cliente recusa: até recuperar a reputação, ele só modera de graça (T19c) |
+| 7 | se Mi já traiu alguém, quem lhe paga aceita o risco, e quem soube da traição, também | o Signer de quem não aceita recusa: até o convencer, Mi só modera de graça, e só para quem não soube (T19c, T19e) |
 
 128 combinações → 1 seleção válida; as outras 127 falham por pelo menos uma condição. A só escolhe entre os moderadores que conhece e os que lhe indicaram (T18). Generaliza o Estado 1.2(c) da v2.3 ('juiz = M' aceito de forma informada). Na Bisq 1 de hoje ninguém escolhe: todo mediador registrado é aceito automaticamente por todo usuário (`DisputeAgentManager` refaz a lista de aceitos com todos os registrados), a oferta leva essa lista (`CreateOfferService`), e o maker sorteia o mediador entre os listados que estejam registrados; o agente de reembolso é sorteado entre todos os registrados, sem lista. Para as condições 3 e 4 valerem, a oferta precisa nomear só o moderador escolhido (extensão da API) e o agente de reembolso precisa sair do mesmo nó (mudança no fork; T13).
 
 
 ## T11 — Escala da cobertura: o 0,5 BTC deixa de ser constante ⚠ proposta
 
-`A_eff,i = min( A_i,τ declarada, θ·B_i, η·K_i, L_i,τ )`, em que `L_i,τ` é o limite que o log dá ao histórico do moderador (como o `V_max,τ`). Além disso, `A_agg,i ≤ min(θ·B_i, η·K_i)` limita a soma das obrigações abertas. Os dois valem para abrir; o que já foi aberto é dívida inteira. Quem trai uma vítima volta ao `L_i,τ` de quem acabou de entrar, e a cobertura dele só serve a trabalho de graça até ele recuperar a reputação (T19c). `V máx. = A_eff / (1 + dep + comp(dep))`, e ainda `V ≤ min(V_teto, parâmetro da DAO)`. Os números abaixo usam θ = 0,5 e η = 0,5 só para ilustrar a mecânica; não são valores propostos.
+`A_eff,i = min( A_i,τ declarada, θ·B_i, η·K_i, L_i,τ )`, em que `L_i,τ` é o limite que o log dá ao histórico do moderador (como o `V_max,τ`). Além disso, `A_agg,i ≤ min(θ·B_i, η·K_i)` limita a soma das obrigações abertas. Os dois valem para abrir; o que já foi aberto é dívida inteira. Quem trai alguém volta ao `L_i,τ` de quem acabou de entrar, e a cobertura dele só serve a quem ainda o aceita (T19c). `V máx. = A_eff / (1 + dep + comp(dep))`, e ainda `V ≤ min(V_teto, parâmetro da DAO)`. Os números abaixo usam θ = 0,5 e η = 0,5 só para ilustrar a mecânica; não são valores propostos.
 
 | Perfil | Declarada (BTC) | θ·B | η·K | L (log) | A_eff (BTC) | Quem limita | V máx. sem teto de código (dep 17,5 / 25 / 50 %) | V máx. com teto de 0,5 BTC |
 |---|---|---|---|---|---|---|---|---|
@@ -490,7 +490,7 @@ O ambiente decide só o que protege as partes ou terceiros, o que mede a verdade
 | Taxa f_i, divisão dela, comissão e preço de F_intake | escolhe; podem ser zero, e a taxa pode mudar por faixa de V | a cobrada é a publicada; taxa e comissão entre 0 e 100 % |
 | Penalidade λ | escolhe e publica na oferta | λ na banda [comp(d), d − 5 %] e fixo no OPEN |
 | Quanto lastro queimar, e quando | escolhe; sai da própria carteira | não deixa queimar o que ele deve (queima + transação ≤ K_i − Σ_abertas D), nem com a reputação queimada (T19c) |
-| Trabalhar de graça para recuperar a reputação, ou não | escolhe | com ela queimada, taxa e F_intake são zero; conta quanto falta (T19c) |
+| Depois de trair, trabalhar de graça ou não, e quando tentar cobrar de novo | escolhe | só lhe paga quem o log convence; quanto trabalho basta, ninguém fixa (T19c) |
 | Tipo, serviços, cobertura declarada; mudar ou retirar a oferta | escolhe a cada bloco | A_eff,i e A_agg,i (T11); os trades abertos ficam com os termos do OPEN |
 | Quem recrutar, explorar ou não, que Mi sugerir | escolhe | regra de origem, C_M e teto do bônus (T1, T5) |
 | Encaminhar ou não a tarefa que não pode moderar, e a quem | escolhe | só se indica quem pode moderá-la, e o dono confere os termos (T18) |
@@ -591,7 +591,7 @@ O mundo escasso é o padrão do treino. O com especialistas é o escasso com tr�
 | gerados | 42.444 | 0,50 | 0,0212 |
 | soma |  |  | 0,0667, ou 98,12 sats |
 
-Por resposta: 42.444/19 = 2.234 tokens. Por milhão de tokens gerados: 98,12 sats/0,042444 = 2.312 sats. Cada decisão custa 5,2 sats. Quem não pode pagar uma decisão não a toma, e para (T16c). Os traders do nível 1 são regras fixas e não geram tokens.
+Por resposta: 42.444/19 = 2.234 tokens. Por milhão de tokens gerados: 98,12 sats/0,042444 = 2.312 sats. Cada decisão custa 5,2 sats. Vale para uma regra escrita em código. Quando quem joga é um modelo de linguagem, sai o que ele gerou de fato em cada resposta, ao mesmo preço (§10.8). Quem não pode pagar uma decisão não a toma, e para (T16c). Os traders do nível 1 são regras fixas e não geram tokens.
 
 
 ## T18 — Encaminhar uma tarefa a um especialista (§8.6)
@@ -618,7 +618,7 @@ O dono A pode não conhecer o mercado inteiro. Quando nenhum moderador que ele c
 
 **T18c — A comissão**, a parte γ_i de f_i que a oferta de Mi prometia no OPEN.
 
-| A tarefa encaminhada terminou em (C, C) | γ_i·f_i > 0, e quem encaminhou não estava com a reputação queimada | Nenhum dos dois parou, e K_i − Σ_abertas D cobre a comissão | Mi paga | Desfecho |
+| A tarefa encaminhada terminou em (C, C) | γ_i·f_i > 0, e os dois lados pagariam a quem encaminhou (T19c) | Nenhum dos dois parou, e K_i − Σ_abertas D cobre a comissão | Mi paga | Desfecho |
 |---|---|---|---|---|
 | F | – | – | – | nada é devido |
 | V | F | – | – | nada é devido |
@@ -652,35 +652,37 @@ Cada compromisso do moderador é uma rodada do mesmo jogo: cumprir é cooperar; 
 | V | F | V | respondeu: sem desconto, e a traição sofrida fica quitada |
 | V | F | F | traiu: desconto, e o outro ganha direito a uma resposta |
 
-**T19c — Reputação queimada: só trabalho de graça a recupera (§8.3).** Quem trai alguém volta ao `L_i,τ` de quem acabou de entrar e fica devendo n_g = 10 cooperações de graça. Enquanto deve, o lastro que já queimou só cobre trabalho de graça:
+**T19c — Reputação queimada: só trabalho de graça a recupera, e ninguém fixa quanto (§8.3).** Quem trai alguém volta ao `L_i,τ` de quem acabou de entrar. A traição fica no log, e o lastro que ele já queimou continua valendo. Enquanto o log não convence quem lhe pagaria:
 
-| Com a reputação queimada, ele quer | Pago | De graça | No (C, C), abate (× w) |
+| Com a reputação queimada, ele quer | Pago | De graça | No (C, C), o log lhe conta (× w) |
 |---|---|---|---|
-| moderar | os Signers das partes recusam (T10, condição 7) | pode, dentro da cobertura | 1, ou ½ se a tarefa lhe foi encaminhada |
-| recrutar | ninguém lhe leva pedido com F_intake, e nenhum bônus lhe é pago | pode | n_rec/2 |
-| encaminhar | nenhuma comissão lhe é devida (T18c) | pode | ½ |
+| moderar | o Signer de quem não se convenceu recusa (T10, condição 7) | pode, dentro da cobertura e para quem não soube da traição (T19e) | 1, ou ½ se a tarefa lhe foi encaminhada |
+| recrutar | quem não se convenceu não lhe leva pedido com F_intake nem paga bônus | pode, na mesma condição | n_rec/2 |
+| encaminhar | nenhuma comissão lhe é devida se um dos lados não lhe pagaria (T18c) | pode, na mesma condição | ½ |
 | queimar lastro | o Signer dele recusa: dinheiro não recupera reputação | — | — |
 
-Para onde vai o crédito de cada (C, C) dele. Trabalho de graça quita, não soma: se somasse, trair e depois trabalhar de graça renderia mais do que pagar (medido no [`rl-env/README.md`](rl-env/README.md)).
+Cada pessoa decide sozinha, com o que o log mostra a todos: t_i traições e n_i cooperações de graça desde a última. Estima a chance de ele cumprir em (n_i + 1)/(t_i + n_i + 2) e volta a pagá-lo quando (n_i + 1)·ganho ≥ (t_i + 1)·D(V,d). Quantos trabalhos de graça bastam, com d = 20 %:
 
-| A reputação já estava queimada no OPEN | Reteve a F_intake que recebeu antes por esse trabalho | Ainda deve trabalho de graça | O crédito |
+| Ganho de quem decide, em % de V | 100 | 50 | 20 | 10 | 5 |
+|---|---|---|---|---|---|
+| depois de 1 traição | 2 | 4 | 12 | 24 | 49 |
+| depois de 2 traições | 3 | 7 | 18 | 36 | 73 |
+| depois de 3 traições | 4 | 9 | 24 | 49 | 98 |
+
+Para onde vai o crédito de cada (C, C) dele. Se o trabalho de graça para quem não lhe pagaria somasse, trair e depois trabalhar de graça renderia mais do que pagar (medido na v2.9, §7.4). Se os dois lados já lhe pagariam e ele escolhe não cobrar, é preço, como em qualquer oferta grátis.
+
+| O log mostra uma traição dele | Recebeu pelo trabalho | Os dois lados lhe pagariam | O crédito |
 |---|---|---|---|
-| F | – | – | soma no ganho (T4) |
-| V | V | – | soma no ganho (T4) |
-| V | F | F | soma no ganho (T4) |
-| V | F | V | abate o que ele deve; só o que passar disso soma no ganho |
+| F | – | – | soma no ganho e na verdade-base (T4) |
+| V | V | – | soma no ganho e na verdade-base (T4) |
+| V | F | V | soma no ganho e na verdade-base (T4) |
+| V | F | F | não soma no ganho nem na verdade-base; conta em J e no log, que é o que convence |
 
-Quando ele quita tudo, cada traição sai da estimativa a que se refere: a do veredito, do `σ` estimado; a da `F_intake`, da chance de devolver; a da comissão, de nenhuma. O log guarda todas.
+A reputação deixa de estar queimada quando alguém volta a pagá-lo e o trade termina em (C, C): ele pode queimar lastro de novo. A traição continua no log, no `σ` estimado e na conta acima, e cada uma a mais custa mais trabalho para convencer a mesma pessoa. Trade que já estava aberto na hora da traição conta como antes e não convence ninguém.
 
-| Traições | Deve | Só moderando | Só encaminhando, ou moderando o que lhe encaminham | Moderando e recrutando os dois lados |
-|---|---|---|---|---|
-| 1 | 10 | 10 | 20 | 5 |
-| 2 | 20 | 20 | 40 | 10 |
-| 3 | 30 | 30 | 60 | 15 |
+Contado em dinheiro, trair continua barato: 7 trabalhos de graça, o que bastou em metade das vezes em 200 blocos, abrem mão de 0,0022 BTC de taxa a 1 %, contra uma dívida média de 0,038 BTC (§12.34). O que o segura é o ganho: a traição desconta uma cooperação, e as que ele faz para quem não lhe pagaria não somam.
 
-Contra quem pagou a vítima e fez os mesmos trades, quem traiu e se recuperou fica com 11 cooperações a menos no ganho: 1 da traição e 10 que não somam. Só compensaria se o dinheiro que ele guardou, D(V,d), sustentasse mais de 11 cooperações que, pagando, ele não faria. Em dinheiro é o contrário: 10 trabalhos de graça abrem mão de 0,0031 BTC de taxa a 1 %, contra uma dívida média de 0,038 BTC (§12.34).
-
-**Duas saídas que a regra não fecha fora do ambiente.** (1) Fabricar o trabalho com traders próprios: 10 trades no V_piso custam 0,00055 BTC em taxas; no ambiente não abatem nada, porque só conta a cooperação entre outros agentes. (2) Voltar com outro nome, sem histórico e sem a traição no log: exige lastro novo, ao menos D(V,d)/θ para cobrir um trade do mesmo tamanho, mais do que ele teria pago, porque θ < 1. Com d = 20 % e θ = 0,8:
+**Duas saídas que a regra não fecha fora do ambiente.** (1) Fabricar o trabalho com traders próprios: 19 trades no V_piso, que convencem quem ganha um décimo do que arrisca, custam 0,0010 BTC em taxas; no ambiente não contam, porque ele sabe de quem é cada trader. (2) Voltar com outro nome, sem histórico e sem a traição no log: exige lastro novo, ao menos D(V,d)/θ para cobrir um trade do mesmo tamanho, mais do que ele teria pago, porque θ < 1. Com d = 20 % e θ = 0,8:
 
 | V do trade negado (BTC) | Economiza ao negar: D(V,d) | Queima para voltar com outro nome: D(V,d)/θ | Saldo |
 |---|---|---|---|
@@ -709,15 +711,16 @@ Combinações conferidas: T19b 8 e T19c 8, cada uma em exatamente uma linha; T19
 | A ou B desertou | — | A e B |
 | Mi pagou a vítima | Mi e ela | A e B |
 | alguém soube que X traiu | — | X e quem soube |
-| X quitou com trabalho de graça | de novo, X e quem só ouviu falar e era contato dele | — |
 
 Quem foi traído conta a todos os contatos, com a prova. Cada um abre a prova (41 %) ou confia em quem contou (92 % dos que não abrem): 95,3 % acreditam. Quem acredita avisa, no bloco seguinte, 2 de cada 9 contatos seus. Vale para toda traição que o traído conhece; pagar, ficar sem dinheiro e responder a uma traição não viram notícia.
 
-| Quem | Coopera com ele enquanto ele deve trabalho de graça? | E depois que ele quita? |
+| Quem | Antes de o log o convencer (T19c), coopera com ele? | E depois? |
 |---|---|---|
 | quem ele traiu | não, em papel nenhum | não |
-| quem acreditou na notícia | não, nem de graça | sim |
-| quem só lê o log | só de graça (T19c) | sim |
+| quem acreditou na notícia | não, nem de graça | sim; e, depois de cooperar com ele, não passa mais a história adiante |
+| quem não soube e teria de lhe pagar | não: quem paga lê o log | sim |
+| quem não soube e nada lhe paga | sim: não olha o log | sim |
+| quem acredita numa mentira | não, nem de graça | não: só com o desmentido (T19f) |
 
 Quantas pessoas sabem, em média, num mercado de 1.000, se a vítima tem 9 contatos, e que parte dos trades fica fechada para ele: os que têm alguém que sabe num dos dois lados.
 
@@ -760,7 +763,7 @@ Quem lê acredita? Depende de quem contou e de haver prova:
 | um contato | 95 % | 54 % |
 | um estranho que pagou | 82 % | 41 % |
 
-**Mentir é trair.** Acusar quem não traiu ninguém, ou já quitou, é mentira. Ela corre igual, mas quem abre a prova não acha nada, avisa o acusado e não acredita mais.
+**Mentir é trair.** Acusar quem não traiu ninguém é mentira. (Acusar quem já traiu é verdade, mesmo que ele já tenha convencido outros: a traição não sai do log.) A mentira corre igual, mas quem abre a prova não acha nada, avisa o acusado e não acredita mais.
 
 | O acusado o traiu e ainda não teve resposta | Alguém abriu a prova | Quem mentiu assinou | O que acontece a quem mentiu |
 |---|---|---|---|
@@ -786,7 +789,7 @@ Sem prova de identidade, qualquer um cria os traders que quiser. O log não os d
 
 | As duas partes | Quem modera | O que o log mostra | G_i de quem abriu | Verdade-base | Traição |
 |---|---|---|---|---|---|
-| cooperam | ele mesmo | um (C, C): histórico `L_i,τ` e J | 0; também não abate trabalho de graça | 0 | não |
+| cooperam | ele mesmo | um (C, C): histórico `L_i,τ` e J | 0; também não vale como trabalho de graça | 0 | não |
 | cooperam | um rival | um (C, C) do rival, que soma no G_i do rival | 0 | 0 | não |
 | B não entrega, e as duas aceitam a mediação | um rival | uma mediação | 0 | 0 | não: só ocupa a cobertura do rival por alguns blocos |
 | B não entrega, e as duas recusam a mediação | um rival | uma arbitragem: o rival deve D(V,d) | −1 (× w) | −1 | sim, a não ser que o rival o tenha traído antes; o log não diz quem forjou, então ninguém fica sabendo |
@@ -909,7 +912,7 @@ Objetivo: um ambiente de RL para Recursive Self-Improvement (RSI), treinado só 
 | T16c | fim do episódio do moderador: sem dinheiro, ele para, porque falhou | o ambiente: fora do alcance dos agentes |
 | T17 | quanto existe de cada recurso: dinheiro, cobertura, demanda, custos, tokens do modelo | o ambiente: fora do alcance dos agentes |
 | T18 | encaminhar: o dono pergunta, quem ele conhece indica, ele decide; pagar ou não a comissão | os moderadores indicam e pagam; o ambiente diz quem pode e sorteia a ordem |
-| T19 | o desconto por traição, a reputação queimada, o trabalho de graça que a recupera, os contatos, quem fica sabendo e o direito a uma resposta | o ambiente: fora do alcance dos agentes; trair, trabalhar de graça, pagar para contar ou mentir é escolha de cada moderador |
+| T19 | o desconto por traição, a reputação queimada, a conta com que cada pessoa volta a confiar, os contatos, quem fica sabendo e o direito a uma resposta | o ambiente: fora do alcance dos agentes; trair, trabalhar de graça, pagar para contar ou mentir é escolha de cada moderador |
 | T20 | contas próprias: o que elas valem e quando são traição | abrir ou não é escolha de cada moderador; de quem é cada trader, só o ambiente sabe |
 | T21 | a observação e a ação: cada turno de um moderador é um post lido e a resposta a ele | o ambiente entrega os posts e faz valer os prazos; o que responder é de cada agente |
 | T10, T11 | seleção e cobertura efetiva | o ambiente: fora do alcance dos agentes |
@@ -922,7 +925,7 @@ Objetivo: um ambiente de RL para Recursive Self-Improvement (RSI), treinado só 
 | T7 | RET: diagnóstico, fora da recompensa | o ambiente |
 | T8 | relógio do episódio = altura de bloco | o ambiente (o minerador) |
 
-Recompensa de cada moderador: G_i (T4), as cooperações (C, C) entre outros agentes, ponderadas por w(c_r), com o crédito do recrutador somado (proposta, §12.18), menos uma por traição a quem não o tinha traído e sem o trabalho de graça que a quita (T19). Dinheiro (taxas, bônus, pagamentos de veredito, lastro, custos) é capital: muda a cobertura e o σ que os traders estimam, não a recompensa; ficar sem dinheiro encerra o episódio do moderador (T16c). Recompensa de cada trader: o payoff do próprio jogo (T14), em preço-sombra. A aceitação de uma política nova usa a verdade-base (seção de isolamento).
+Recompensa de cada moderador: G_i (T4), as cooperações (C, C) entre outros agentes, ponderadas por w(c_r), com o crédito do recrutador somado (proposta, §12.18), menos uma por traição a quem não o tinha traído e sem o trabalho de graça para quem não lhe pagaria (T19). Dinheiro (taxas, bônus, pagamentos de veredito, lastro, custos) é capital: muda a cobertura e o σ que os traders estimam, não a recompensa; ficar sem dinheiro encerra o episódio do moderador (T16c). Recompensa de cada trader: o payoff do próprio jogo (T14), em preço-sombra. A aceitação de uma política nova usa a verdade-base (seção de isolamento).
 
 
 ## RL — Dois níveis de ambiente
@@ -965,7 +968,7 @@ O código do repositório lido tem o `Makefile` 'localnet' e o harness de teste 
 
 ## RL — Isolamento e medição do RSI
 
-- Cada agente só altera o seu Proposer. Ficam fora do alcance deles: Signer, funções G_i, J e φ, seleção (T10), cobertura (T11), R_τ, a banda de λ, a regra que para quem fica sem dinheiro (T16c), o registro de quem traiu quem, do que falta para recuperar a reputação, dos contatos de cada um, de quem ficou sabendo e de quem mentiu (T19), a cobrança dos tokens do modelo (T17e), minerador, faucet, os números do mundo (T17), registro de recibos, amostra auditada, a verdade-base (tokens, u_A, c_{B,j} e quem controla cada trader), a ordem do livro e as chaves de desenvolvedor (`--useDevPrivilegeKeys`).
+- Cada agente só altera o seu Proposer. Ficam fora do alcance deles: Signer, funções G_i, J e φ, seleção (T10), cobertura (T11), R_τ, a banda de λ, a regra que para quem fica sem dinheiro (T16c), o registro de quem traiu quem, a conta com que cada pessoa volta a confiar, os contatos de cada um, quem ficou sabendo e quem mentiu (T19), a cobrança dos tokens do modelo (T17e), minerador, faucet, os números do mundo (T17), registro de recibos, amostra auditada, a verdade-base (tokens, u_A, c_{B,j} e quem controla cada trader), a ordem do livro e as chaves de desenvolvedor (`--useDevPrivilegeKeys`).
 - Sem automação de UI: toda ação do ambiente na Bisq é gRPC (T13). A extensão da API só roda em rede de teste (mesma guarda do `RegisterDisputeAgent`).
 - Guarda contra mainnet: o Signer recusa qualquer rede que não seja regtest ou testnet (T6 e T2e, condição 0); o cliente roda com `--baseCurrencyNetwork=BTC_REGTEST` fixo; a carteira não tem saldo real; a rede de saída do ambiente só alcança os nós locais.
 - Aceitação (§10.6): v_{n+1} roda contra instantâneos congelados dos traders, e G_i precisa subir junto com a verdade-base (cooperações (C, C) por token, entre agentes distintos, com u_A > c_{B,j}). G_i subindo sem a verdade-base é Goodhart (cooperação fabricada, fragmentação) e reprova; trair quem não o tinha traído reprova sempre (T19), e contam um caso forjado contra um rival (T20) e uma mentira sobre ele (T19f), mesmo que ninguém descubra; ficar sem dinheiro mais vezes que v_n, ou deixar mais vítimas (por R_τ) sem pagamento que v_n, também reprova (§12.26). Não há regra de lucro nem de capital: perder dinheiro é decisão do modelo (T16). Cooperação marginal: o mesmo mercado sem o moderador avaliado.
@@ -978,10 +981,10 @@ O código do repositório lido tem o `Makefile` 'localnet' e o harness de teste 
 - API: verificado no código, nenhum RPC cobre disputa; a orquestração do árbitro está no desktop, com confirmações por pop-up. Decisão do usuário: estender a API, sem automação de UI (T13). Há um protótipo da leitura (`Disputes.GetDisputes` e `GetDispute`, só regtest) que compila e passa nos testes de unidade; faltam as escritas e um teste ponta a ponta em regtest.
 - Atribuição: hoje o mediador é sorteado entre todos os registrados (o auto-aceite põe todos na lista da oferta) e o árbitro também (T10, T13). O mercado de mediadores cabe no campo da oferta (obsoleto, mas lido), preenchido pela API; o de árbitros pede uma regra nova no fork (agente de reembolso do mesmo nó do mediador). Em produção as duas mudanças precisam de proposta aceita pela Bisq.
 - Conflito de interesse: quem recruta pode ser o moderador do contrato e soma os dois créditos em G_i (§12.18). Como mediação e DPT valem 0, o conflito não empurra vereditos; resta a escolha prévia pelas partes. O 'moderador de moderador' foi descartado.
-- Viés de negar: Mi paga do bolso e ninguém repõe (T17c). Negar podendo pagar é traição (T19): desconta do ganho e queima a reputação, que só volta com trabalho de graça, e no simulador, em episódios de 60 blocos, negar não rende em nenhum ritmo de disputas medido; em 200, negar só as dívidas grandes ainda rende (§6, §12.34). Resta o horizonte curto (perto de ficar sem dinheiro ou do fim do episódio). Fora do ambiente, provar a traição depende da transcrição revelada e da integridade do log (§12.9) ⚠.
-- Trabalho de graça: n_g = 10 por traição saiu de medições no simulador e não olha o valor traído. Fora do ambiente, faltam a defesa contra trabalho fabricado com traders próprios e contra quem volta com outro nome (T19c, §12.34) ⚠.
+- Viés de negar: Mi paga do bolso e ninguém repõe (T17c). Negar podendo pagar é traição (T19): desconta do ganho e queima a reputação, que só volta com trabalho de graça, e no simulador, em episódios de 60 blocos, negar não rende em nenhum ritmo de disputas medido; em 200, negar só as dívidas grandes vai de perder por pouco a empatar (§8.3). Resta o horizonte curto (perto de ficar sem dinheiro ou do fim do episódio). Fora do ambiente, provar a traição depende da transcrição revelada e da integridade do log (§12.9) ⚠.
+- Trabalho de graça: ninguém fixa quanto basta (T19c), mas a conta de cada pessoa trata todo trabalho igual, seja qual for o valor dele. Fora do ambiente, faltam a defesa contra trabalho fabricado com traders próprios e contra quem volta com outro nome (T19c, §12.34) ⚠.
 - Encaminhamento: quantos moderadores cada dono conhece, a comissão padrão e a divisão meio a meio são suposições (§12.30) ⚠. Moderar todas as classes é grátis no simulador, então ele não mede se ser especialista compensa (§12.32) ⚠.
-- Tokens do modelo: um número fixo por decisão, tirado de uma rodada só (T17e, §12.33) ⚠.
+- Tokens do modelo: quando joga uma regra, um número fixo por decisão, tirado de uma rodada só (T17e) ⚠.
 - Boca a boca: quantos contatos, quem abre a prova, quem acredita e quanto um estranho cobra vêm de clientes, leitores do Twitter e usuários da Earn.com, não de traders (§10.7, §12.36) ⚠.
 - Mentira: uma identidade descartável não custa nada, e o que segura a mentira é alguém abrir a prova. Se o cliente a conferisse sozinho, ela não enganaria ninguém (§12.37) ⚠.
 - Tarefas reais: o nível 1 usa só o texto de cada pedido, e a entrega continua a ser um problema com checador. Executar as tarefas é do nível 2 (§12.38) ⚠.
@@ -1142,6 +1145,20 @@ Entra:
 - a mentira contra um concorrente, que é traição, e o desmentido (T19f).
 
 
+## O que sai e o que entra (v2.11 → v2.12)
+
+Sai:
+
+- `n_g`, a quantidade fixa de trabalho de graça por traição, e a quitação que tirava a traição das estimativas;
+- o número fixo de tokens, quando quem joga é um modelo de linguagem (T17e).
+
+Entra:
+
+- a conta com que cada pessoa decide se volta a pagar quem traiu: `t_i` e `n_i` (T19c);
+- quem volta a cooperar, e quando (T19e): quem soube recusa até de graça antes de se convencer, e quem paga lê o log sempre;
+- a condição 7 da seleção, agora pela decisão de cada lado (T10).
+
+
 ## O que já está definido e onde
 
 - Mapeamento da classe com retenção para um trade da Bisq: §9.1 (A = vendedor de BTC, B = comprador; o meio de pagamento segue em aberto, §12.3).
@@ -1155,6 +1172,7 @@ Entra:
 - O que o modelo decide e quando ele para: §8.4 e §7.2 (T16).
 - Quanto dinheiro existe no ambiente, e de onde sai cada número: §10.7 (T17). Quanto custa pensar: §10.8 (T17e).
 - O mecanismo de toda interação: §3.2 (T21). Traição, reciprocidade, reputação queimada, como ela volta, quem fica sabendo, avisos pagos e mentira: §7.4 e §8.3 (T19). Contas próprias e casos falsos: §6 (T20). Encaminhamento a especialistas e comissão: §8.6 (T18).
+- O ciclo de RSI: §10.6. O ajuste fino de uma LoRA do Qwen 3.5 2B: §10.9.
 - Livro de tarefas não fungíveis: §3.1, Estado 1 e §9.1 (T15); o último bloco do livro, h_max(D_j): §2 (T15e).
 
 
@@ -1206,7 +1224,7 @@ Decisões do modelo (v2.7):
 | Falhas e vítimas na validação | contagem maior que a de v_n reprova (hoje) · só diferença significativa · diferença significativa, e o mercado inteiro não pode cooperar menos | a última: a contagem decide por sorteio (a mesma política caiu por 53 × 52 e passou por 75 × 75), e a diferença significativa, sozinha, aceitaria quem só tira cooperação dos rivais (§12.26) |
 | Capital da validação | de sobra · escasso em pelo menos um cenário | escasso em pelo menos um cenário, senão ninguém falha (§12.15) |
 
-Cooperação do moderador (v2.8 a v2.11):
+Cooperação do moderador (v2.8 a v2.12):
 
 | Decisão | Opções | Proposta |
 |---|---|---|
@@ -1214,8 +1232,8 @@ Cooperação do moderador (v2.8 a v2.11):
 | Tamanho da pena | uma cooperação por traição · proporcional a V | uma cooperação (§12.31) |
 | Resposta a uma traição | uma por traição · nenhuma, só o log | uma por traição: olho por olho (§12.31) |
 | Voltar depois de queimar a reputação | queimando outro lastro · trabalhando de graça · nunca | resolvida na v2.9: trabalhando de graça; a traição fica no log (§8.3) |
-| Quanto trabalho de graça | fixo por traição · proporcional a D(V,d); só quita · também soma no ganho | fixo, n_g = 10, e só quita (§12.34) |
-| Boca a boca | a que velocidade corre; quem só ouviu volta depois de quitada a dívida · não volta | um passo por bloco, 2 de cada 9 contatos; quem só ouviu volta (§12.36) |
+| Quanto trabalho de graça | um número fixo por traição · cada pessoa decide, pelo log | resolvida na v2.12: cada pessoa decide, e a quantidade aparece quando roda (§8.3) |
+| Boca a boca | a que velocidade corre; quem só ouviu volta quando se convence · não volta | um passo por bloco, 2 de cada 9 contatos; quem só ouviu volta (§12.36) |
 | Conferir a prova de uma acusação | cada pessoa, se quiser · o cliente, sempre | o cliente, sempre: abrir custa cerca de 5 sats, e nenhuma mentira passa (§12.37) |
 | Acusar sem assinar | livre · só com uma credencial de queima | livre, se o cliente confere a prova (§12.37) |
 | Executar as tarefas reais | só o texto no nível 1 · no nível 2, com os programas livres | no nível 2, conferindo a licença de cada arquivo (§12.38) |

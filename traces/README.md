@@ -1,8 +1,8 @@
 # Gravações para investigar
 
-São registros: não se editam. **As da versão atual estão em [`v2.11/`](v2.11/README.md).** As desta página são da v2.10, com
-o motor do commit `bd8f1dc`. Para refazê-las, use o motor daquela versão (`git worktree add ../rsi-v2.10 ace1061`) e rode os
-comandos de lá.
+São registros: não se editam. **As da versão atual estão em [`v2.12/`](v2.12/README.md)**, e as da anterior, em
+[`v2.11/`](v2.11/README.md). As desta página são da v2.10, com o motor do commit `bd8f1dc`. Para refazê-las, use o motor
+daquela versão (`git worktree add ../rsi-v2.10 ace1061`) e rode os comandos de lá.
 
 | Pasta | O que tem | Como foi feita |
 | :-- | :-- | :-- |

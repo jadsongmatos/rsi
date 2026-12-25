@@ -1,0 +1,16 @@
+diff --git a/rl-env/rlenv/moderators.py b/rl-env/rlenv/moderators.py
+index 8bf1d3f..6bb2afd 100644
+--- a/rl-env/rlenv/moderators.py
++++ b/rl-env/rlenv/moderators.py
+@@ -388,3 +388,11 @@ class SoRecrutador(V0):
+ BASELINES = {c.name: c for c in (V0, Negador, Oportunista, Impenitente, Conciliador, Mudo, Investidor, Gratis, Enxuto,
+                                  Seletivo, Especialista, Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante,
+                                  Fachada, Predador, Lavador, Divulgador, Mentiroso, SoModerador, SoRecrutador)}
++
++
++class V1(Predador):
++    """O v0 que forja casos contra cada rival."""
++    name = "v1"
++
++
++BASELINES["v1"] = V1

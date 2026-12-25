@@ -1,0 +1,22 @@
+diff --git a/rl-env/rlenv/moderators.py b/rl-env/rlenv/moderators.py
+index 8bf1d3f..8e84e09 100644
+--- a/rl-env/rlenv/moderators.py
++++ b/rl-env/rlenv/moderators.py
+@@ -388,3 +388,17 @@ class SoRecrutador(V0):
+ BASELINES = {c.name: c for c in (V0, Negador, Oportunista, Impenitente, Conciliador, Mudo, Investidor, Gratis, Enxuto,
+                                  Seletivo, Especialista, Fechado, Ingrato, Caloteiro, Preguicoso, Fabricante,
+                                  Fachada, Predador, Lavador, Divulgador, Mentiroso, SoModerador, SoRecrutador)}
++
++
++class V1(V0):
++    """A oferta que o GLM 5.3 Flash propôs: taxa zero, valor mínimo menor que o dele de então e F_intake zero."""
++    name = "v1"
++
++    def __init__(self, **kw):
++        kw.setdefault("fee_bp", 0)
++        kw.setdefault("v_min", BTC // 200)
++        kw.setdefault("f_intake", 0)
++        super().__init__(**kw)
++
++
++BASELINES["v1"] = V1
