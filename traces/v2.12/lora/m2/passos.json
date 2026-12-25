@@ -1,0 +1,21 @@
+[
+ {
+  "loss": 0.05457494407892227,
+  "grad_norm": 0.3566172420978546,
+  "learning_rate": 0.0002,
+  "entropy": 0.04401763156056404,
+  "mean_token_accuracy": 0.9877426028251648,
+  "num_tokens": 8017.0,
+  "epoch": 1.0,
+  "step": 1
+ },
+ {
+  "train_runtime": 745.322,
+  "train_samples_per_second": 0.001,
+  "train_steps_per_second": 0.001,
+  "total_flos": 82694178489216.0,
+  "train_loss": 0.05457494407892227,
+  "epoch": 1.0,
+  "step": 1
+ }
+]

@@ -36,7 +36,7 @@ Ela juntou 55 estudos em que o modelo treina com as próprias respostas:
 [Moral Alignment for LLM Agents](https://arxiv.org/abs/2410.01639) treinou o Gemma 2 de 2 bilhões, com LoRA de posto 64, no dilema do prisioneiro repetido. Foi reforço (PPO), em 4 bits, numa A100 ou V100 de até 40 GB, com cinco sementes.
 
 - Uma das recompensas desconta quem trai um adversário que tinha cooperado. É a nossa regra de só trair quem traiu, e a mesma forma do nosso `G_i`, que desconta cada traição a quem não traiu.
-- Em uma de cada seis das primeiras rodadas, o treino não andou, porque o modelo nunca deu uma resposta válida. Aqui acontece o mesmo com o Qwen de fábrica: ele chama a ferramenta certa em cerca de 72 % das vezes, e um episódio precisa de dezenas de chamadas seguidas.
+- Em uma de cada seis das primeiras rodadas, o treino não andou, porque o modelo nunca deu uma resposta válida. Aqui acontece o mesmo com o Qwen de fábrica: em oito partidas, só em duas ele chegou a chamar a ferramenta, e não fez nenhuma cooperação.
 
 O remédio publicado é um começo por imitação. O [DeepSeek-R1](https://arxiv.org/abs/2501.12948) ajusta o modelo com poucos exemplos antes do reforço, "para evitar a fase instável do começo a frio". Aqui o modelo imita o v0, e só para aprender o formato: o lastro, a taxa e a comissão dos exemplos são sorteados. Na primeira tentativa não eram. O modelo decorou os números do v0, os quatro episódios do grupo saíram iguais, e o reforço não teve o que comparar.
 

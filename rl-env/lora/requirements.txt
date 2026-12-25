@@ -1,0 +1,9 @@
+# Só para treinar (lora/treinar.py). O simulador e os testes usam a biblioteca padrão.
+# As versões são as da prova em CPU registrada em traces/v2.12/lora, e pedem Python 3.11 ou mais novo. Licenças: todas
+# Apache-2.0, menos o torch, que é BSD-3-Clause com partes em outras licenças permissivas.
+torch==2.16.0
+transformers==5.27.1
+trl==1.20.0
+peft==0.22.0
+accelerate==1.16.0
+datasets==5.2.0

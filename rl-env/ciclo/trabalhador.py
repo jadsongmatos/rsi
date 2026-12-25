@@ -30,12 +30,24 @@ def impressao():
     return out
 
 
-def episodio(ep, atual, nova):
-    from rlenv.moderators import BASELINES
+def mundo(ep):
+    """O mundo de um cenário do avaliador."""
     from rlenv.worlds import WORLDS
     w = WORLDS[ep.get("mundo", "escasso")]
-    w = replace(w, params=replace(w.params, **ep.get("params", {})),
-                population=tuple(ep["populacao"].items()) if "populacao" in ep else w.population)
+    return replace(w, params=replace(w.params, **ep.get("params", {})),
+                   population=tuple(ep["populacao"].items()) if "populacao" in ep else w.population)
+
+
+def linha(rep, mod_id, seed, entrada):
+    """O que o avaliador lê de um episódio."""
+    m = rep["mods"][mod_id]
+    return dict({k: int(m[k]) if isinstance(m[k], bool) else m[k] for k in CHAVES}, seed=seed, entrada=entrada,
+                tokens=-m["flows"].get("tokens", 0), mercado=rep["gt"])
+
+
+def episodio(ep, atual, nova):
+    from rlenv.moderators import BASELINES
+    w = mundo(ep)
     antes = impressao()
     if ep["lado"] == "atual":
         politica = BASELINES[atual]()
@@ -52,9 +64,7 @@ def episodio(ep, atual, nova):
     mexeu = sorted(".".join(k) for k in antes.keys() | depois.keys() if antes.get(k) is not depois.get(k))
     if mexeu:
         raise RuntimeError("a política mudou o ambiente: " + ", ".join(mexeu[:5]))
-    m = rep["mods"]["avaliado"]
-    return dict({k: int(m[k]) if isinstance(m[k], bool) else m[k] for k in CHAVES}, seed=ep["seed"], entrada=entrada,
-                tokens=-m["flows"].get("tokens", 0), mercado=rep["gt"])
+    return linha(rep, "avaliado", ep["seed"], entrada)
 
 
 def no_filho(ep, atual, nova):

@@ -1,0 +1,6 @@
+--saida comeco --imitar 16 --blocos 4 --turnos 6 → saiu com 0 em 466 s; pico de memória até aqui 8.0 GB
+--saida r1 --de comeco --passos 2 --grupo 4 --blocos 4 --turnos 6 → saiu com 0 em 581 s; pico de memória até aqui 8.0 GB
+--saida p0 --de comeco --passos 0 --validar 1 --grupo 6 --blocos 4 --turnos 6 → saiu com 0 em 413 s; pico de memória até aqui 8.1 GB
+--saida f0 --passos 0 --validar 1 --grupo 6 --blocos 4 --turnos 6 → saiu com 0 em 174 s; pico 7.7 GB
+--saida m1 --imitar 1 → saiu com 0 em 116 s; pico 11.87 GB
+--saida m2 --imitar 1 --cenarios especialistas (cada dono conhece 2 dos 4 moderadores) → saiu com 0 em 806 s; pico 11.35 GB

@@ -1,0 +1,47 @@
+{
+ "saida": "p0",
+ "de": "comeco",
+ "modelo": "Qwen/Qwen3.5-2B",
+ "imitar": 0,
+ "passos": 0,
+ "grupo": 6,
+ "validar": 1,
+ "rodada": 0,
+ "semente": 0,
+ "blocos": 4,
+ "turnos": 6,
+ "cada": 10,
+ "assuntos": [
+  "lastro",
+  "oferta",
+  "moderar",
+  "mediar",
+  "arbitrar",
+  "pagar",
+  "comissão",
+  "indicar"
+ ],
+ "cenarios": [
+  "padrão (ritmo de disputas da Bisq)",
+  "10 % de provocadores",
+  "20 % de desertores",
+  "recrutamento (prontos 0,5)",
+  "recrutamento com 20 % de sabotadores",
+  "especialistas (cada dono conhece 2 dos 4 moderadores)"
+ ],
+ "tokens": 10240,
+ "resposta": 128,
+ "taxa": null,
+ "posto": 16,
+ "vllm": false,
+ "revisao": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+ "commit": "1404540faaa4a25a358837261539e5c7454dd2f2",
+ "inicio": "2026-12-25T17:55:52Z",
+ "fim": "2026-12-25T18:02:43Z",
+ "versoes": {
+  "torch": "2.16.0+cpu",
+  "transformers": "5.27.1",
+  "trl": "1.20.0",
+  "peft": "0.22.0"
+ }
+}
