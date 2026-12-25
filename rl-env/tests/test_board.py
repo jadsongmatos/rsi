@@ -1,17 +1,20 @@
 """O quadro (§3.2, T21): um mecanismo só, o do a2afs, para tudo o que os agentes pedem e dizem uns aos outros."""
 import collections
 import dataclasses
+import random
 import unittest
+from pathlib import Path
 
 from rlenv.board import Post, agent_id
 from rlenv.env import Env
 from rlenv.market import ModAccount, Offer
-from rlenv.moderators import V0, Caloteiro, Ingrato, Negador
+from rlenv.moderators import V0, Caloteiro, Ingrato, Mentiroso, Negador, Predador
 from rlenv.params import BTC, Params, mediated_split
 from rlenv.recruit import PairInfo
 from rlenv.traders import Forced, Sabotador, Trader
 from rlenv.worlds import ESPECIALISTAS, FARTO
 
+TABELA = Path(__file__).resolve().parents[2] / "tabela-verdade-sem-contestacao.md"
 FINAL = {"completed", "rejected", "canceled", "failed"}
 CHEIO = dataclasses.replace(                          # tudo o que o motor sabe fazer, num mercado só
     ESPECIALISTAS, params=dataclasses.replace(ESPECIALISTAS.params, ready_a_bp=5000, ready_b_bp=5000),
@@ -159,6 +162,73 @@ class TestEverythingIsAPost(unittest.TestCase):
     def test_the_same_seed_writes_the_same_board(self):
         again = episode(V0)
         self.assertEqual([p.text(8) for p in again.posts], [p.text(8) for p in self.envs[0].posts])
+
+
+class Acaso:
+    """Atende, recusa ou se cala, ao acaso, a cada post que lê: passa por todo desfecho que depende de quem modera."""
+    def read(self, me, post):
+        answer = super().read(me, post)
+        return self.rng.choice((answer, answer, answer, False, None))
+
+
+def acaso(base, seed):
+    pol = type("Acaso", (Acaso, base), {})()
+    pol.rng = random.Random(seed)
+    return pol
+
+
+class NaHora(V0):
+    """Aceita pagar, e só então descobre que o dinheiro acabou."""
+    def pay(self, me, case):
+        self.acc.move("operação", -self.acc.k_i)
+        return True
+
+    def refund_intake(self, me, info):
+        return self.pay(me, info)
+
+
+class TestTable(unittest.TestCase):
+    """A T21 lista tudo o que passa pelo quadro, e só o que passa: a tabela gerada contra o motor."""
+
+    @classmethod
+    def setUpClass(cls):
+        rude = (("racional", 6), *((x, 1) for x in ("honesto", "desertor", "provocador", "sabotador", "mudo")))
+        cls.envs = [episode(Ingrato, seed=3), episode(Ingrato, seed=4)]
+        for seed, base in enumerate((V0, Mentiroso, Predador) * 6):
+            dao = seed % 2 > 0                                # no tipo R, com o servidor caro: há quem pare no meio
+            par = dataclasses.replace(CHEIO.params, dao=dao, dao_approve_bp=5000,
+                                      op_cost=CHEIO.params.op_cost * (66 if dao else 1))
+            env = dataclasses.replace(CHEIO, params=par, population=rude).env({"m": acaso(base, seed)}, seed)
+            env.run(25)
+            cls.envs.append(env)
+        pol = NaHora(kind="I")
+        env = market(pol, params=Params(ready_a_bp=0))
+        pol.acc = env.acc_of["m"]
+        env.open(env.new_task(V=BTC // 10, u_A=BTC, c_B=1), Forced(), Forced(deliver=False, accept=False), pol.acc)
+        env.run(2)
+        owed = market(pol, params=Params(ready_a_bp=0))
+        pol.acc = owed.acc_of["m"]
+        pair = owed.add_pair(owed.new_task(V=BTC // 10, u_A=BTC, c_B=1), Forced(), Forced(), True, False)
+        owed.send_intake(pair, "A")
+        owed.give_up(pair)
+        cls.envs += [env, owed]
+
+    def listed(self, part):
+        text = TABELA.read_text(encoding="utf-8").split(f"**T21{part} — ")[1].split("\n**T21")[0].split("\n## ")[0]
+        return [[c.strip(" `") for c in ln.strip("|").split("|")] for ln in text.splitlines() if ln.startswith("| `")]
+
+    def test_every_answer_leaves_every_request_ended(self):
+        for env in self.envs:
+            self.assertEqual({p.state for p in env.posts if p.kind == "brief"} - FINAL, set())
+
+    def test_requests_and_how_they_end(self):
+        seen = {(p.what, p.state) for env in self.envs for p in env.posts if p.kind == "brief"}
+        self.assertEqual(seen, {(row[0], end) for row in self.listed("b") for end in row[-1].split(" · ")})
+
+    def test_messages_and_turns(self):
+        for part, kind in (("c", "message"), ("d", "system")):
+            seen = {p.what for env in self.envs for p in env.posts if p.kind == kind}
+            self.assertEqual(seen, {row[0] for row in self.listed(part)}, kind)
 
 
 class TestReadingPosts(unittest.TestCase):
