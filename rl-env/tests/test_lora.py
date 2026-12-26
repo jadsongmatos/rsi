@@ -2,6 +2,8 @@ import contextlib
 import io
 import json
 import os
+import re
+import shlex
 import subprocess
 import tempfile
 import threading
@@ -414,6 +416,16 @@ class TestTreino(unittest.TestCase):
                 rodadas.chamar(["--passos", "4", "--grupo", "2"], 0)[0](os.path.join(d, "rodada-1"), None, 1)
             self.assertEqual(len(chamadas), 1)
             self.assertEqual([x for x in os.listdir(d) if "interrompida" in x], [])
+
+    def test_the_colab_notebook_uses_options_that_exist(self):
+        """Nenhum teste roda o notebook. Ao menos os comandos dele têm de existir aqui, com estes argumentos."""
+        with open(os.path.join(os.path.dirname(treinar.__file__), "colab.ipynb"), encoding="utf-8") as fh:
+            linhas = [x.strip() for c in json.load(fh)["cells"] if c["cell_type"] == "code" for x in c["source"]]
+        cmds = [shlex.split(re.sub(r"{\w+}", "1", x)) for x in linhas if x.startswith("!python3 -m lora.")]
+        self.assertEqual([c[2] for c in cmds], ["lora.treinar", "lora.treinar", "lora.rodadas", "lora.rodadas"])
+        for _, _, _, *args in cmds[:2]:
+            treinar.argumentos(args)
+        treinar.argumentos(["--saida", "x", *cmds[2][cmds[2].index("--") + 1:]])
 
     def rodar(self, forca, **kw):
         """O laço com um modelo de mentira, em que cada adaptador vale o ganho `forca(rodada, de onde partiu)`."""

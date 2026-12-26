@@ -1,0 +1,10 @@
+$ python3 traces/v2.12/lora/memoria.py comeco2 le
+lê 1 de 512: 512 tokens, 72 s, base 4.72 GB, pico +0.08 GB (0.156 GB por mil tokens)
+lê 1 de 2048: 2048 tokens, 36 s, base 4.77 GB, pico +0.31 GB (0.152 GB por mil tokens)
+lê 2 de 2048: 4096 tokens, 19 s, base 4.85 GB, pico +0.53 GB (0.129 GB por mil tokens)
+lê 4 de 1024: 4096 tokens, 149 s, base 5.07 GB, pico +0.38 GB (0.092 GB por mil tokens)
+lê 1 de 4096: 4096 tokens, 162 s, base 5.05 GB, pico +0.37 GB (0.091 GB por mil tokens)
+
+$ python3 traces/v2.12/lora/memoria.py comeco2 treina
+um passo, 12 decisões: 2659 tokens, 53 s, base 4.86 GB, pico +3.75 GB (1.412 GB por mil tokens)
+um passo, 48 decisões: 8017 tokens, 322 s, base 6.33 GB, pico +5.26 GB (0.656 GB por mil tokens)

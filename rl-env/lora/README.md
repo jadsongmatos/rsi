@@ -13,13 +13,18 @@ cada parte. A regra do jogo está no §10.9 da [especificação](../../especific
 | O reforço, GRPO (`treinar.py`) | pronto; rodou dois passos com o Qwen 3.5 2B, em CPU |
 | As rodadas com a regra de aceitação e o controle (`rodadas.py`) | pronto; rodou inteiro só com um modelo minúsculo |
 | Continuar depois de uma queda, também no meio de uma rodada | pronto; com o modelo minúsculo, cair e continuar dá a mesma LoRA, bit a bit |
+| O notebook do Google Colab (`colab.ipynb`) | pronto; rodou inteiro em CPU, com as versões do Colab e o modelo minúsculo |
 | **O treino de verdade** | **falta**: pede uma placa de vídeo |
 
 Nenhum resultado daqui diz que o reforço melhora o modelo. Só diz que as peças funcionam.
 
 ## Como treinar
 
-Com Python 3.11 ou mais novo e uma placa da NVIDIA, de dentro de `rl-env/`:
+**No Google Colab:** abra o
+[notebook](https://colab.research.google.com/github/jadsongmatos/rsi/blob/main/rl-env/lora/colab.ipynb) e rode as células na
+ordem. Ele guarda tudo no seu Google Drive e, antes de treinar, mede se cabe na sua placa e quanto demora.
+
+**Na sua máquina**, com Python 3.11 ou mais novo e uma placa da NVIDIA, de dentro de `rl-env/`:
 
 ```sh
 pip install -r lora/requirements.txt
@@ -38,8 +43,11 @@ Depois, o mesmo com `--semente 1` e `--semente 2`. Com menos do que três sement
   guardado. Ele guarda a cada 20 minutos (`--guardar`), em dois arquivos de uns 220 MB na pasta do laço, `ponto-0.zip` e
   `ponto-1.zip`, reescritos um de cada vez. Se a queda cortar um, vale o outro.
 - **Placa pequena:** diminua `--grupo` e `--tokens`. Cada passo gera o grupo inteiro e propaga um episódio por vez.
-- **Placa antiga**, como a T4 do Colab gratuito: ela não faz bfloat16 em hardware, e o PyTorch emula, mais devagar. É o
-  que está no código dele; não testei em placa nenhuma.
+- **Placa antiga**, como a T4 do Colab gratuito: use a partida curta, `--turnos 12 --grupo 4`, que serve para ver
+  funcionar, não para a prova. Ela não faz bfloat16. O PyTorch o emula, devagar, e a atenção passa a
+  [guardar a matriz inteira](https://github.com/pytorch/pytorch/blob/v2.14.1/aten/src/ATen/native/transformers/cuda/sdp_utils.cpp#L1177-L1181):
+  com 8 partidas de 8 mil tokens, cada cópia dela pede 15 GB, mais do que a T4 tem. Float16 não resolve: segundo a Unsloth,
+  [o Qwen 3.5 não funciona com ele](https://github.com/unslothai/notebooks/blob/main/nb/Qwen3_5_(4B)_Vision_GRPO.ipynb).
 - **Mais rápido, 1:** instale também `flash-linear-attention` (MIT) e `causal-conv1d` (BSD). Sem os dois, o Transformers
   usa operações "[slower and more memory hungry](https://huggingface.co/docs/transformers/main/en/model_doc/qwen3_5)", e a
   NVIDIA diz que o treino fica [umas duas vezes mais lento](https://docs.nvidia.com/nemo/rl/nightly/guides/models/qwen/qwen3-5.html).
@@ -116,8 +124,10 @@ E o que cada versão responderia em 12 partidas que nenhuma delas imitou. O cert
 - **Ver disputas ajuda a julgar, mas ainda não a jogar.** As 16 partidas curtas não traziam nenhum julgamento. Quem viu
   disputas dá mais chance ao lado certo em 11 dos 13 casos. Jogando, as duas empatam, e as duas erraram o único julgamento
   que fizeram: a prova era válida, e deram razão a A. São poucos casos, e só três dos 13 eram a favor de B.
-- **Memória:** o processo inteiro não passou de 11,9 GB, nem no passo com uma partida de 8.017 tokens. Numa placa a conta
-  é outra. Estimo que 16 GB bastem, mas só testando.
+- **Memória,** além do modelo, que pesa 4,5 GB ([medições](../../traces/v2.12/lora/memoria.txt)). O passo com a partida
+  mais longa, de 8.017 tokens, pediu 5,3 GB, e com uma curta, 3,8 GB. Ler as partidas antes de cada resposta pediu de 0,09
+  a 0,16 GB por mil tokens: para oito partidas de 8 mil, seriam de 6 a 10 GB. Por essa conta, uma placa de 24 GB, como a
+  L4, dá para a partida inteira, e uma de 16 GB fica justa. Numa placa os números mudam: a célula 3 do notebook mede.
 
 Quatro defeitos só apareceram com o modelo de verdade, e estão corrigidos:
 
@@ -132,8 +142,7 @@ Quatro defeitos só apareceram com o modelo de verdade, e estão corrigidos:
 
 ## O que falta
 
-1. **Uma placa de vídeo.** A Unsloth dá [5 GB para o ajuste supervisionado do 2B](https://unsloth.ai/docs/models/qwen3.5/fine-tune);
-   o reforço com conversas longas pede mais, e a minha estimativa é 16 GB.
+1. **Uma placa de vídeo** que faça bfloat16, com uns 24 GB. Nada daqui rodou numa.
 2. **Treinar com orçamento de verdade:** pelo menos duas rodadas, três sementes e o controle. Sem isso não há resultado.
 3. **Ligar a regra de aceitação ao ruído.** Com poucas sementes de validação ela aceita e recusa por sorte (§12.26).
 4. **Decidir contra quem ele joga.** Hoje os rivais são o v0. O publicado usa versões anteriores do próprio modelo, e
