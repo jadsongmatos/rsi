@@ -10,7 +10,7 @@ fixado antes; a trajetória inteira fica gravada, com as recusadas; o controle g
 sem encadear (o proponente congelado em v0 do §7.3); e a conclusão pede várias sementes, uma pasta para cada. Sem pelo
 menos duas rodadas não há recursão.
 
-Se a máquina cair no meio, repita o mesmo comando: ele continua de onde parou.
+Se a máquina cair no meio, repita o mesmo comando: ele continua de onde parou, também no meio de uma rodada.
 """
 import argparse
 import json
@@ -21,7 +21,7 @@ from itertools import count
 
 from ciclo.avaliar import br, comparar, decidir, juntar, tabela
 
-from .treinar import argumentos
+from .treinar import argumentos, pronta, retomada
 
 FINAL = 900                         # a "rodada" cujas sementes de validação só a prova final joga
 
@@ -62,17 +62,13 @@ def rodadas(pasta, quantas, treina, valida, inicio=None, controle=False):
 
 def chamar(extras, semente):
     """As duas funções do laço, cada uma num processo à parte: a memória da placa volta entre uma e outra. O que já
-    terminou (o treinar.py grava `rodada.json` por último) não roda de novo; o que ficou pela metade sai do lugar e
+    terminou não roda de novo; o que ficou pela metade continua do último ponto guardado ou, sem nenhum, sai do lugar e
     recomeça."""
     def treinar(saida, *mais):
         argv = ["--saida", saida, "--semente", str(semente), *extras, *map(str, mais)]
-        if os.path.exists(pronta := os.path.join(saida, "rodada.json")):
-            with open(pronta, encoding="utf-8") as fh:
-                antes, agora = json.load(fh), json.loads(json.dumps(vars(argumentos(argv))))
-            if outros := sorted(k for k in agora if k != "saida" and agora[k] != antes.get(k)):
-                raise SystemExit(f"{saida} foi feita com outros argumentos ({', '.join(outros)}): use uma pasta nova")
+        if pronta(a := argumentos(argv)):
             return
-        if os.path.exists(saida):
+        if os.path.exists(saida) and not retomada(a):
             os.rename(saida, next(x for n in count(1) if not os.path.exists(x := f"{saida}.interrompida-{n}")))
         subprocess.run([sys.executable, "-m", "lora.treinar", *argv], check=True)
 

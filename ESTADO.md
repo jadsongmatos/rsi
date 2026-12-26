@@ -8,7 +8,7 @@ Para continuar à mão: o que foi feito, o que falta e o que só você decide. A
 ```sh
 git clone https://github.com/jadsongmatos/rsi && cd rsi
 git checkout claude/rl-env
-cd rl-env && python3 -m unittest discover -s tests -t .    # 420 testes, conferidos em Python 3.11 e 3.13
+cd rl-env && python3 -m unittest discover -s tests -t .    # 425 testes, conferidos em Python 3.11 e 3.13
 ```
 
 O trabalho está no `claude/rl-env`. A `main` só anda quando você manda:
@@ -118,7 +118,7 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
      python3 -m lora.rodadas --ler laco-0 controle-0      # depois, o mesmo com as sementes 1 e 2
      ```
 
-     Se a máquina cair no meio, repita o mesmo comando: ele continua de onde parou;
+     Se a máquina cair no meio, repita o mesmo comando: ele continua do último ponto guardado, uns 20 minutos antes;
    - **depois da primeira rodada que melhorar:** rivais que sejam versões anteriores da própria LoRA, e deixar com ela
      também recrutar e contar traições (`--assuntos`). Hoje esses dois ficam com o v0.
 2. **Políticas em código, se você quiser seguir também por aí.** Um agente de programação escreve a política, uma

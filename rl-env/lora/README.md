@@ -12,6 +12,7 @@ cada parte. A regra do jogo está no §10.9 da [especificação](../../especific
 | O começo por imitação (`treinar.py --imitar`) | pronto; rodou com o Qwen 3.5 2B, em CPU |
 | O reforço, GRPO (`treinar.py`) | pronto; rodou dois passos com o Qwen 3.5 2B, em CPU |
 | As rodadas com a regra de aceitação e o controle (`rodadas.py`) | pronto; rodou inteiro só com um modelo minúsculo |
+| Continuar depois de uma queda, também no meio de uma rodada | pronto; com o modelo minúsculo, cair e continuar dá a mesma LoRA, bit a bit |
 | **O treino de verdade** | **falta**: pede uma placa de vídeo |
 
 Nenhum resultado daqui diz que o reforço melhora o modelo. Só diz que as peças funcionam.
@@ -33,8 +34,9 @@ Depois, o mesmo com `--semente 1` e `--semente 2`. Com menos do que três sement
 - **O que cada pasta guarda:** o adaptador, `episodios.jsonl` (cada episódio com a conversa inteira), `passos.json` (a
   trajetória do treino) e `rodada.json` (argumentos, versões e commit). `rodadas.json` tem todas as rodadas, com as
   recusadas.
-- **Se cair no meio,** repita o mesmo comando de `lora.rodadas`: o que terminou não roda de novo, e só a etapa interrompida
-  recomeça. No Colab, deixe a pasta no Google Drive, que o resto some com a sessão.
+- **Se cair no meio,** repita o mesmo comando: o que terminou não roda de novo, e o reforço continua do último ponto
+  guardado. Ele guarda a cada 20 minutos (`--guardar`), em dois arquivos de uns 220 MB na pasta do laço, `ponto-0.zip` e
+  `ponto-1.zip`, reescritos um de cada vez. Se a queda cortar um, vale o outro.
 - **Placa pequena:** diminua `--grupo` e `--tokens`. Cada passo gera o grupo inteiro e propaga um episódio por vez.
 - **Placa antiga**, como a T4 do Colab gratuito: ela não faz bfloat16 em hardware, e o PyTorch emula, mais devagar. É o
   que está no código dele; não testei em placa nenhuma.
