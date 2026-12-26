@@ -147,6 +147,9 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
   debitados são os que ele gerou (`Jogo._le`). `lora/rodadas.py` encadeia as rodadas e aceita pela mesma `decidir()`. O
   v0 falado pela ferramenta tem de jogar exatamente o episódio do v0 em código. A imitação só usa os cenários com
   disputas (`treinar.IMITADOS`): num mercado calmo o v0 quase não julga ninguém, e quem o imita não aprende.
+  Uma etapa só conta como pronta com tudo na pasta (`treinar.pronta`), e a que caiu continua do último ponto guardado
+  (`treinar.retomada`): no Colab a sessão cai, e o Google Drive envia os arquivos em segundo plano. `tests/test_lora.py`
+  confere os comandos de `lora/colab.ipynb`, mas o notebook inteiro só se testa rodando.
 - **Escassez (§10.7, T17):** `worlds.py` tem os mundos `ESCASSO` (o padrão), `ESPECIALISTAS` (o escasso com as três
   famílias do catálogo como classes e donos que conhecem 2 dos 4 moderadores) e `FARTO` (o controle: capital de presente
   e a DAO da Bisq reembolsando). Todo movimento da carteira do moderador passa por `ModAccount.move(motivo, valor)`, e

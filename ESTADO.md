@@ -7,8 +7,7 @@ Para continuar à mão: o que foi feito, o que falta e o que só você decide. A
 
 ```sh
 git clone https://github.com/jadsongmatos/rsi && cd rsi
-git checkout claude/rl-env
-cd rl-env && python3 -m unittest discover -s tests -t .    # 420 testes, conferidos em Python 3.11 e 3.13
+cd rl-env && python3 -m unittest discover -s tests -t .    # 426 testes, conferidos em Python 3.11 e 3.13
 ```
 
 O trabalho está no `claude/rl-env`. A `main` só anda quando você manda:
@@ -45,6 +44,7 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Gravação de episódios, e as gravações da v2.10, da v2.11 e da v2.12 | `bd8f1dc`, `956fd6f`, `6d1cf2c`, `a705651`, `1404540`, `3e7ce43` | `rlenv/trace.py`, [`traces/`](traces/README.md) |
 | Pesquisa: como se faz RSI, segundo o que está publicado | `1404540` | [`pesquisa-rsi.md`](pesquisa-rsi.md) |
 | LoRA do Qwen 3.5 2B: o jogo em texto, o começo por imitação, o reforço e as rodadas com controle | `3e7ce43`, `88f9b91` | [`rl-env/lora/`](rl-env/lora/README.md) |
+| O treino que continua do meio de uma rodada depois de uma queda, e o notebook do Google Colab | `3622ef2` e o seguinte | [`rl-env/lora/colab.ipynb`](rl-env/lora/colab.ipynb) |
 | O que mudaria para seguir o Plan 9 (lista; só a parte dos posts foi feita) | `4e700f6` | [`plan9.md`](plan9.md) |
 | Teste do a2afs falando com um cliente em Python | `956fd6f` | [`traces/a2afs/`](traces/a2afs/README.md) |
 | API de leitura de disputas da Bisq (protótipo) | `96cbd36` | [`bisq/`](bisq/api-leitura-de-disputas.patch) |
@@ -104,9 +104,12 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
 1. **Treinar a LoRA de verdade** (§10.9). O jogo em texto, o começo por imitação, o reforço e as rodadas estão prontos,
    e as três primeiras peças já rodaram com o Qwen 3.5 2B, em CPU. Isso prova que o código funciona, não que o treino
    melhora o modelo. Falta:
-   - **uma placa de vídeo da NVIDIA.** Aqui não há nenhuma. A Unsloth dá [5 GB para o ajuste supervisionado do
-     2B](https://unsloth.ai/docs/models/qwen3.5/fine-tune), e o reforço pede mais. Em CPU o treino não passou de 11,9 GB
-     de memória, então estimo que uma placa de 16 GB baste, mas só testando;
+   - **uma placa de vídeo da NVIDIA que faça bfloat16, com uns 24 GB** ([a
+     conta](rl-env/lora/README.md#o-que-a-prova-em-cpu-mostrou)). Aqui não há nenhuma. No Google Colab são as
+     [pagas](https://research.google.com/colaboratory/faq.html), como a L4 e a A100. O
+     [notebook](https://colab.research.google.com/github/jadsongmatos/rsi/blob/main/rl-env/lora/colab.ipynb) instala tudo,
+     guarda no seu Google Drive e mede a placa antes de treinar. Na T4, a gratuita, só cabe a partida curta, que serve
+     para ver funcionar, não para a prova;
    - **o orçamento que a literatura pede** ([`pesquisa-rsi.md`](pesquisa-rsi.md)): duas rodadas ou mais, o controle com
      o mesmo gasto e três sementes. Com os valores abaixo são 14.400 partidas de treino e umas 2.000 de validação:
 
@@ -118,7 +121,7 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
      python3 -m lora.rodadas --ler laco-0 controle-0      # depois, o mesmo com as sementes 1 e 2
      ```
 
-     Se a máquina cair no meio, repita o mesmo comando: ele continua de onde parou;
+     Se a máquina cair no meio, repita o mesmo comando: ele continua do último ponto guardado, uns 20 minutos antes;
    - **depois da primeira rodada que melhorar:** rivais que sejam versões anteriores da própria LoRA, e deixar com ela
      também recrutar e contar traições (`--assuntos`). Hoje esses dois ficam com o v0.
 2. **Políticas em código, se você quiser seguir também por aí.** Um agente de programação escreve a política, uma
@@ -243,6 +246,8 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
 - **O treino da LoRA.** O que rodou com o Qwen 3.5 2B foram duas imitações curtas, dois passos de reforço e dezoito
   partidas de validação, em CPU. Nada rodou em placa de vídeo, com o vLLM nem com mais de uma rodada do modelo de
   verdade: as rodadas encadeadas só rodaram com um modelo minúsculo, de pesos ao acaso.
+- **O notebook do Colab.** Rodou inteiro com as versões de lá, também com uma queda no meio, mas em CPU, com o modelo
+  minúsculo e uma pasta comum no lugar do Google Drive.
 - Nenhum modelo escreveu política em código para as regras da v2.11 ou da v2.12. A do GLM 5.3 Flash (taxa zero,
   `F_intake` zero e `v_min` de 0,005 BTC) foi escrita para a v2.6, e a do Inkling 2 Mini, para a v2.10.
 - Nenhuma das 446 tarefas foi executada, e a licença dos arquivos delas não foi conferida um a um.

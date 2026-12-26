@@ -94,6 +94,10 @@ O [`julga.py`](lora/julga.py) pergunta a cada versão o que ela responderia em 1
 python3 ../traces/v2.12/lora/julga.py julgamentos.json imitou-calmos=comeco imitou-disputas=comeco2
 ```
 
+O [`memoria.txt`](lora/memoria.txt), feito depois, com o commit `3622ef2` e o [`memoria.py`](lora/memoria.py), diz quanta
+memória o treino pede além do modelo: ler um grupo de partidas de uma vez, e um passo com uma partida curta e com a inteira.
+A base varia porque o processo guarda o que já usou. Os tempos não valem, porque outros testes rodavam ao lado.
+
 Menos em `comeco2/` e `p2/`, os `rodada.json` dizem o commit `1404540`, porque a pasta `rl-env/lora/` ainda não estava no
 git. O código é o que entrou logo depois, menos duas coisas que esta prova fez mudar: os cenários da imitação e a recusa de
 reusar uma pasta.
