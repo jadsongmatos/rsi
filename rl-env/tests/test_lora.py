@@ -1,5 +1,9 @@
+import contextlib
+import io
 import json
 import os
+import re
+import shlex
 import subprocess
 import tempfile
 import threading
@@ -251,20 +255,31 @@ class TestTreino(unittest.TestCase):
                 treinar.main(["--saida", d])
             self.assertEqual(os.listdir(d), ["episodios.jsonl"])
 
-    def test_the_same_command_resumes_an_interrupted_loop(self):
-        """Quem cai no meio repete o comando: o que terminou não roda de novo, e o que ficou pela metade recomeça."""
-        feitos = []
+    @staticmethod
+    def escreve(pasta, **arquivos):
+        for nome, texto in arquivos.items():
+            with open(os.path.join(pasta, nome.replace("__", ".")), "w", encoding="utf-8") as fh:
+                fh.write(texto)
 
-        def processo(cmd, check):
+    def processo(self, feitos, cai=()):
+        """Um `lora.treinar` de mentira, que grava o que o de verdade grava e cai nas chamadas de `cai`."""
+        def roda(cmd, check):
             a = treinar.argumentos(cmd[3:])
             feitos.append(os.path.basename(a.saida))
             os.makedirs(a.saida)                                        # falharia com os restos ainda no lugar
-            with open(os.path.join(a.saida, "episodios.jsonl"), "w", encoding="utf-8") as fh:
-                fh.write(json.dumps(dict(fase="validação" if a.validar else "treino", seed=len(feitos))) + "\n")
-            if len(feitos) == 1:
+            linha = json.dumps(dict(fase="validação" if a.validar else "treino", seed=len(feitos))) + "\n"
+            self.escreve(a.saida, episodios__jsonl=linha * (a.validar * len(a.cenarios) or 1))
+            if len(feitos) in cai:
                 raise subprocess.CalledProcessError(1, cmd)
-            with open(os.path.join(a.saida, "rodada.json"), "w", encoding="utf-8") as fh:
-                json.dump(vars(a), fh)
+            if a.passos:
+                self.escreve(a.saida, adapter_config__json="{}", adapter_model__safetensors="pesos")
+            self.escreve(a.saida, rodada__json=json.dumps(vars(a)))
+        return roda
+
+    def test_the_same_command_resumes_an_interrupted_loop(self):
+        """Quem cai no meio repete o comando: o que terminou não roda de novo, e o que ficou pela metade recomeça."""
+        feitos = []
+        processo = self.processo(feitos, cai=(1,))
         with tempfile.TemporaryDirectory() as d, mock.patch("lora.rodadas.subprocess.run", processo):
             saida = os.path.join(d, "rodada-1")
             treina, valida = rodadas.chamar(["--passos", "2"], 0)
@@ -272,11 +287,145 @@ class TestTreino(unittest.TestCase):
                 treina(saida, None, 1)
             for _ in range(2):
                 treina(saida, None, 1)
-                self.assertEqual(valida(saida, 1), [dict(fase="validação", seed=3)])
+                self.assertEqual(valida(saida, 1), [dict(fase="validação", seed=3)] * 48)
             self.assertEqual(feitos, ["rodada-1", "rodada-1", "validação-1"])
             self.assertEqual(sorted(os.listdir(d)), ["rodada-1", "rodada-1.interrompida-1"])    # nada se apaga
             with self.assertRaisesRegex(SystemExit, "outros argumentos.*passos"):
                 rodadas.chamar(["--passos", "3"], 0)[0](saida, None, 1)
+
+    def test_a_stage_the_drive_did_not_finish_sending_is_done_again(self):
+        """O Google Drive envia os arquivos em segundo plano: numa queda logo depois do fim, o `rodada.json` pode ter
+        chegado lá sem o adaptador, ou o registro sem as últimas partidas. Tomar isso por pronto prenderia o laço."""
+        for falta in ("adapter_model.safetensors", "adapter_config.json", "rodada.json"):
+            feitos = []
+            with tempfile.TemporaryDirectory() as d, mock.patch("lora.rodadas.subprocess.run", self.processo(feitos)):
+                saida, (treina, _) = os.path.join(d, "rodada-1"), rodadas.chamar(["--passos", "2"], 0)
+                treina(saida, None, 1)
+                os.truncate(os.path.join(saida, falta), 0)
+                treina(saida, None, 1)
+                treina(saida, None, 1)
+                self.assertEqual(len(feitos), 2, falta)
+        feitos = []
+        with tempfile.TemporaryDirectory() as d, mock.patch("lora.rodadas.subprocess.run", self.processo(feitos)):
+            valida = rodadas.chamar([], 0)[1]
+            valida(d, 1)
+            registro = os.path.join(d, "validação-1", "episodios.jsonl")
+            os.truncate(registro, os.path.getsize(registro) // 2)
+            self.assertEqual([len(valida(d, 1)), len(valida(d, 1)), len(feitos)], [48, 48, 2])
+            os.remove(registro)
+            self.assertEqual([len(valida(d, 1)), len(feitos)], [48, 3])
+
+    def etapa(self, d, cai_no=None, salva_no=(), argv=("--passos", "4", "--grupo", "2")):
+        """Uma etapa de reforço com um treino de mentira: dois episódios por passo, um ponto de retomada depois dos
+        passos de `salva_no`, e uma queda no meio do passo `cai_no`. Devolve de que passo ela partiu."""
+        teste, saida, partiu = self, os.path.join(d, "rodada-1"), []
+
+        class Treino:
+            state = mock.Mock(log_history=[])
+
+            @staticmethod
+            def save_pretrained(pasta, selected_adapters):
+                teste.escreve(pasta, adapter_config__json="{}", adapter_model__safetensors="pesos")
+
+            def train(self, resume_from_checkpoint=None):
+                feitos = 0
+                if resume_from_checkpoint:
+                    with open(os.path.join(resume_from_checkpoint, "trainer_state.json"), encoding="utf-8") as fh:
+                        feitos = json.load(fh)["global_step"]
+                partiu.append(feitos)
+                for passo in range(feitos + 1, 5):
+                    for k in range(2):
+                        with open(os.path.join(saida, "episodios.jsonl"), "a", encoding="utf-8") as fh:
+                            fh.write(json.dumps(dict(passo=passo, k=k)) + "\n")
+                        if passo == cai_no:
+                            raise KeyboardInterrupt
+                    if passo in salva_no:
+                        with tempfile.TemporaryDirectory() as pasta:
+                            teste.escreve(pasta, trainer_state__json=json.dumps(dict(global_step=passo)),
+                                          optimizer__pt="x" * 10**4)
+                            self.guarda(pasta, passo)
+
+        def reforco(a, local, guarda):
+            treino = Treino()
+            treino.guarda, treino.model = guarda, treino
+            return treino
+        with mock.patch("lora.treinar.reforco", reforco), mock.patch("lora.treinar.version", lambda p: "0"), \
+                mock.patch("lora.treinar.placa", lambda: None), contextlib.redirect_stdout(io.StringIO()):
+            treinar.main(["--saida", saida, *argv])
+        return partiu[0] if partiu else None
+
+    def lidos(self, d):
+        with open(os.path.join(d, "rodada-1", "episodios.jsonl"), encoding="utf-8") as fh:
+            return [(x["passo"], x["k"]) for x in map(json.loads, fh)]
+
+    def test_an_interrupted_stage_goes_on_from_its_last_checkpoint(self):
+        """Uma etapa de reforço pode durar mais que uma sessão do Colab: repetir o comando continua do último ponto, e
+        os episódios jogados depois dele saem do registro, porque vão ser jogados de novo."""
+        todos = [(passo, k) for passo in (1, 2, 3, 4) for k in (0, 1)]
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(KeyboardInterrupt):
+                self.etapa(d, cai_no=4, salva_no=(1, 2))
+            self.assertEqual(self.lidos(d), todos[:7])
+            with self.assertRaises(KeyboardInterrupt):
+                self.etapa(d, cai_no=4, salva_no=(3,))
+            self.assertEqual(self.etapa(d), 3)
+            self.assertEqual(self.lidos(d), todos)
+            with open(os.path.join(d, "rodada-1", "rodada.json"), encoding="utf-8") as fh:
+                self.assertEqual(json.load(fh)["retomadas"], 2)
+            self.assertIsNone(self.etapa(d))                                    # terminou: repetir não faz nada
+            self.assertEqual(self.lidos(d), todos)
+            with self.assertRaisesRegex(SystemExit, "outros argumentos.*grupo"):
+                self.etapa(d, argv=("--passos", "4", "--grupo", "4"))
+
+    def test_a_checkpoint_cut_by_the_fall_is_not_used(self):
+        """São dois arquivos fixos, reescritos um de cada vez: se a queda corta a cópia, sobra o anterior."""
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(KeyboardInterrupt):
+                self.etapa(d, cai_no=4, salva_no=(1, 2, 3))
+            pontos = sorted(x for x in os.listdir(d) if x.endswith(".zip"))
+            self.assertEqual(len(pontos), 2)                                       # nada se apaga nem se acumula
+            a = treinar.argumentos(["--saida", os.path.join(d, "rodada-1"), "--passos", "4", "--grupo", "2"])
+            novo = treinar.retomada(a)
+            self.assertEqual(novo["passo"], 3)
+            os.truncate(novo["arquivo"], os.path.getsize(novo["arquivo"]) // 2)
+            self.assertEqual(treinar.retomada(a)["passo"], 2)
+            self.assertEqual(self.etapa(d), 2)
+
+    def test_a_checkpoint_only_serves_the_stage_that_made_it(self):
+        """As etapas de um laço dividem os dois arquivos: o ponto de uma não pode virar o começo de outra."""
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(KeyboardInterrupt):
+                self.etapa(d, cai_no=3, salva_no=(2,))
+            os.makedirs(os.path.join(d, "rodada-2"))
+            with open(os.path.join(d, "rodada-2", "episodios.jsonl"), "w", encoding="utf-8") as fh:
+                fh.write("{}\n")
+            for pasta, passos, serve in (("rodada-1", "4", True), ("rodada-2", "4", False), ("rodada-1", "5", False)):
+                a = treinar.argumentos(["--saida", os.path.join(d, pasta), "--passos", passos, "--grupo", "2"])
+                self.assertEqual(bool(treinar.retomada(a)), serve, (pasta, passos))
+            with self.assertRaisesRegex(SystemExit, "já tem episódios"):
+                self.etapa(d, argv=("--passos", "4", "--grupo", "2", "--taxa", "0.1"))
+
+    def test_the_loop_keeps_the_folder_a_checkpoint_can_continue(self):
+        """O laço tira do lugar o que ficou pela metade, menos quando há de onde continuar."""
+        with tempfile.TemporaryDirectory() as d:
+            argv = ["--rodada", "1", "--semente", "0", "--passos", "4", "--grupo", "2"]
+            with self.assertRaises(KeyboardInterrupt):
+                self.etapa(d, cai_no=3, salva_no=(2,), argv=argv)
+            chamadas = []
+            with mock.patch("lora.rodadas.subprocess.run", lambda cmd, check: chamadas.append(cmd)):
+                rodadas.chamar(["--passos", "4", "--grupo", "2"], 0)[0](os.path.join(d, "rodada-1"), None, 1)
+            self.assertEqual(len(chamadas), 1)
+            self.assertEqual([x for x in os.listdir(d) if "interrompida" in x], [])
+
+    def test_the_colab_notebook_uses_options_that_exist(self):
+        """Nenhum teste roda o notebook. Ao menos os comandos dele têm de existir aqui, com estes argumentos."""
+        with open(os.path.join(os.path.dirname(treinar.__file__), "colab.ipynb"), encoding="utf-8") as fh:
+            linhas = [x.strip() for c in json.load(fh)["cells"] if c["cell_type"] == "code" for x in c["source"]]
+        cmds = [shlex.split(re.sub(r"{\w+}", "1", x)) for x in linhas if x.startswith("!python3 -m lora.")]
+        self.assertEqual([c[2] for c in cmds], ["lora.treinar", "lora.treinar", "lora.rodadas", "lora.rodadas"])
+        for _, _, _, *args in cmds[:2]:
+            treinar.argumentos(args)
+        treinar.argumentos(["--saida", "x", *cmds[2][cmds[2].index("--") + 1:]])
 
     def rodar(self, forca, **kw):
         """O laço com um modelo de mentira, em que cada adaptador vale o ganho `forca(rodada, de onde partiu)`."""

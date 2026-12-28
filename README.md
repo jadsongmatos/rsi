@@ -111,11 +111,11 @@ As opções e os resultados completos estão no [README do simulador](rl-env/REA
 
 ## Próximos passos
 
-Treinar a LoRA de verdade, com uma placa de vídeo, em pelo menos duas rodadas, com o controle e três sementes; decidir a
-regra de aceitação na validação, o que fazer com o caso falso contra um rival e se o cliente confere sozinho a prova de
-toda acusação; traders aprendizes; e, depois, o nível 2: a mesma interface sobre a Bisq em regtest, com a API gRPC
-estendida, e as tarefas reais executadas de verdade (§11). A lista completa, com os comandos, está no
-[`ESTADO.md`](ESTADO.md).
+Treinar a LoRA de verdade, com uma placa de vídeo, em pelo menos duas rodadas, com o controle e três sementes (há um
+[notebook do Google Colab](rl-env/lora/README.md#como-treinar) para isso); decidir a regra de aceitação na validação, o
+que fazer com o caso falso contra um rival e se o cliente confere sozinho a prova de toda acusação; traders aprendizes;
+e, depois, o nível 2: a mesma interface sobre a Bisq em regtest, com a API gRPC estendida, e as tarefas reais executadas
+de verdade (§11). A lista completa, com os comandos, está no [`ESTADO.md`](ESTADO.md).
 
 ## Licença
 

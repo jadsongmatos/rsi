@@ -33,7 +33,7 @@ para pensar. Os segundos aparecem sempre como "tokens do modelo".
 
 ```sh
 cd rl-env
-python3 -m unittest discover -s tests -t .       # 420 testes
+python3 -m unittest discover -s tests -t .       # 426 testes
 python3 -m rlenv.run --sementes 20 --moderadores v0,gratis,enxuto,negador                        # mundo escasso
 python3 -m rlenv.run --sementes 20 --populacao racional=0.9,provocador=0.1 --moderadores v0,negador,oportunista,impenitente
 python3 -m rlenv.run --sementes 20 --capital 0.33 --moderadores v0,gratis                        # a mesma carteira para todos
