@@ -1,6 +1,6 @@
-# Tabela-verdade da especificação v2.12 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo, traição, reciprocidade, boca a boca, contas próprias e um mecanismo só)
+# Tabela-verdade da especificação v2.13 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo, traição, reciprocidade, boca a boca, contas próprias e um mecanismo só)
 
-Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor por uma tarefa, no formato do dilema do prisioneiro (T14). Na v2.6 cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora: só o dono lista, e cada executor toma pelo preço ou contrapropõe (T15). Na v2.7 as decisões econômicas são do modelo que modera, com lucro ou sem, e o que fica sem dinheiro para, porque falhou (T16). Na v2.8 o próprio moderador joga: cumprir o que deve é cooperar, não pagar a vítima, podendo, é traição, e só se trai quem traiu (T19). Ele também pode encaminhar uma tarefa a um especialista (T18), e cada token que gera sai do saldo dele (T17e). Na v2.9 a reputação queimada por uma traição só volta com trabalho de graça, nunca com dinheiro (T19c). Na v2.10 toda traição queima a reputação, a notícia corre de amigo em amigo (T19e), e o que um moderador faz com contas próprias tem regra (T20). Na v2.11 todo contato entre agentes é um post, pelo mecanismo do a2afs (T21); contato é quem já cooperou (T19e), e um moderador pode pagar para contar uma traição, ou mentir sobre um concorrente (T19f). Na v2.12 ninguém fixa quanto trabalho de graça recupera a reputação: cada pessoa lê o log e decide quando volta a pagar quem traiu (T19c). Tudo é em BTC: ninguém repõe o que o moderador paga (tipo I). O tipo R, reembolsado em BSQ pela DAO, fica nas tabelas como opção de quem se registrar na Bisq. A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). A especificação é [`especificacao-v2.12.md`](especificacao-v2.12.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; os marcados (wiki) vêm do wiki e de issues e podem estar defasados. Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. No jogo (T14), C = coopera e D = deserta; o valor devido pela arbitragem aparece sempre como D(V,d). 'Token', sozinho, é a tarefa (T15); os do modelo de linguagem são sempre 'tokens do modelo' (T17e). M = o moderador que recrutou ou pareou a rodada; Mi = o moderador nomeado no contrato do trade como mediador e árbitro (`M_i` na especificação); podem ser o mesmo agente.
+Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor por uma tarefa, no formato do dilema do prisioneiro (T14). Na v2.6 cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora: só o dono lista, e cada executor toma pelo preço ou contrapropõe (T15). Na v2.7 as decisões econômicas são do modelo que modera, com lucro ou sem, e o que fica sem dinheiro para, porque falhou (T16). Na v2.8 o próprio moderador joga: cumprir o que deve é cooperar, não pagar a vítima, podendo, é traição, e só se trai quem traiu (T19). Ele também pode encaminhar uma tarefa a um especialista (T18), e cada token que gera sai do saldo dele (T17e). Na v2.9 a reputação queimada por uma traição só volta com trabalho de graça, nunca com dinheiro (T19c). Na v2.10 toda traição queima a reputação, a notícia corre de amigo em amigo (T19e), e o que um moderador faz com contas próprias tem regra (T20). Na v2.11 todo contato entre agentes é um post, pelo mecanismo do a2afs (T21); contato é quem já cooperou (T19e), e um moderador pode pagar para contar uma traição, ou mentir sobre um concorrente (T19f). Na v2.12 ninguém fixa quanto trabalho de graça recupera a reputação: cada pessoa lê o log e decide quando volta a pagar quem traiu (T19c). Na v2.13 o veredito é um parecer sobre o trabalho de B, `good` ou `fault`, como no swarmfs, o nome de hoje do a2afs (T21e). Tudo é em BTC: ninguém repõe o que o moderador paga (tipo I). O tipo R, reembolsado em BSQ pela DAO, fica nas tabelas como opção de quem se registrar na Bisq. A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). A especificação é [`especificacao-v2.13.md`](especificacao-v2.13.md): estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; os marcados (wiki) vêm do wiki e de issues e podem estar defasados. Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. No jogo (T14), C = coopera e D = deserta; o valor devido pela arbitragem aparece sempre como D(V,d). 'Token', sozinho, é a tarefa (T15); os do modelo de linguagem são sempre 'tokens do modelo' (T17e). M = o moderador que recrutou ou pareou a rodada; Mi = o moderador nomeado no contrato do trade como mediador e árbitro (`M_i` na especificação); podem ser o mesmo agente.
 
 
 ## A — Quem faz o quê
@@ -814,7 +814,7 @@ Um rival que queimou 38,5 % da carteira ao entrar, como o v0, perde os outros 61
 
 ## T21 — O quadro: um mecanismo só para tudo o que os agentes pedem e dizem (§3.2)
 
-Nada acontece entre dois agentes sem um post, e todo post tem o formato do [a2afs](https://github.com/jadsongmatos/a2afs): de quem, a quem, de que tipo, em resposta a qual e até quando. Nenhum caso tem fila, estado ou prazo próprio. Dinheiro, escrow e DPT continuam na Bisq e na Lightning: o post diz o que foi feito, não move BTC.
+Nada acontece entre dois agentes sem um post, e todo post tem o formato do [a2afs](https://github.com/jadsongmatos/a2afs), que hoje se chama swarmfs: de quem, a quem, de que tipo, em resposta a qual e até quando. Nenhum caso tem fila, estado ou prazo próprio. Dinheiro, escrow e DPT continuam na Bisq e na Lightning: o post diz o que foi feito, não move BTC.
 
 **T21a — Os estados de um pedido.** Só um `brief` tem estado, com os nomes do A2A.
 
@@ -831,13 +831,13 @@ Nada acontece entre dois agentes sem um post, e todo post tem o formato do [a2af
 
 | Assunto | Quem pede | A quem | Prazo | Atender (`result`) | Recusar (`reject`) | Silêncio | Pode terminar em |
 |---|---|---|---|---|---|---|---|
-| `tarefa` | A | todos; B, se foi recrutado | `h_max(D_j)` | B entrega o resultado | — | sai do livro | completed · canceled · failed |
+| `tarefa` | A | todos; B, se foi recrutado | `h_max(D_j)` | B entrega o resultado a A | — | sai do livro | completed · canceled · failed |
 | `preço` | B | A | bloco seguinte | A fecha o trade a `V'` | A não aceita | vence com a listagem | completed · rejected · canceled |
 | `indicar` | A | cada moderador que ele conhece | no mesmo bloco | diz quem pode moderar (`Introduces`) | — | a tarefa segue sem indicação | completed · canceled |
 | `moderar` | A | o Mi escolhido | `T_accept` | aceita, e atende quando o trade termina | recusa o caso | vale recusa | completed · rejected · canceled · failed |
-| `mediar` | quem abre a disputa | Mi | SLA dele | propõe o payout | vai à DPT | vai à DPT | completed · rejected · canceled |
+| `mediar` | quem abre a disputa | Mi | SLA dele | dá o parecer (T21e) e propõe o payout | vai à DPT | vai à DPT | completed · rejected · canceled |
 | `proposta` | Mi | A e B, um pedido a cada | 48 h | aceita | recusa: DPT | vale recusa | completed · rejected · canceled |
-| `arbitrar` | quem abriu a disputa | Mi | SLA dele | dá o veredito | traição, se podia pagar | traição, se podia pagar | completed · rejected · canceled |
+| `arbitrar` | quem abriu a disputa | Mi | SLA dele | dá o parecer (T21e), que é o veredito | traição, se podia pagar | traição, se podia pagar | completed · rejected · canceled |
 | `pagar` | quem venceu | Mi | SLA dele | paga `D(V,d)` | traição, se podia pagar | traição, se podia pagar | completed · rejected · canceled · failed |
 | `recrutar` | A ou B | M | `T_accept`; depois, `T_match` | aceita, e atende quando pareia | a `F_intake` volta | a `F_intake` volta | completed · rejected · canceled · failed |
 | `devolver` | quem pediu a M | M | — | devolve a `F_intake` | traição, se podia devolver | traição, se podia devolver | completed · rejected · canceled · failed |
@@ -875,6 +875,15 @@ Nada acontece entre dois agentes sem um post, e todo post tem o formato do [a2af
 | `próprios` | que trades abrir entre contas próprias, se a política o faz (T20) |
 | `divulgar` | que avisos mandar, se a política o faz (T19f) |
 | `reembolso` | se pede à DAO o que pagou, no tipo R |
+
+**T21e — O parecer (`Review`).** Mediar e arbitrar são conferir o trabalho de outro. No swarmfs isso é um pedido com um cabeçalho a mais: no `brief`, `Review` é o número do pedido a conferir; no `result`, o que se achou. Aqui o pedido a conferir é a `tarefa`, e o parecer segue a `R_τ`.
+
+| Assunto | O que confere | `good`: B entregou como devia | `fault`: B não entregou, ou entregou errado |
+|---|---|---|---|
+| `mediar` | a `tarefa` | propõe o payout com B vencedor | propõe o payout com A vencedor |
+| `arbitrar` | a `tarefa` | B vence, e Mi lhe deve `D(V,d)` | A vence, e Mi lhe deve `D(V,d)` |
+
+Como no swarmfs, só confere quem recebeu o trabalho: B o entrega a A, e é o pedido de conferência que o abre a Mi. Um `result` sem `good` nem `fault` não responde ao pedido, e vale silêncio. `completed` na `tarefa` diz que B entregou, não que alguém conferiu. O swarmfs ainda recusa um `good` de quem não rodou nada; aqui o juízo é de Mi, e o desvio da `R_τ` aparece na auditoria (§12.12).
 
 
 ## Parâmetros herdados da Bisq (a spec os usa como estão)
@@ -1157,6 +1166,18 @@ Entra:
 - a conta com que cada pessoa decide se volta a pagar quem traiu: `t_i` e `n_i` (T19c);
 - quem volta a cooperar, e quando (T19e): quem soube recusa até de graça antes de se convencer, e quem paga lê o log sempre;
 - a condição 7 da seleção, agora pela decisão de cada lado (T10).
+
+
+## O que sai e o que entra (v2.12 → v2.13)
+
+Sai:
+
+- a entrega escrita também a Mi: B entrega só a A, como o §3 já dizia;
+- o `result` de uma disputa que não diz quem vence: vale silêncio.
+
+Entra:
+
+- o parecer, `good` ou `fault`, em toda mediação e arbitragem, no cabeçalho `Review` do swarmfs (T21e). Nenhum valor nem prazo muda.
 
 
 ## O que já está definido e onde

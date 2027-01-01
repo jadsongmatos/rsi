@@ -72,6 +72,19 @@ class TestTrace(unittest.TestCase):
         self.assertEqual({x["resposta"] for x in by["decisao"] if (x["mod"], x["assunto"]) == ("m", "pagar")}, {False})
         self.assertEqual(by["relatorio"][0]["gt"], rep["gt"])
 
+    def test_a_verdict_is_recorded_with_what_it_checked(self):
+        env, _, _, lines, _ = self.episode()
+        posts = {x["seq"]: x for x in lines if x["ev"] == "post"}
+        found = set()
+        for x in posts.values():
+            if x["assunto"] not in ("mediar", "arbitrar") or x["tipo"] == "reject":
+                self.assertIsNone(x["parecer"])
+            elif x["tipo"] == "brief":
+                self.assertEqual(posts[x["parecer"]]["assunto"], "tarefa")
+            else:
+                found.add(x["parecer"])
+        self.assertEqual(found, {"good", "fault"})
+
     def test_it_tells_who_lied_even_when_nobody_knows(self):
         env, rep, _, lines, _ = self.episode(Mentiroso, blocks=6, world=ESPECIALISTAS)
         lies = [x for x in lines if x["ev"] == "mentiu"]

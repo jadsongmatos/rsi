@@ -1,4 +1,4 @@
-"""O quadro (§3.2, T21): o único mecanismo por onde os agentes interagem, o mesmo do a2afs.
+"""O quadro (§3.2, T21): o único mecanismo por onde os agentes interagem, o mesmo do a2afs, que hoje se chama swarmfs.
 
 Tudo o que um agente pede ou diz a outro é um post: de quem, a quem, de que tipo, sobre o quê, em resposta a qual post
 e até quando vale. Os tipos são os do a2afs:
@@ -13,6 +13,9 @@ Listar uma tarefa, contrapropor, contratar quem modera, mediar, arbitrar, recrut
 pedir o reembolso à DAO usam só isto: nenhum desses casos tem fila, estado nem prazo próprios. Um pedido nasce
 `submitted`, à espera; quem começa a trabalhar nele o aceitou (`working`); e ele termina atendido (`completed`),
 recusado (`rejected`), sem resposta no prazo ou retirado (`canceled`), ou aceito e não cumprido (`failed`).
+
+Mediar e arbitrar são conferir o trabalho de outro, que lá é um pedido com um cabeçalho a mais: o `review` do `brief` é
+a tarefa a conferir, e o do `result` diz o que se achou, `good` ou `fault`.
 
 `Post.text` é o que o a2afs serve em `board/<seq>`: os cabeçalhos dele, uma linha em branco e o corpo, com o assunto e
 os dados em `atributo=valor`, um registro por linha, como no ndb do Plan 9. O leitor de posts do a2afs lê estes sem
@@ -63,11 +66,13 @@ class Post:
     """Um post. Os dados do corpo também se leem como atributos: `p.rate_bp` é `p.body["rate_bp"]`. O corpo não muda
     depois de escrito, e nele só entra o que quem o recebe pode ver. Só `state` e `until`, até quando se espera a
     resposta ou o trabalho, andam com o tempo."""
-    __slots__ = ("seq", "turn", "frm", "to", "kind", "what", "ref", "due", "introduces", "body", "state", "until")
+    __slots__ = ("seq", "turn", "frm", "to", "kind", "what", "ref", "due", "introduces", "review", "body", "state",
+                 "until")
 
-    def __init__(self, seq, turn, frm, to, kind, what, ref=None, due=None, introduces=None, body=()):
+    def __init__(self, seq, turn, frm, to, kind, what, ref=None, due=None, introduces=None, review=None, body=()):
         self.seq, self.turn, self.frm, self.to, self.kind, self.what = seq, turn, frm, to, kind, what
-        self.ref, self.due, self.introduces, self.body = ref, due, introduces, MappingProxyType(dict(body))
+        self.ref, self.due, self.introduces, self.review = ref, due, introduces, review
+        self.body = MappingProxyType(dict(body))
         self.state, self.until = "submitted" if kind == "brief" else None, due
 
     def __getattr__(self, name):
@@ -100,7 +105,8 @@ class Post:
         head = [("Seq", self.seq), ("Date", date(self.turn)), ("From", agent_id(self.frm)),
                 ("To", " ".join(map(agent_id, self.to))), ("Kind", self.kind), ("Ref", self.ref and self.ref.seq),
                 ("Introduces", self.introduces and agent_id(self.introduces)),
-                ("Due", None if self.due is None else date(self.due))]
+                ("Due", None if self.due is None else date(self.due)),
+                ("Review", getattr(self.review, "seq", self.review))]
         body = (" ".join(f"{k}={ndb(v)}" for k, v in r) for r in self.records)
         return "\n".join(f"{k}: {v}" for k, v in head if v) + "\n\n" + "\n".join(body)
 
@@ -108,10 +114,10 @@ class Post:
 class Board:
     """Mixin do Env: onde os posts são escritos, e como um moderador recebe o que é para ele."""
 
-    def post(self, frm, to, kind, what, ref=None, due=None, introduces=None, **body):
+    def post(self, frm, to, kind, what, ref=None, due=None, introduces=None, review=None, **body):
         """Escreve um post; `to` vazio é para todos. Um `result` ou um `reject` encerra o pedido do `ref`."""
         p = Post(len(self.posts) + 1, self.turn, frm, to if isinstance(to, tuple) else (to,), kind, what, ref, due,
-                 introduces, body)
+                 introduces, review, body)
         self.posts.append(p)
         if kind == "brief":
             for who in p.to or (None,):
@@ -127,8 +133,9 @@ class Board:
 
     def reply(self, p, value, **body):
         """A resposta de quem recebeu o pedido: False recusa, qualquer outro valor vazio é silêncio, e o resto atende.
-        O silêncio cancela o pedido na hora, se ele não tem prazo; se tem, `expect` cuida."""
-        if value is not False and not value:
+        Uma conferência só se atende dizendo o que se achou (`review`): sem isso, também é silêncio. O silêncio cancela
+        o pedido na hora, se ele não tem prazo; se tem, `expect` cuida."""
+        if value is not False and (not value or p.review and not body.get("review")):
             if p.due is None:
                 p.state = "canceled"
             return None
