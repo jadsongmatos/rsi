@@ -120,13 +120,18 @@ class News:
             story.told.add((frm, x))
             if x in self.acc_of or x in story.believers or x in story.immune:
                 continue
-            opened = self.chance(self.p.check_bp)
-            if opened and story.lie:
+            how = self.hears(x, story, p, self.p.trust_bp if trust is None else trust)
+            if how == "abre" and story.lie:
                 self.find_out(x, story, p)
-            elif opened or self.chance(self.p.trust_bp if trust is None else trust):
-                if self.learn(x, story, p):
-                    new.append(x)
+            elif how and self.learn(x, story, p):
+                new.append(x)
         return new
+
+    def hears(self, x, story, p, trust):
+        """O que x faz com o aviso `p`: "abre" a prova, "crê" sem abrir, ou não liga (None)."""
+        if self.chance(self.p.check_bp):
+            return "abre"
+        return "crê" if self.chance(trust) else None
 
     def learn(self, x, story, p):
         """x acredita: evita o acusado, esquece a mentira que a história desmente e, se é novidade, vai avisar os seus.
@@ -168,7 +173,11 @@ class News:
         """A cada bloco, quem acreditou no anterior avisa parte dos contatos: quem tem mais avisa mais gente."""
         news, self.news = self.news, []
         for x, story, p in news:
-            self.tell(x, story, [y for y in self.contacts(x) if self.chance(self.p.relay_bp)], p)
+            self.tell(x, story, self.relays(x, story, p), p)
+
+    def relays(self, x, story, p):
+        """A quem x conta o que soube pelo post `p`: a uma parte dos contatos."""
+        return [y for y in self.contacts(x) if self.chance(self.p.relay_bp)]
 
     def grudge(self, ag, mod_id):
         """O que o agente sabe contra `mod_id`: None, se nada; "soube", se ele traiu outra pessoa; "nunca", se foi a ele
