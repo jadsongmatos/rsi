@@ -1,19 +1,16 @@
-# Especificação Técnica v2.12: Câmara de Compensação Cega sobre Bitcoin/Lightning, integrada à Bisq
+# Especificação Técnica v2.13: Câmara de Compensação Cega sobre Bitcoin/Lightning, integrada à Bisq
 
-*Versão 2.12 · ninguém fixa quanto trabalho de graça recupera a reputação: cada pessoa decide, pelo log, quando volta a pagar quem traiu · um modelo de linguagem pode jogar o episódio, e o alvo do treino é uma LoRA do Qwen 3.5 2B · tudo o que os agentes pedem e dizem é um post, no mecanismo do a2afs · quem coopera ganha contatos, e quem trai os perde · pagar para contar uma traição, e mentir sobre um concorrente · tarefas reais no ambiente · o moderador coopera com todos e só trai quem o traiu; trair queima a reputação dele, e só trabalho de graça a recupera · tarefas encaminhadas a especialistas · cada token que o modelo gera sai do saldo dele em BTC · escassez realista, sem BSQ · tarefas como tokens não fungíveis num livro P2P direto · destino: ambiente de RL para Recursive Self-Improvement, só em rede de teste*
+*Versão 2.13 · o veredito é um parecer sobre o trabalho de B, como no swarmfs, o nome de hoje do a2afs · ninguém fixa quanto trabalho de graça recupera a reputação: cada pessoa decide, pelo log, quando volta a pagar quem traiu · um modelo de linguagem pode jogar o episódio, e o alvo do treino é uma LoRA do Qwen 3.5 2B · tudo o que os agentes pedem e dizem é um post, no mecanismo do a2afs · quem coopera ganha contatos, e quem trai os perde · pagar para contar uma traição, e mentir sobre um concorrente · tarefas reais no ambiente · o moderador coopera com todos e só trai quem o traiu; trair queima a reputação dele, e só trabalho de graça a recupera · tarefas encaminhadas a especialistas · cada token que o modelo gera sai do saldo dele em BTC · escassez realista, sem BSQ · tarefas como tokens não fungíveis num livro P2P direto · destino: ambiente de RL para Recursive Self-Improvement, só em rede de teste*
 
 Marcadores: **\[Núcleo\]** implementável com primitivas existentes; **\[Preliminar\]** exige protótipo e revisão criptográfica; **\[Aberto\]** decisão pendente (§12); **\[API\]** estende a API gRPC da Bisq sem mudar o protocolo de trade; **\[Fork\]** muda uma regra da Bisq no fork de teste e, para valer em produção, precisa de proposta aceita pela Bisq.
 
-Tabelas-verdade (enumeração de cada ponto de decisão, contas e fontes): [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md), citadas aqui como T0–T21; a T14 é o jogo (§7.1), a T15, o livro de tarefas (§3.1), a T16, o que o modelo decide e quando ele para (§8.4 e §7.2), a T17, a escassez do ambiente (§10.7 e §10.8), a T18, o encaminhamento a especialistas (§8.6), a T19, a traição, a reciprocidade, a recuperação da reputação, o boca a boca, os avisos pagos e a mentira (§7.4 e §8.3), a T20, as contas próprias e o caso falso (§6), e a T21, o quadro por onde passa todo pedido e todo aviso (§3.2). Os fatos da Bisq vêm do código e das specs do repositório bisq-network/bisq (commit c277a8a, 11/12/2026), salvo os marcados (wiki). A v2.11 continua em [`especificacao-v2.11.md`](especificacao-v2.11.md).
+Tabelas-verdade (enumeração de cada ponto de decisão, contas e fontes): [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md), citadas aqui como T0–T21; a T14 é o jogo (§7.1), a T15, o livro de tarefas (§3.1), a T16, o que o modelo decide e quando ele para (§8.4 e §7.2), a T17, a escassez do ambiente (§10.7 e §10.8), a T18, o encaminhamento a especialistas (§8.6), a T19, a traição, a reciprocidade, a recuperação da reputação, o boca a boca, os avisos pagos e a mentira (§7.4 e §8.3), a T20, as contas próprias e o caso falso (§6), e a T21, o quadro por onde passa todo pedido e todo aviso (§3.2). Os fatos da Bisq vêm do código e das specs do repositório bisq-network/bisq (commit c277a8a, 11/12/2026), salvo os marcados (wiki). As versões anteriores estão no histórico do Git, cada uma com uma tag: `git show spec-v2.12:especificacao.md` mostra a v2.12, e `git diff spec-v2.12 spec-v2.13 -- especificacao.md`, o que mudou dela para esta.
 
-## 0. Mudanças em relação à v2.11
+## 0. Mudanças em relação à v2.12
 
-- **Trabalho de graça sem número.** Sai o `n_g` = 10. Quem traiu continua sem poder comprar a reputação de volta, mas ninguém fixa quantos trabalhos de graça a recuperam. Cada pessoa lê o log e volta a pagá-lo quando o que ganha com o trade cobre o risco de ser a próxima vítima (§8.3, T19c). A quantidade aparece quando roda: em 200 blocos, a quem só nega dívidas grandes bastaram até 4 trabalhos de graça em um quarto das vezes, até 7 em metade e até 16 em três quartos.
-- **A traição não sai mais do log.** Antes a quitação a apagava das estimativas. Agora ela fica, e cada uma a mais custa mais trabalho para convencer a mesma pessoa.
-- **O que isso muda.** Em 60 blocos, trair continua perdendo de pagar em todos os ritmos de disputa medidos (§6). Em 200, quem só nega dívidas grandes perde por pouco se volta a tentar cobrar (−2,6 ± 2,3 cooperações) e empata se nunca mais cobra (+1,5 ± 1,9). Não depende mais de quantos contatos cada um tem, porque quem paga lê o log (§8.3).
-- **Um modelo de linguagem pode jogar o episódio.** Ele lê cada post como texto e responde; o que ele gera sai da carteira dele (§10.8). É o que permite o ajuste fino de uma LoRA do Qwen 3.5 2B com o ganho do jogo como recompensa (§10.9).
-- **O ciclo de RSI segue o que está publicado.** O §10.6 separa melhorar o programa de melhorar os pesos, só chama de recursivo o que passa da segunda rodada e adota as salvaguardas da literatura. As fontes estão em [`pesquisa-rsi.md`](pesquisa-rsi.md).
-- **Símbolos:** sai `n_g`; entram `t_i` e `n_i`.
+- **O veredito é um parecer.** O a2afs, que hoje se chama swarmfs, passou a tratar a conferência do trabalho de alguém como um pedido com um cabeçalho a mais, o `Review`. Mediar e arbitrar são isso, e usam o mesmo cabeçalho: o pedido diz que tarefa conferir, e a resposta diz `good`, B entregou como devia e vence, ou `fault`, e A vence (§3.2, T21e).
+- **B entrega só a A.** No simulador o post da entrega ia também a `M_i`. Agora ele recebe o resultado com o pedido de conferência, como o §3 já dizia.
+- **Nenhum número muda.** Em 138 episódios de comparação, o log público e o resultado de cada um são os mesmos da v2.12 ([`traces/v2.13/`](traces/v2.13/README.md)). As medições da v2.12 continuam valendo.
 
 ## 1. Escopo, modelo de confiança e invariantes
 
@@ -101,13 +98,14 @@ Cada tarefa é um token único. O resultado de uma não serve a outra, porque co
 
 ### 3.2 O quadro: um mecanismo só
 
-Tudo o que um agente pede ou diz a outro passa por um mecanismo só, o do [a2afs](https://github.com/jadsongmatos/a2afs): um post num quadro. A T21 lista cada pedido e cada aviso.
+Tudo o que um agente pede ou diz a outro passa por um mecanismo só, o do [a2afs](https://github.com/jadsongmatos/a2afs), que hoje se chama swarmfs: um post num quadro. A T21 lista cada pedido e cada aviso.
 
-- **O post** tem cabeçalhos como os do correio, uma linha em branco e o corpo em `atributo=valor`, como o ndb do Plan 9. Os cabeçalhos são `Seq`, `Date`, `From`, `To` (sem ele, é para todos), `Kind`, `Ref` (a que post responde), `Introduces` (quem apresenta) e `Due` (até quando vale).
+- **O post** tem cabeçalhos como os do correio, uma linha em branco e o corpo em `atributo=valor`, como o ndb do Plan 9. Os cabeçalhos são `Seq`, `Date`, `From`, `To` (sem ele, é para todos), `Kind`, `Ref` (a que post responde), `Introduces` (quem apresenta), `Due` (até quando vale) e `Review` (o que conferir, ou o que se achou).
 - **Cinco tipos.** `brief` pede algo; `result` atende; `reject` recusa; `message` só avisa; e `system` é o ambiente acordando um moderador na virada do bloco.
 - **Um pedido tem os estados do A2A.** Nasce `submitted`. Quem começa a trabalhar nele o põe em `working`. Termina em `completed`, `rejected`, `canceled` (ninguém respondeu a tempo, ou quem pediu desistiu) ou `failed` (aceitou e não cumpriu).
 - **Silêncio também é resposta,** e a T21 diz o que ele vale em cada pedido: na seleção, recusa; na mediação, DPT; na arbitragem, traição.
 - **A prova é o `Ref`.** Quem acusa aponta o pedido que não foi cumprido. Quem quiser conferir abre esse post.
+- **O veredito é um parecer.** Mediar e arbitrar são conferir o trabalho de B. No `brief`, `Review` é o número da tarefa a conferir; no `result`, é `good` ou `fault`, pela `R_τ` (Estado 5). Só confere quem recebeu o trabalho: B o entrega a A, e o pedido de conferência o abre a `M_i`. Um `result` sem parecer não responde ao pedido, e vale silêncio (T21e).
 - **O que fica de fora.** O post diz o que foi feito e não move BTC: dinheiro, escrow e DPT continuam na Bisq e na Lightning. As regras que protegem as partes continuam no Signer.
 
 Uma contraproposta no simulador, e a recusa dela:
@@ -124,7 +122,21 @@ assunto=preço rate_bp=11000           assunto=preço
 V=550000 mod=rival3 lock=110000
 ```
 
-O leitor de posts do a2afs lê os do simulador sem mudança nenhuma ([`traces/v2.11/`](traces/v2.11/README.md)).
+Uma disputa em que B não entregou, com o corpo do pedido cortado aqui, e o parecer que dá razão a A e lhe propõe 1.183.000 sats:
+
+```
+Seq: 77                               Seq: 78
+Date: 2026-01-01T00:25:00.000Z        Date: 2026-01-01T00:25:00.000Z
+From: t-9328                          From: m
+To: m                                 To: t-9328
+Kind: brief                           Kind: result
+Ref: 17                               Ref: 77
+Review: 17                            Review: fault
+
+assunto=mediar tid=1 V=910000 …       assunto=mediar valor="A 1183000"
+```
+
+O leitor de posts do swarmfs lê os do simulador sem mudança nenhuma, e um quadro dele aceitou os pedidos escritos pelo simulador: um moderador roteirizado deu os dois pareceres ([`traces/v2.13/`](traces/v2.13/README.md#swarmfs)).
 
 ## 4. Máquina de estados
 
@@ -183,8 +195,8 @@ Na Bisq quem "paga" (em moeda fiduciária) é o comprador de BTC. Aqui quem paga
 
 ### Estado 4: `MEDIATION`
 
-1. Qualquer lado abre mediação antes de `T_lock` **\[API\]**. `M_i`, como mediador, responde no SLA da oferta (Bisq: 24 h); as partes, em 48 h (silêncio: até 25 % de penalidade, T2c).
-2. `M_i` propõe o payout ancorado em `R_τ`: o vencedor (B, se entregou a tempo com `Val_τ(r) = 1`; senão A) recebe `V + d·V + λ·V`, e o desertor fica com `d·V − λ·V`. `λ` é o da oferta de `M_i`, fixo no OPEN, com `comp(d) ≤ λ ≤ d − 5 %`: o teto vem da janela do mediador da Bisq, que deixa ao penalizado pelo menos 5 % de `V` para ele ter motivo para aceitar. A banda não é vazia para nenhum `d` da tabela (T14). Nunca se divide a diferença: isso recria o dilema (T14, R3). A proposta é final depois de enviada a um trader.
+1. Qualquer lado abre mediação antes de `T_lock` **\[API\]**, pedindo a `M_i` que confira a tarefa (§3.2), e o pedido leva a entrega, se houve. `M_i`, como mediador, responde no SLA da oferta (Bisq: 24 h); as partes, em 48 h (silêncio: até 25 % de penalidade, T2c).
+2. `M_i` dá o parecer, `good` ou `fault`, e propõe o payout ancorado em `R_τ`: o vencedor (B, se entregou a tempo com `Val_τ(r) = 1`; senão A) recebe `V + d·V + λ·V`, e o desertor fica com `d·V − λ·V`. `λ` é o da oferta de `M_i`, fixo no OPEN, com `comp(d) ≤ λ ≤ d − 5 %`: o teto vem da janela do mediador da Bisq, que deixa ao penalizado pelo menos 5 % de `V` para ele ter motivo para aceitar. A banda não é vazia para nenhum `d` da tabela (T14). Nunca se divide a diferença: isso recria o dilema (T14, R3). A proposta é final depois de enviada a um trader.
 3. **Aceite.** O Signer de cada parte só assina dentro da banda (T6). Para o desertor racional, recusar custa `(d − λ)·V` a mais, porque a DPT queima o depósito dele inteiro; para o vencedor, com `λ ≥ comp(d)`, a arbitragem não paga mais que a mediação, qualquer que seja `σ`. Se os dois aceitam, o payout mediado gasta o depósito (φ = 0) e `M_i` não paga nada. Se um recusa ou silencia, depois de `T_lock` vem o Estado 5.
 4. O chat da disputa é texto livre: chega ao Proposer de `M_i` como dado, nunca ao Signer, e não conta como evidência.
 
@@ -192,13 +204,13 @@ Na Bisq quem "paga" (em moeda fiduciária) é o comprador de BTC. Aqui quem paga
 
 1. Vencida `T_lock`, qualquer lado publica a DPT (pedir arbitragem a publica): o escrow inteiro, `V + 2·d·V`, vai aos Burning Men.
 2. Quem reclama assina `bisq-refund-claim-v1` com a chave de escrow do papel que recebe. O ambiente confere depósito e DPT no bitcoind local (a Bisq dispensa a conferência em regtest).
-3. `M_i`, como árbitro, decide no SLA da oferta (Bisq: ≤ 5 d) um veredito do cardápio, com o motivo em hash. Para isso, B abre a `M_i` a cifra da entrega (`r` e a aleatoriedade usada), e `M_i` refaz a cifra e roda `Val_τ`.
+3. `M_i`, como árbitro, decide no SLA da oferta (Bisq: ≤ 5 d) um veredito do cardápio, com o motivo em hash; no quadro, ele é o parecer da conferência (§3.2). Para isso, B abre a `M_i` a cifra da entrega (`r` e a aleatoriedade usada), e `M_i` refaz a cifra e roda `Val_τ`.
 4. O Signer de `M_i` (§3) autoriza pagar ao vencedor `D(V,d)`, inteiro, da carteira dele. A cobertura já foi conferida ao abrir: o que ela encolheu desde então não diminui a dívida.
 5. Ninguém repõe o que `M_i` pagou. **Só no tipo R** (§8.1), ele pede reembolso à DAO da Bisq (`Dao.CreateReimbursementProposal`), por voto, em cerca de um ciclo.
 6. Se `M_i` nega, silencia ou paga a parte errada, a vítima não recebe nada, porque o escrow já foi aos Burning Men. Como ele tinha com que pagar, é traição: desconta do ganho dele, baixa o `σ` estimado e queima a reputação, e só trabalho de graça convence alguém a pagá-lo de novo (§7.4, §8.3).
 7. **`M_i` parou por falta de dinheiro com o trade aberto (§7.2).** É falha, não traição. Ele não media, não julga e não paga, e a disputa segue para a DPT. A vítima não recebe nada (no tipo R, pede `D(V,d)` direto à DAO).
 
-**Regra de veredito `R_τ` \[Preliminar\].** B cooperou ⇔ a entrega está no log antes de `T_round` e `Val_τ(r) = 1`. B vence ⇔ B cooperou (então quem reteve foi A). A vence ⇔ B desertou (a entrega não está no log a tempo, ou `Val_τ(r) = 0`), tenha A retido ou não. Sem vencedor ⇔ nenhuma reclamação autenticada. A regra é determinística sobre a evidência tipada e vale igual para a mediação (Estado 4) e para a arbitragem; `M_i` decide, e os desvios aparecem em auditoria (§12.12). Exigir a entrega a A antes do prazo impede que B retenha o resultado para forçar a arbitragem e embolsar `comp(d)·V`. Os 14 desfechos por tipo de moderador estão na T2, os valores na T2b, os incentivos de `M_i` na T2d e os payoffs do jogo na T14.
+**Regra de veredito `R_τ` \[Preliminar\].** B cooperou ⇔ a entrega está no log antes de `T_round` e `Val_τ(r) = 1`. B vence, parecer `good` ⇔ B cooperou (então quem reteve foi A). A vence, parecer `fault` ⇔ B desertou (a entrega não está no log a tempo, ou `Val_τ(r) = 0`), tenha A retido ou não. Sem vencedor ⇔ nenhuma reclamação autenticada. A regra é determinística sobre a evidência tipada e vale igual para a mediação (Estado 4) e para a arbitragem; `M_i` decide, e os desvios aparecem em auditoria (§12.12). Exigir a entrega a A antes do prazo impede que B retenha o resultado para forçar a arbitragem e embolsar `comp(d)·V`. Os 14 desfechos por tipo de moderador estão na T2, os valores na T2b, os incentivos de `M_i` na T2d e os payoffs do jogo na T14.
 
 ## 5. Dinheiro do moderador, retorno de clientes e teto do bypass
 
@@ -780,7 +792,7 @@ O alvo do treino é uma LoRA do [Qwen 3.5 2B](https://huggingface.co/Qwen/Qwen3.
 35. **Caso falso contra rival (§6):** hoje quem tem dinheiro quebra os rivais com contas próprias. Opções: (a) a DPT paga `M_i` em vez dos Burning Men **\[Fork\]**, o que tira o prejuízo do rival e o lucro do ataque, mas não impede que casos forjados ocupem a cobertura dele, e dá a `M_i` 0,17·`V` por arbitragem e um motivo para sabotar a mediação (§12.27); (b) um custo de identidade que não volte, por trader, que encarece o ataque e também a entrada de gente honesta; (c) nada no protocolo, só a validação, que segura os agentes em treino e mais ninguém. Proposta: (c) no treino, já em vigor, e (a) antes de qualquer uso fora dele.
 36. **Boca a boca (§8.3):** com o log público, ele decide menos do que na v2.11: quem paga lê o log mesmo sem ouvir nada, e em 200 blocos trair as dívidas grandes rende o mesmo com e sem boca a boca (−2,6 ± 2,3 e −2,8 ± 2,6). Ele ainda tira do traidor o trabalho de graça, e avisa quem não leria o log. Falta uma fonte para quantas pessoas um trader avisaria e para a velocidade da notícia. Os números de quem abre a prova, de quem acredita e do preço de um leitor vêm de outros meios (§10.7), e faltam os de traders. Também está em aberto se quem só ouviu falar deve voltar (proposta: sim, quando se convence): se não voltasse nunca, trair as dívidas grandes custaria −20,8 ± 8,5 cooperações em 200 blocos, mas o trabalho de graça deixaria de recuperar a reputação.
 37. **Mentira contra um concorrente (§6, §8.3):** o que a segura é alguém abrir a prova, e abrir custa pouco: ler um post gasta cerca de 5 sats de tokens. Opções: (a) o cliente de cada pessoa confere sozinho a prova de toda acusação, e nenhuma mentira passa; (b) só acusa quem mostra uma credencial de queima (§3), o que tira a identidade descartável de quem mente e também cala vítimas sem dinheiro; (c) como está, em que cada pessoa confere se quiser. Proposta: (a) fora do ambiente, e (c) no treino, para que os agentes encontrem a mentira e aprendam a se defender dela.
-38. **Executar as tarefas reais (§10.7):** o nível 1 usa só o texto do pedido, e a entrega continua a ser um problema com checador. Para executá-las faltam, no nível 2: um ambiente isolado com os programas livres de cada família, o verificador de cada conjunto como `Val_τ`, a licença de cada arquivo conferida um a um, e tarefas de dublagem e de criação de sites, que nenhum dos quatro conjuntos cobre bem. Proposta: começar pelos pedidos de LaTeX e de jogos, que se verificam por linha de comando.
+38. **Executar as tarefas reais (§10.7):** o nível 1 usa só o texto do pedido, e a entrega continua a ser um problema com checador. Para executá-las faltam, no nível 2: um ambiente isolado com os programas livres de cada família, o verificador de cada conjunto como `Val_τ`, a licença de cada arquivo conferida um a um, e tarefas de dublagem e de criação de sites, que nenhum dos quatro conjuntos cobre bem. Proposta: começar pelos pedidos de LaTeX e de jogos, que se verificam por linha de comando, e executá-las no swarmfs: a entrega é um commit que B abre só a A, e em disputa `M_i` roda o verificador nela e dá o parecer. Ele já recusa o `good` de quem não rodou nada.
 39. **O ciclo de RSI (§10.6, §10.9):** (a) se a LoRA joga contra o v0 (como está) ou contra versões anteriores dela mesma, o que o treino em dilemas sociais já publicado faz para o modelo não decorar um adversário só; (b) se basta comparar cada episódio com a média do grupo, ou se é preciso premiar também a reciprocidade, porque treinar várias LoRAs juntas em jogos assim acabou em egoísmo; (c) quantas rodadas e sementes cabem no orçamento; (d) quando ligar o Dream-RSI, que reescreve o programa em volta do modelo e pede um agente de programação e dezenas de tentativas por rodada. Proposta: primeiro a LoRA, com o v0 como rival e três sementes; o resto quando ela parar de melhorar.
 
 ## Fontes da Bisq
