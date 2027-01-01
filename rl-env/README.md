@@ -1,6 +1,6 @@
 # Ambiente de RL, nível 1 (simulador)
 
-Simulador da especificação v2.13 (`../especificacao-v2.13.md`, §3.1, §3.2, §6, §7.4, §8.3 a §8.6, §10 e §11). Uma
+Simulador da especificação v2.13 (`../especificacao.md`, §3.1, §3.2, §6, §7.4, §8.3 a §8.6, §10 e §11). Uma
 rodada é um trade da Bisq de um valor `V` por uma tarefa, no formato do dilema do prisioneiro (T14), num relógio de
 turnos com `t_b` turnos por bloco. As partes se encontram num livro P2P direto, sem corretora que as pareie, e cada
 tarefa é um token não fungível: tem contexto, prazo e resultado próprios, e uma não substitui outra. O ganho de cada

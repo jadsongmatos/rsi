@@ -1,7 +1,8 @@
 # Estado do projeto em 01/01/2027
 
-Para continuar à mão: o que foi feito, o que falta e o que só você decide. A especificação vigente é a
-[`especificacao-v2.13.md`](especificacao-v2.13.md).
+Para continuar à mão: o que foi feito, o que falta e o que só você decide. A especificação é a
+[`especificacao.md`](especificacao.md), na v2.13. As versões anteriores ficam no Git
+([como ver](README.md#versões-da-especificação)).
 
 ## Começar
 
@@ -17,13 +18,20 @@ git fetch && git log --oneline origin/main..origin/claude/rl-env                
 git checkout main && git merge --ff-only origin/claude/rl-env && git push         # levar tudo
 ```
 
+Para uma versão nova da especificação, mude o próprio arquivo e marque o commit com uma tag:
+
+```sh
+git commit -am "Especificação v2.14: o que mudou"
+git tag -a spec-v2.14 -m "Especificação v2.14" && git push origin HEAD spec-v2.14
+```
+
 Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md`](CLAUDE.md).
 
 ## O que foi feito
 
 | Etapa | Commits | Onde |
 | :-- | :-- | :-- |
-| Especificação v2.3 (a sua, intacta) até a v2.13, uma por arquivo, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540`, `3da7982` | `especificacao-v2.*.md`, `scripts/` |
+| Especificação v2.3 (a sua, intacta) até a v2.13, num arquivo só, com uma tag por versão, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540`, `3da7982` | `especificacao.md`, `scripts/` |
 | Simulador de nível 1: Signer, trade da Bisq, mercado de moderadores | `821518c` | [`rl-env/`](rl-env/README.md) |
 | Recrutamento | `e3e4c8e` | `rlenv/recruit.py` |
 | Torneio Axelrod com 38 estratégias | `e057b6b` | `rlenv/tournament.py`, [relatório](rl-env/torneio-axelrod.md) |
