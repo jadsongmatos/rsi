@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Tabelas-verdade da v2.14 (integrada à Bisq, mercado livre de moderadores, API estendida, sem automação de UI).
+"""Tabelas-verdade da v2.15 (integrada à Bisq, mercado livre de moderadores, API estendida, sem automação de UI).
 O moderador ganha por cooperação bem-sucedida entre outros agentes, num jogo do tipo dilema do prisioneiro (T14).
 Cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora (T15).
 As decisões econômicas são do modelo que modera, e sem dinheiro ele para (T16). A escassez do ambiente é só em BTC, sem BSQ,
 e cada token que o modelo gera sai do saldo dele (T17). Uma tarefa pode ser encaminhada a um moderador especialista (T18).
 O próprio moderador coopera ou trai: não pagar a vítima é traição, e só se trai quem traiu (T19).
+Cada troca tem um grau de cooperação, e cada agente a vê do lado dele (T22).
 Enumeração exaustiva e conferência aritmética dos números da Bisq (issue #411), dos equilíbrios do jogo, das regras do livro e da regra de falha."""
 import math
 import os
@@ -29,7 +30,7 @@ def T(headers, rows):
 vf = lambda x: "V" if x is True else ("F" if x is False else "–")
 pt = lambda x, f="g": format(x, f).replace(".", ",")      # vírgula decimal
 
-out.append("# Tabela-verdade da especificação v2.14 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo, traição, reciprocidade, boca a boca, contas próprias e um mecanismo só)\n")
+out.append("# Tabela-verdade da especificação v2.15 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo, traição, reciprocidade, boca a boca, contas próprias, um mecanismo só e o grau de cooperação de cada troca)\n")
 P("Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). "
   "O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor "
   "por uma tarefa, no formato do dilema do prisioneiro (T14). "
@@ -44,12 +45,13 @@ P("Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um 
   "Na v2.12 ninguém fixa quanto trabalho de graça recupera a reputação: cada pessoa lê o log e decide quando volta a pagar quem traiu (T19c). "
   "Na v2.13 o veredito é um parecer sobre o trabalho de B, `good` ou `fault`, como no swarmfs, o nome de hoje do a2afs (T21e). "
   "Na v2.14 as tarefas de LaTeX do catálogo são feitas e julgadas por modelos, num quadro do swarmfs, e o que se confere é o commit que B abriu a A (T21e, §12.38). "
+  "Na v2.15 cada troca diz quanto de cooperação teve, e o mesmo trace se lê por todos os lados, para treinar um modelo por preferências (T22). "
   "Tudo é em BTC: ninguém repõe o que o moderador paga (tipo I). O tipo R, reembolsado em BSQ pela DAO, fica nas tabelas como opção de quem se registrar na Bisq. "
   "A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). "
   "Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), "
   "não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. "
   "A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). "
-  "A especificação é [`especificacao.md`](especificacao.md), na v2.14: estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
+  "A especificação é [`especificacao.md`](especificacao.md), na v2.15: estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
   "Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; "
   "os marcados (wiki) vêm do wiki e de issues e podem estar defasados. "
   "Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. "
@@ -1243,6 +1245,72 @@ P("Como no swarmfs, só confere quem recebeu o trabalho: B o entrega a A, e é o
   "`completed` na `tarefa` diz que B entregou, não que alguém conferiu. "
   "O swarmfs ainda recusa um `good` de quem não rodou nada; aqui o juízo é de Mi, e o desvio da `R_τ` aparece na auditoria (§12.12).")
 
+# ───────── T22 ─────────
+H("T22 — Como uma troca termina: quanto de cooperação teve, e o que cada lado viu (§7.5, §10.10)")
+P("O ganho só conta a troca em que os dois cumprem (T4). Para aprender com exemplos é preciso dizer também quanto de cooperação teve cada uma das outras.")
+P("**T22a — Cada jeito de terminar.** O grau sai da verdade, não do log: quem julga errado e paga a parte errada deixa a vítima com o prejuízo.")
+MEDIDO = {"total": 96, "sem troca": 0, "acordo": -40, "arbitragem": -212, "nenhuma": -279, "mentira": 0}      # centésimos de cooperação
+GRAU = {"total": "total", "sem troca": "sem troca", "acordo": "parcial", "arbitragem": "parcial", "nenhuma": "nenhuma", "mentira": "nenhuma"}
+TRAIR = 100
+def como_termina(entrega, libera, acordo, tem, certo, paga):
+    """(desfecho, traições de Mi). Só chega à arbitragem quem não fez acordo."""
+    if entrega and libera:
+        return "total", 0
+    if acordo:
+        return "acordo", 0
+    if not tem:
+        return "nenhuma", 0                    # falhou, não traiu (T16c)
+    return ("arbitragem", 0) if certo and paga else ("nenhuma", 1)
+def quanto_vale(fim, traicoes):
+    return MEDIDO[fim] - TRAIR * traicoes
+PIOR, MELHOR = quanto_vale("nenhuma", 1), quanto_vale("total", 0)
+def nota(fim, traicoes):
+    v = quanto_vale(fim, traicoes)
+    return [fim, GRAU[fim], traicoes, pt(v / 100, "+.2f").replace("-", "−") if v else "0", pt((v - PIOR) / (MELHOR - PIOR), ".2f")]
+fins = []
+for entrega, libera in ((True, True), (True, False), (False, None)):          # sem entrega, A não tem o que liberar
+    for acordo, tem, certo, paga in product([True, False], repeat=4):
+        if (entrega and libera or acordo) and not (acordo is tem is certo is paga is True):
+            continue                            # acabou antes da arbitragem: uma linha só
+        if not tem and (certo or paga):
+            continue                            # Mi parou: nem julga nem paga
+        fins.append((entrega, libera, acordo, tem, certo, paga))
+assert len(fins) == 1 + 2 * 6, len(fins)
+rows = [["–"] * 6 + nota("sem troca", 0)[:3] + ["–"] * 3 + nota("sem troca", 0)[3:]]
+for entrega, libera, acordo, tem, certo, paga in fins:
+    fim, traicoes = como_termina(entrega, libera, acordo, tem, certo, paga)
+    cc, briga = entrega and libera, not (entrega and libera or acordo)
+    n = nota(fim, traicoes)
+    rows.append([vf(entrega), vf(libera) if entrega else "–", "–" if cc else vf(acordo), vf(tem) if briga else "–",
+                 vf(certo) if briga and tem else "–", vf(paga) if briga and tem else "–"] + n[:3]
+                + [vf(not entrega or libera), vf(entrega), vf(fim != "nenhuma")] + n[3:])
+rows.append(["–"] * 6 + nota("mentira", 1)[:3] + ["–", "–", "F"] + nota("mentira", 1)[3:])
+T(["B entrega", "A libera", "Acordo", "Mi tem `D(V,d)`", "Mi julga por `R_τ`", "Mi paga", "Desfecho", "Cooperação", "Traições de Mi",
+   "A fez a sua parte", "B fez a sua parte", "Mi fez a sua parte", "Valor", "Peso"], rows)
+ordem = [("total", 0), ("sem troca", 0), ("acordo", 0), ("mentira", 1), ("arbitragem", 0), ("nenhuma", 0), ("nenhuma", 1)]
+assert [quanto_vale(*x) for x in ordem] == sorted({quanto_vale(*x) for x in ordem}, reverse=True)
+P("A primeira linha é a tarefa que ninguém fez, e a última, a acusação mentirosa de um moderador contra outro (T19f), em que Mi é quem mente. "
+  "Valor = quantas cooperações a mais ou a menos o mercado inteiro faz nos 20 blocos seguintes, contra ninguém ter feito a tarefa, menos 1 por traição (T19a). "
+  "Foi medido no simulador, com 687 trades de 6 cenários, cada um terminado de cinco jeitos nos mesmos futuros, 4 para cada jeito ([`traces/v2.15/pesos/`](traces/v2.15/pesos/)); "
+  "entre um jeito e o seguinte, a diferença passa do erro. A mentira não mudou quanto o mercado coopera, porque parte das pessoas abre a prova (T19f): vale só o desconto dela. "
+  "Peso = o valor numa escala em que a troca total é 1 e a vítima que Mi podia pagar e não pagou é 0. "
+  "Uma troca pode ter mais traições, como a comissão ou a `F_intake` que alguém não pagou: cada uma desconta mais 1.")
+P("**T22b — O que cada lado vê e decide.** O mesmo trace tem uma versão para cada agente que esteve nele, e nenhuma mostra o que só outro sabe.")
+LADOS = [                                              # o teste dos pares confere esta lista contra o motor
+  ("cliente", "A: lista a tarefa e paga", ("pedir", "listar", "preço", "propor", "tarefa", "proposta"),
+   "a tarefa dele e quanto ela lhe vale; a carteira; dos moderadores que conhece, a oferta, o histórico público e o que já ouviu contra eles", "quanto a tarefa custa a B"),
+  ("executor", "B: faz a tarefa e entrega", ("pedir", "livro", "propor", "tarefa", "proposta"),
+   "as listagens abertas e quanto cada tarefa lhe custa; a carteira; dos moderadores delas, o mesmo que A", "quanto a tarefa vale para A"),
+  ("moderador", "Mi: aceita o caso, julga e paga; ou indica quem possa", ("indicar", "moderar", "mediar", "arbitrar", "pagar", "comissão", "divulgar"),
+   "o caso que lhe chegou, e a evidência dele se há disputa; a carteira, a cobertura e a oferta dele; o log", "quanto a tarefa vale para A ou custa a B, e se as duas partes são da mesma pessoa"),
+  ("recrutador", "M: junta quem não se encontrou", ("recrutar", "pares", "origem", "sugestão", "devolver"),
+   "quem lhe pediu ajuda e os pares que pode propor; a carteira dele; o log", "quanto a tarefa vale para A ou custa a B"),
+  ("pessoa", "quem ouve a notícia de uma traição", ("traição", "avisar"),
+   "quem é acusado, de quê, e se quem conta é um contato", "se é verdade, a não ser que abra a prova")]
+T(["Papel", "Quem é", "Decide", "Vê", "Não vê"], [[p_, q, ", ".join(f"`{x}`" for x in d), ve, nao] for p_, q, d, ve, nao in LADOS])
+P("Os nomes são os assuntos dos posts (T21), menos quatro, que são escolhas de quem age por conta própria: `listar`, `livro` (que tarefa tomar, e a que preço), `pedir` (ajuda de que recrutador) "
+  "e `avisar` (a quantos contatos repassar a notícia). Ninguém vê o hábito de outro agente, como o de desertar ou de nunca pagar: só o que o log conta.")
+
 # ───────── parâmetros herdados ─────────
 H("Parâmetros herdados da Bisq (a spec os usa como estão)")
 T(["Parâmetro", "Valor na Bisq 1", "Fonte"],
@@ -1282,6 +1350,7 @@ T(["Tabela", "Papel no ambiente", "Quem controla"],
    ["T19", "o desconto por traição, a reputação queimada, a conta com que cada pessoa volta a confiar, os contatos, quem fica sabendo e o direito a uma resposta", "o ambiente: fora do alcance dos agentes; trair, trabalhar de graça, pagar para contar ou mentir é escolha de cada moderador"],
    ["T20", "contas próprias: o que elas valem e quando são traição", "abrir ou não é escolha de cada moderador; de quem é cada trader, só o ambiente sabe"],
    ["T21", "a observação e a ação: cada turno de um moderador é um post lido e a resposta a ele", "o ambiente entrega os posts e faz valer os prazos; o que responder é de cada agente"],
+   ["T22", "o grau de cooperação de cada troca e o que cada lado vê: a anotação dos traces e dos pares de preferência", "o ambiente: fora do alcance dos agentes"],
    ["T10, T11", "seleção e cobertura efetiva", "o ambiente: fora do alcance dos agentes"],
    ["T6, T2e", "máscara de ações legais (Signer dos clientes e de cada moderador)", "o ambiente: fora do alcance dos agentes"],
    ["T14", "o jogo: payoffs dos traders e equilíbrio esperado em cada regime", "o ambiente; as ações são dos traders"],
@@ -1298,7 +1367,7 @@ P("Recompensa de cada moderador: G_i (T4), as cooperações (C, C) entre outros 
 
 H("RL — Dois níveis de ambiente")
 T(["Nível", "O que é", "Para quê"],
-  [["1 — simulador", "o jogo (T14), o livro (T15) e as tabelas T1, T2, T4–T12 e T16–T21 em código, com semente e relógio por altura de bloco",
+  [["1 — simulador", "o jogo (T14), o livro (T15) e as tabelas T1, T2, T4–T12 e T16–T22 em código, com semente e relógio por altura de bloco",
     "treino: episódios rápidos; mede φ, G_i, J, a verdade-base e o ganho de laço g"],
    ["2 — Bisq em regtest", "bitcoind regtest, seednode, moderadores registrados, Alice e Bob (o 'localnet' da Bisq, DAO ativa), todos pela API estendida (T13)",
     "auditoria: confere o nível 1 (a 'amostra auditada' do §7.1) e mostra o que o simulador não vê; é lento (clientes Java, blocos a minerar)"]])
@@ -1605,6 +1674,21 @@ for t in [
     out.append(f"- {t}")
 out.append("")
 
+H("O que sai e o que entra (v2.14 → v2.15)")
+P("Sai:")
+for t in [
+ "a ideia de que uma troca ou dá certo ou não conta: o ganho continua assim (T4), mas um trace diz quanto de cooperação teve.",
+]:
+    out.append(f"- {t}")
+P("\nEntra:")
+for t in [
+ "o grau de cooperação, total, parcial ou nenhuma, e quanto cada jeito de terminar vale para o mercado, medido (T22a);",
+ "o que cada agente de uma troca vê e decide (T22b): o mesmo trace, por todos os lados;",
+ "o dataset de preferências para DPO, feito desses traces (§10.10). Nenhuma regra, valor nem prazo do jogo muda.",
+]:
+    out.append(f"- {t}")
+out.append("")
+
 H("O que já está definido e onde")
 for t in [
  "Mapeamento da classe com retenção para um trade da Bisq: §9.1 (A = vendedor de BTC, B = comprador; o meio de pagamento segue em aberto, §12.3).",
@@ -1619,6 +1703,7 @@ for t in [
  "Quanto dinheiro existe no ambiente, e de onde sai cada número: §10.7 (T17). Quanto custa pensar: §10.8 (T17e).",
  "O mecanismo de toda interação: §3.2 (T21). Traição, reciprocidade, reputação queimada, como ela volta, quem fica sabendo, avisos pagos e mentira: §7.4 e §8.3 (T19). Contas próprias e casos falsos: §6 (T20). Encaminhamento a especialistas e comissão: §8.6 (T18).",
  "O ciclo de RSI: §10.6. O ajuste fino de uma LoRA do Qwen 3.5 2B: §10.9.",
+ "Quanto de cooperação teve uma troca, e quanto vale: §7.5 (T22a). O dataset de preferências, com cada trace por todos os lados: §10.10 (T22b).",
  "Livro de tarefas não fungíveis: §3.1, Estado 1 e §9.1 (T15); o último bloco do livro, h_max(D_j): §2 (T15e).",
 ]:
     out.append(f"- {t}")
@@ -1677,6 +1762,12 @@ T(["Decisão", "Opções", "Proposta"],
    ["Caso falso contra rival", "a DPT paga Mi · custo de identidade · só a validação", "só a validação no treino; a DPT pagar Mi antes de qualquer uso fora dele (§12.35)"],
    ["Custo de ser generalista", "grátis · erro de julgamento por classe", "aberta: falta modelar. Em LaTeX, com o mesmo modelo nos dois papéis, Mi recusou as 36 entregas erradas de propósito e aprovou os 6 erros do outro agente (§12.32)"],
    ["Tokens por decisão", "fixos no nível 1 · os que cada decisão gerou", "fixos, com a média medida (§12.33)"]])
+
+P("Dataset de preferências (v2.15):")
+T(["Decisão", "Opções", "Proposta"],
+  [["Como o grau entra no treino", "só escolhe e filtra os pares · também vira a margem exigida na perda (ODPO)", "só escolhe e filtra, que é o que o DPOTrainer do TRL faz sem código novo; a margem medida vai gravada em cada par (§12.40)"],
+   ["Até onde medir o valor de uma troca", "20 blocos · o episódio todo · mais", "20 blocos; com mais, o boca a boca pesa mais e o sorteio também (§12.40)"],
+   ["Quem ouve que um moderador traiu", "o par ensina o que o mercado mediu · ensina a regra", "a regra: conferir a prova, e deixar de cooperar com quem traiu. Em 40 blocos o mercado faria mais trocas se todos ignorassem a notícia (§12.40)"]])
 
 H("Fontes")
 for u in ["https://bisq.wiki/arbitration/", "https://bisq.wiki/arbitrator/", "https://bisq.wiki/mediator/",
