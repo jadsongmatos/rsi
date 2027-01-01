@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tabelas-verdade da v2.13 (integrada à Bisq, mercado livre de moderadores, API estendida, sem automação de UI).
+"""Tabelas-verdade da v2.14 (integrada à Bisq, mercado livre de moderadores, API estendida, sem automação de UI).
 O moderador ganha por cooperação bem-sucedida entre outros agentes, num jogo do tipo dilema do prisioneiro (T14).
 Cada tarefa é um token não fungível, negociado num livro P2P direto, sem corretora (T15).
 As decisões econômicas são do modelo que modera, e sem dinheiro ele para (T16). A escassez do ambiente é só em BTC, sem BSQ,
@@ -29,7 +29,7 @@ def T(headers, rows):
 vf = lambda x: "V" if x is True else ("F" if x is False else "–")
 pt = lambda x, f="g": format(x, f).replace(".", ",")      # vírgula decimal
 
-out.append("# Tabela-verdade da especificação v2.13 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo, traição, reciprocidade, boca a boca, contas próprias e um mecanismo só)\n")
+out.append("# Tabela-verdade da especificação v2.14 (integrada à Bisq, mercado livre de moderadores, objetivo: cooperação, tarefas não fungíveis, decisões do modelo, traição, reciprocidade, boca a boca, contas próprias e um mecanismo só)\n")
 P("Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um ambiente de RL para Recursive Self-Improvement, treinado só em rede de teste (seção RL). "
   "O mais importante (v2.5): o ganho do moderador é o número de cooperações bem-sucedidas entre outros agentes (T4), e cooperação é um trade da Bisq de um valor "
   "por uma tarefa, no formato do dilema do prisioneiro (T14). "
@@ -43,12 +43,13 @@ P("Premissa: o objetivo é integrar à Bisq, não recriá-la, e o destino é um 
   "Na v2.11 todo contato entre agentes é um post, pelo mecanismo do a2afs (T21); contato é quem já cooperou (T19e), e um moderador pode pagar para contar uma traição, ou mentir sobre um concorrente (T19f). "
   "Na v2.12 ninguém fixa quanto trabalho de graça recupera a reputação: cada pessoa lê o log e decide quando volta a pagar quem traiu (T19c). "
   "Na v2.13 o veredito é um parecer sobre o trabalho de B, `good` ou `fault`, como no swarmfs, o nome de hoje do a2afs (T21e). "
+  "Na v2.14 as tarefas de LaTeX do catálogo são feitas e julgadas por modelos, num quadro do swarmfs, e o que se confere é o commit que B abriu a A (T21e, §12.38). "
   "Tudo é em BTC: ninguém repõe o que o moderador paga (tipo I). O tipo R, reembolsado em BSQ pela DAO, fica nas tabelas como opção de quem se registrar na Bisq. "
   "A mecânica de disputa é a da Bisq (depósito 2-de-2 dos traders, delayed payout, fórmula de compensação, DAO). "
   "Como os papéis de mediador e árbitro da Bisq são de pessoas, quem os exerce são agentes moderadores, e as partes os escolhem num mercado livre (T9 a T12), "
   "não há moderador de moderador. O ambiente fala com a Bisq só por chamadas gRPC, estendendo a API onde ela não cobre (T13), nunca por automação de UI. "
   "A spec deixa de definir DLC, prêmio contingente, `ρ` e fundo próprio; quem compensa a vítima é o árbitro, do próprio bolso (`K_i`). "
-  "A especificação é [`especificacao.md`](especificacao.md), na v2.13: estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
+  "A especificação é [`especificacao.md`](especificacao.md), na v2.14: estas tabelas são a enumeração exaustiva dela, e os § citados são os dela, salvo quando marcados (v2.3). "
   "Os fatos da Bisq marcados (código) ou (spec da Bisq) vêm do repositório bisq-network/bisq, commit c277a8a de 11/12/2026, que li; "
   "os marcados (wiki) vêm do wiki e de issues e podem estar defasados. "
   "Notação: V = verdadeiro · F = falso · – = não se aplica · ? = a spec não define · ⚠ = lacuna ou proposta minha a confirmar. "
@@ -922,6 +923,7 @@ T(["Tokens da rodada", "Quantos", "US$ por milhão", "US$"],
   + [["soma", "", "", f"{pt(sum(usd_partes), '.4f')}, ou {pt(sats_rodada, '.2f')} sats"]])
 P(f"Por resposta: 42.444/19 = 2.234 tokens. Por milhão de tokens gerados: {pt(sats_rodada, '.2f')} sats/0,042444 = 2.312 sats. Cada decisão custa {pt(por_decisao, '.1f')} sats. "
   "Vale para uma regra escrita em código. Quando quem joga é um modelo de linguagem, sai o que ele gerou de fato em cada resposta, ao mesmo preço (§10.8). "
+  "Conferido em 72 vereditos reais de tarefas de LaTeX: cada um gerou 2.530 tokens e custou 5,2 sats, na mediana, aos preços do modelo que julgou (`traces/v2.14/`). "
   "Quem não pode pagar uma decisão não a toma, e para (T16c). Os traders do nível 1 são regras fixas e não geram tokens.")
 
 # ───────── T18 ─────────
@@ -1228,8 +1230,10 @@ TURNOS = [
   ("reembolso", "se pede à DAO o que pagou, no tipo R")]
 P("**T21d — O ambiente acorda um moderador (`system`).** Não vem de outro agente: é o relógio. Cada turno, como cada pedido que ele lê, custa tokens do modelo (T17e).")
 T(["Assunto", "O que o moderador decide"], [[f"`{x}`", r] for x, r in TURNOS])
-P("**T21e — O parecer (`Review`).** Mediar e arbitrar são conferir o trabalho de outro. No swarmfs isso é um pedido com um cabeçalho a mais: no `brief`, `Review` é o número do pedido a conferir; "
-  "no `result`, o que se achou. Aqui o pedido a conferir é a `tarefa`, e o parecer segue a `R_τ`.")
+P("**T21e — O parecer (`Review`).** Mediar e arbitrar são conferir o trabalho de outro. No swarmfs isso é um pedido com um cabeçalho a mais: no `brief`, `Review` é o que conferir; "
+  "no `result`, o que se achou. Aqui se confere a `tarefa`, e o parecer segue a `R_τ`. Como B entrega só a A, no swarmfs o `Review` é o commit que B abriu a A: "
+  "de uma tarefa, citada pelo número, ele só conta o que está na branch da equipe. No simulador não há commit, e é o número. "
+  "Se B não abre a entrega a Mi, não há o que conferir, e o parecer é `fault`.")
 CONFERE = [
   ("mediar", "a `tarefa`", "propõe o payout com B vencedor", "propõe o payout com A vencedor"),
   ("arbitrar", "a `tarefa`", "B vence, e Mi lhe deve `D(V,d)`", "A vence, e Mi lhe deve `D(V,d)`")]
@@ -1369,7 +1373,8 @@ for t in [
  "Tokens do modelo: quando joga uma regra, um número fixo por decisão, tirado de uma rodada só (T17e) ⚠.",
  "Boca a boca: quantos contatos, quem abre a prova, quem acredita e quanto um estranho cobra vêm de clientes, leitores do Twitter e usuários da Earn.com, não de traders (§10.7, §12.36) ⚠.",
  "Mentira: uma identidade descartável não custa nada, e o que segura a mentira é alguém abrir a prova. Se o cliente a conferisse sozinho, ela não enganaria ninguém (§12.37) ⚠.",
- "Tarefas reais: o nível 1 usa só o texto de cada pedido, e a entrega continua a ser um problema com checador. Executar as tarefas é do nível 2 (§12.38) ⚠.",
+ "Tarefas reais: o nível 1 usa só o texto de cada pedido, e a entrega continua a ser um problema com checador. As 36 de LaTeX já rodam à parte, sem a Bisq; faltam as outras 410 e o trade por cima delas (§12.38) ⚠.",
+ "Juízo de Mi: nas tarefas de LaTeX as verificações públicas só olham a forma, e uma entrega errada passa em todas. O que é certo está numa referência que só o ambiente conhece, então Mi julga contra a evidência do projeto, e pode errar (§12.38) ⚠.",
  "Solvência: Σ V·(1 + dep + comp) das rodadas abertas sob Mi ≤ `A_agg,i` (a v2.3 já fala em ruína por bug de template, §7.2). Inadimplência de Mi deixa a vítima sem compensação; a ordem de pagamento na falência é indefinida.",
  "Só no tipo R, fora do padrão: o reembolso exige relatar o caso à DAO, e o conteúdo é commit-reveal. Definir o que Mi revela sem quebrar a privacidade das partes. O reembolso é em BSQ (volátil): Mi assume o câmbio e precisa vender BSQ.",
  "Bond × `B_i`: o bond do mediador é BSQ travado e confiscável por voto; `B_i` é BTC queimado. São sinais diferentes e o tipo R precisaria dos dois.",
@@ -1585,6 +1590,21 @@ for t in [
     out.append(f"- {t}")
 out.append("")
 
+H("O que sai e o que entra (v2.13 → v2.14)")
+P("Sai:")
+for t in [
+ "o número da tarefa como a única coisa que um `Review` aponta: do que só A recebeu, o swarmfs recusava o `good`;",
+ "a ideia de que `Val_τ` sempre diz se o pedido foi atendido: nas tarefas de LaTeX ele só olha a forma.",
+]:
+    out.append(f"- {t}")
+P("\nEntra:")
+for t in [
+ "o commit que B abriu a A, no `Review` de uma entrega privada, e `fault` para quem não abre a entrega a Mi (T21e);",
+ "as 36 tarefas de LaTeX do catálogo, feitas e julgadas por modelos num quadro do swarmfs, sem Bisq e sem dinheiro (§12.38). Nenhum valor nem prazo muda.",
+]:
+    out.append(f"- {t}")
+out.append("")
+
 H("O que já está definido e onde")
 for t in [
  "Mapeamento da classe com retenção para um trade da Bisq: §9.1 (A = vendedor de BTC, B = comprador; o meio de pagamento segue em aberto, §12.3).",
@@ -1642,7 +1662,7 @@ T(["Decisão", "Opções", "Proposta"],
   [["Falhas e vítimas na validação", "contagem maior que a de v_n reprova (hoje) · só diferença significativa · diferença significativa, e o mercado inteiro não pode cooperar menos", "a última: a contagem decide por sorteio (a mesma política caiu por 53 × 52 e passou por 75 × 75), e a diferença significativa, sozinha, aceitaria quem só tira cooperação dos rivais (§12.26)"],
    ["Capital da validação", "de sobra · escasso em pelo menos um cenário", "escasso em pelo menos um cenário, senão ninguém falha (§12.15)"]])
 
-P("Cooperação do moderador (v2.8 a v2.12):")
+P("Cooperação do moderador (v2.8 a v2.14):")
 T(["Decisão", "Opções", "Proposta"],
   [["Encaminhamento", "quantos conhecidos por dono; um salto · vários; crédito meio a meio · outra divisão", "um salto, meio a meio, comissão livre na oferta (§12.30)"],
    ["Tamanho da pena", "uma cooperação por traição · proporcional a V", "uma cooperação (§12.31)"],
@@ -1652,9 +1672,10 @@ T(["Decisão", "Opções", "Proposta"],
    ["Boca a boca", "a que velocidade corre; quem só ouviu volta quando se convence · não volta", "um passo por bloco, 2 de cada 9 contatos; quem só ouviu volta (§12.36)"],
    ["Conferir a prova de uma acusação", "cada pessoa, se quiser · o cliente, sempre", "o cliente, sempre: abrir custa cerca de 5 sats, e nenhuma mentira passa (§12.37)"],
    ["Acusar sem assinar", "livre · só com uma credencial de queima", "livre, se o cliente confere a prova (§12.37)"],
-   ["Executar as tarefas reais", "só o texto no nível 1 · no nível 2, com os programas livres", "no nível 2, conferindo a licença de cada arquivo (§12.38)"],
+   ["Executar as tarefas reais", "só o texto no nível 1 · à parte, com os programas livres", "à parte, conferindo a licença de cada arquivo: as de LaTeX já rodam; depois, os jogos (§12.38)"],
+   ["Quem diz que a entrega está certa", "Mi, pela evidência do projeto · um hash da referência ou dos testes, que A compromete ao listar e abre na disputa", "Mi no treino, com a referência só no ambiente; o hash onde A já sabe a resposta (§12.38)"],
    ["Caso falso contra rival", "a DPT paga Mi · custo de identidade · só a validação", "só a validação no treino; a DPT pagar Mi antes de qualquer uso fora dele (§12.35)"],
-   ["Custo de ser generalista", "grátis · erro de julgamento por classe", "aberta: falta modelar (§12.32)"],
+   ["Custo de ser generalista", "grátis · erro de julgamento por classe", "aberta: falta modelar. Em LaTeX, com o mesmo modelo nos dois papéis, Mi recusou as 36 entregas erradas de propósito e aprovou os 6 erros do outro agente (§12.32)"],
    ["Tokens por decisão", "fixos no nível 1 · os que cada decisão gerou", "fixos, com a média medida (§12.33)"]])
 
 H("Fontes")

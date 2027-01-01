@@ -57,8 +57,8 @@ python3 -m tarefas.rodar --pacotes ../../pacotes --swarmfs ../../swarmfs --saida
 
 Cada caso vai para uma pasta da `--saida`, com o projeto, o quadro e as conversas. No fim sai uma linha de JSON por caso e a
 tabela de quem acertou. Um caso com erro não para os outros. Se cair no meio, repita o comando: o que acabou não roda de
-novo. `--juntos` diz quantos casos
-correm ao mesmo tempo, e `--provedor` e `--modelo` trocam o modelo, que é o mesmo para quem faz e para quem confere.
+novo. `--juntos` diz quantos casos correm ao mesmo tempo, e `--provedor` e `--modelo` trocam o modelo, que é o mesmo para
+quem faz e para quem confere.
 
 ## O que protege o seu computador e a prova
 

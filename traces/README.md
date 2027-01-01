@@ -1,7 +1,8 @@
 # Gravações para investigar
 
-São registros: não se editam. **As da versão atual estão em [`v2.13/`](v2.13/README.md)**, que só mudou como o veredito
-é escrito, e em [`v2.12/`](v2.12/README.md), com os episódios e as medições, que continuam valendo. As da v2.11 estão em
+São registros: não se editam. **As da versão atual estão em [`v2.14/`](v2.14/README.md)**, com as tarefas de LaTeX feitas e
+julgadas por modelos, e em [`v2.12/`](v2.12/README.md), com os episódios e as medições do simulador, que continuam valendo.
+Na [`v2.13/`](v2.13/README.md) só mudou como o veredito é escrito. As da v2.11 estão em
 [`v2.11/`](v2.11/README.md). As desta página são da v2.10, com o motor do commit `bd8f1dc`. Para refazê-las, use o motor
 daquela versão (`git worktree add ../rsi-v2.10 ace1061`) e rode os comandos de lá.
 
