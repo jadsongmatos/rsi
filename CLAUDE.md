@@ -9,9 +9,10 @@ Recursive Self-Improvement derivado dela. O usuário escreve em português do Br
 escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
 
 - `ESTADO.md` diz o que foi feito, o que falta e as decisões em aberto: leia antes de começar e mantenha em dia.
-- `especificacao.md` é a especificação, na v2.13. É um arquivo só, e as versões ficam no Git: cada uma é um commit com a
-  tag `spec-vX.Y`. Não crie um arquivo por versão nem mova uma tag. Versão nova: mude o título, a linha da versão, o §0
-  e a tabela de versões do `README.md`, e crie a tag. A `spec-v2.3` é o original do usuário, sem alterações.
+- `especificacao.md` é a especificação, na v2.13. É um arquivo só, e as versões ficam no Git: cada uma é um commit,
+  `Especificação vX.Y: …`. Não crie um arquivo por versão nem reescreva esses commits. Versão nova: mude o título, a
+  linha da versão e o §0, e, na tabela de versões do `README.md`, ponha a linha dela e o commit da anterior. Tags não
+  servem: o ambiente de nuvem do Claude só envia branches. O commit `a849a92` é o original do usuário, sem alterações.
 - `tabela-verdade-sem-contestacao.md` (tabelas T0–T21 da v2.13) é gerada por
   `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
   confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14, as regras do livro (T15), a

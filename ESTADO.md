@@ -18,12 +18,11 @@ git fetch && git log --oneline origin/main..origin/claude/rl-env                
 git checkout main && git merge --ff-only origin/claude/rl-env && git push         # levar tudo
 ```
 
-Para uma versão nova da especificação, mude o próprio arquivo e marque o commit com uma tag:
+Para uma versão nova da especificação, mude o próprio arquivo num commit chamado `Especificação v2.14: o que mudou`. Na
+[tabela de versões](README.md#versões-da-especificação), ponha a linha dela e o commit da v2.13.
 
-```sh
-git commit -am "Especificação v2.14: o que mudou"
-git tag -a spec-v2.14 -m "Especificação v2.14" && git push origin HEAD spec-v2.14
-```
+Aceite os PRs com "Create a merge commit". Com squash ou rebase, os commits das versões ficam fora da `main`, e os
+comandos do README não os acham num clone novo.
 
 Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md`](CLAUDE.md).
 
@@ -31,7 +30,7 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 
 | Etapa | Commits | Onde |
 | :-- | :-- | :-- |
-| Especificação v2.3 (a sua, intacta) até a v2.13, num arquivo só, com uma tag por versão, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540`, `3da7982` | `especificacao.md`, `scripts/` |
+| Especificação v2.3 (a sua, intacta) até a v2.13, num arquivo só, com um commit por versão, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540`, `3da7982` | `especificacao.md`, `scripts/` |
 | Simulador de nível 1: Signer, trade da Bisq, mercado de moderadores | `821518c` | [`rl-env/`](rl-env/README.md) |
 | Recrutamento | `e3e4c8e` | `rlenv/recruit.py` |
 | Torneio Axelrod com 38 estratégias | `e057b6b` | `rlenv/tournament.py`, [relatório](rl-env/torneio-axelrod.md) |

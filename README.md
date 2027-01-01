@@ -50,29 +50,29 @@ da anterior. As peças estão prontas e testadas; o treino de verdade ainda não
 
 ## Versões da especificação
 
-A especificação é um arquivo só, [`especificacao.md`](especificacao.md), e as versões ficam no Git: cada uma é um commit
-com uma tag. A tag vale só para a especificação: o simulador de cada época está nos commits do [`ESTADO.md`](ESTADO.md).
+A especificação é um arquivo só, [`especificacao.md`](especificacao.md), e as versões ficam no Git: cada uma é um commit,
+que só muda esse arquivo. O simulador de cada época está nos commits do [`ESTADO.md`](ESTADO.md).
 
 | Versão | O que mudou | Comparar |
 | :-- | :-- | :-- |
-| [v2.13](https://github.com/jadsongmatos/rsi/blob/spec-v2.13/especificacao.md) | O veredito é uma conferência do trabalho de B, como as revisões do swarmfs, e B entrega só a A | [com a v2.12](https://github.com/jadsongmatos/rsi/compare/spec-v2.12...spec-v2.13) |
-| [v2.12](https://github.com/jadsongmatos/rsi/blob/spec-v2.12/especificacao.md) | Ninguém fixa quanto trabalho de graça recupera a reputação, e um modelo de linguagem pode jogar o episódio | [com a v2.11](https://github.com/jadsongmatos/rsi/compare/spec-v2.11...spec-v2.12) |
-| [v2.11](https://github.com/jadsongmatos/rsi/blob/spec-v2.11/especificacao.md) | Todo contato entre agentes vira um post, no formato do a2afs; o boca a boca fica dinâmico, com avisos pagos e mentira; e as tarefas viram pedidos reais | [com a v2.10](https://github.com/jadsongmatos/rsi/compare/spec-v2.10...spec-v2.11) |
-| [v2.10](https://github.com/jadsongmatos/rsi/blob/spec-v2.10/especificacao.md) | Quem é traído avisa os amigos, e as contas próprias de um moderador | [com a v2.9](https://github.com/jadsongmatos/rsi/compare/spec-v2.9...spec-v2.10) |
-| [v2.9](https://github.com/jadsongmatos/rsi/blob/spec-v2.9/especificacao.md) | A reputação queimada não se compra de volta: só trabalho de graça a recupera | [com a v2.8](https://github.com/jadsongmatos/rsi/compare/spec-v2.8...spec-v2.9) |
-| [v2.8](https://github.com/jadsongmatos/rsi/blob/spec-v2.8/especificacao.md) | Não pagar a vítima vira traição, tarefas podem ser encaminhadas a um especialista, e cada token do modelo sai do saldo | [com a v2.7](https://github.com/jadsongmatos/rsi/compare/spec-v2.7...spec-v2.8) |
-| [v2.7](https://github.com/jadsongmatos/rsi/blob/spec-v2.7/especificacao.md) | As decisões econômicas passam ao modelo que modera, e o ambiente fica escasso, só em BTC | [com a v2.6](https://github.com/jadsongmatos/rsi/compare/spec-v2.6...spec-v2.7) |
-| [v2.6](https://github.com/jadsongmatos/rsi/blob/spec-v2.6/especificacao.md) | As tarefas viram tokens não fungíveis num livro P2P direto | [com a v2.5](https://github.com/jadsongmatos/rsi/compare/spec-v2.5...spec-v2.6) |
-| [v2.5](https://github.com/jadsongmatos/rsi/blob/spec-v2.5/especificacao.md) | O moderador ganha por cooperação `(C, C)` entre outros agentes, no jogo do dilema do prisioneiro (T14), com a mediação ancorada em `R_τ` | [com a v2.4](https://github.com/jadsongmatos/rsi/compare/spec-v2.4...spec-v2.5) |
-| [v2.4](https://github.com/jadsongmatos/rsi/blob/spec-v2.4/especificacao.md) | Disputa pelo mecanismo da Bisq, moderador como mediador e árbitro, mercado livre de moderadores e extensão da API gRPC | [com a v2.3](https://github.com/jadsongmatos/rsi/compare/spec-v2.3...spec-v2.4) |
-| [v2.3](https://github.com/jadsongmatos/rsi/blob/spec-v2.3/especificacao.md) | A original, sem alterações | – |
+| [v2.13](especificacao.md), a atual | O veredito é uma conferência do trabalho de B, como as revisões do swarmfs, e B entrega só a A | [com a v2.12](https://github.com/jadsongmatos/rsi/commit/c76d394) |
+| [v2.12](https://github.com/jadsongmatos/rsi/blob/36967d9/especificacao.md) | Ninguém fixa quanto trabalho de graça recupera a reputação, e um modelo de linguagem pode jogar o episódio | [com a v2.11](https://github.com/jadsongmatos/rsi/commit/36967d9) |
+| [v2.11](https://github.com/jadsongmatos/rsi/blob/dfb257f/especificacao.md) | Todo contato entre agentes vira um post, no formato do a2afs; o boca a boca fica dinâmico, com avisos pagos e mentira; e as tarefas viram pedidos reais | [com a v2.10](https://github.com/jadsongmatos/rsi/commit/dfb257f) |
+| [v2.10](https://github.com/jadsongmatos/rsi/blob/d443a57/especificacao.md) | Quem é traído avisa os amigos, e as contas próprias de um moderador | [com a v2.9](https://github.com/jadsongmatos/rsi/commit/d443a57) |
+| [v2.9](https://github.com/jadsongmatos/rsi/blob/2c7dff8/especificacao.md) | A reputação queimada não se compra de volta: só trabalho de graça a recupera | [com a v2.8](https://github.com/jadsongmatos/rsi/commit/2c7dff8) |
+| [v2.8](https://github.com/jadsongmatos/rsi/blob/b9d6158/especificacao.md) | Não pagar a vítima vira traição, tarefas podem ser encaminhadas a um especialista, e cada token do modelo sai do saldo | [com a v2.7](https://github.com/jadsongmatos/rsi/commit/b9d6158) |
+| [v2.7](https://github.com/jadsongmatos/rsi/blob/0ec0b7c/especificacao.md) | As decisões econômicas passam ao modelo que modera, e o ambiente fica escasso, só em BTC | [com a v2.6](https://github.com/jadsongmatos/rsi/commit/0ec0b7c) |
+| [v2.6](https://github.com/jadsongmatos/rsi/blob/1a1d7bd/especificacao.md) | As tarefas viram tokens não fungíveis num livro P2P direto | [com a v2.5](https://github.com/jadsongmatos/rsi/commit/1a1d7bd) |
+| [v2.5](https://github.com/jadsongmatos/rsi/blob/920bdb7/especificacao.md) | O moderador ganha por cooperação `(C, C)` entre outros agentes, no jogo do dilema do prisioneiro (T14), com a mediação ancorada em `R_τ` | [com a v2.4](https://github.com/jadsongmatos/rsi/commit/920bdb7) |
+| [v2.4](https://github.com/jadsongmatos/rsi/blob/233cb24/especificacao.md) | Disputa pelo mecanismo da Bisq, moderador como mediador e árbitro, mercado livre de moderadores e extensão da API gRPC | [com a v2.3](https://github.com/jadsongmatos/rsi/commit/233cb24) |
+| [v2.3](https://github.com/jadsongmatos/rsi/blob/a849a92/especificacao.md) | A original, sem alterações | – |
 
 No terminal:
 
 ```sh
-git log --oneline especificacao.md                    # as versões
-git show spec-v2.5:especificacao.md                   # uma delas
-git diff spec-v2.11 spec-v2.12 -- especificacao.md    # o que mudou entre duas
+git log --oneline especificacao.md              # as versões, cada uma com o seu commit
+git show 920bdb7:especificacao.md               # o texto de uma delas, a v2.5
+git diff 920bdb7 36967d9 -- especificacao.md    # o que mudou entre duas, da v2.5 à v2.12
 ```
 
 ## Rodar
