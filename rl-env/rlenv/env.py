@@ -123,6 +123,11 @@ class Trade:
         return self.money(role, p) + (self.task.u_A if role == "A" else -self.task.c_B)
 
 
+def found(winner):
+    """O parecer de quem confere a tarefa, como o a2afs o escreve: pela R_τ, B vence se o trabalho está como devia."""
+    return "good" if winner == "B" else "fault" if winner == "A" else None
+
+
 class Env(Board, News, Recruiting, P2P, Sybils):
     def __init__(self, params=None, mods=(), population=(("racional", 1.0),), seed=0, tasks_per_block=2.0,
                  v_choices=(BTC // 100, BTC // 50, BTC // 20, BTC // 10, BTC // 5),
@@ -453,7 +458,7 @@ class Env(Board, News, Recruiting, P2P, Sybils):
             return self.at(tr.t_conf + self.p.t_round, self._on_mediation, tr, "A")
         tr.delivered, tr.result = True, tr.task.planted
         a_name, b_name = self.name(tr, "A"), self.name(tr, "B")
-        done = self.post(b_name, (a_name, mod), "result", "tarefa", ref=tr.brief, valor=tr.result)
+        done = self.post(b_name, a_name, "result", "tarefa", ref=tr.brief, valor=tr.result)        # Mi só vê em disputa
         valid = self.classes[tr.task.tau].validate(tr.task.instance, tr.result)
         self.log.emit(self.turn, "valid_deliveries", mod, tid=tr.tid)
         release = tr.a.release(self.tview("A", tr.task, tr.acc, tr.offer), valid)
@@ -476,15 +481,16 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         rtau, tr.opener = self.rtau(tr), opener
         if not tr.delivered:
             tr.brief.state = "failed"
-        med, prop = self.ask(self.name(tr, opener), tr.acc, "mediar", self._case(tr.task, tr.offer, tr), ref=tr.brief)
+        med, prop = self.ask(self.name(tr, opener), tr.acc, "mediar", self._case(tr.task, tr.offer, tr), ref=tr.brief,
+                             review=tr.brief)
         if prop:
             try:
                 check_proposal_form(self.p, V, d, lam, *prop)     # Signer de M_i: só a forma
             except Refused as e:
                 self.log.emit(self.turn, "signer_refused", mod, tid=tr.tid, rule=e.rule)
                 prop = None
-        self.reply(med, prop)
-        if not prop:                                              # recusa ou silêncio, até o de quem ficou sem dinheiro
+        self.reply(med, prop, review=found(prop[0]) if prop else None)
+        if med.state != "completed":                              # recusa ou silêncio, até o de quem ficou sem dinheiro
             return self.at(tr.t_conf + self.p.t_lock, self._on_lock, tr)
         winner, amt = prop
         a_amt = amt if winner == "A" else pot(V, d) - amt
@@ -655,8 +661,8 @@ class Env(Board, News, Recruiting, P2P, Sybils):
 
     def _on_arbitrate(self, tr):
         acc, mod, case = tr.acc, tr.acc.mod_id, self._case(tr.task, tr.offer, tr)
-        case_, v = self.ask(self.name(tr, tr.opener), acc, "arbitrar", case, ref=tr.brief)
-        self.reply(case_, v)
+        case_, v = self.ask(self.name(tr, tr.opener), acc, "arbitrar", case, ref=tr.brief, review=tr.brief)
+        self.reply(case_, v, review=found(v))
         bill, pays = None, False
         if v in ("A", "B"):                                       # o vencedor sempre reclama
             bill, pays = self.ask(self.name(tr, v), acc, "pagar", case, ref=case_)

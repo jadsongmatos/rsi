@@ -1,0 +1,19 @@
+ RUN  v5.1.2 ~/a2afs
+ ✓ test/posts.test.ts > v0: 1938 posts 132ms
+ ✓ test/posts.test.ts > negador: 1954 posts 177ms
+ ✓ test/posts.test.ts > predador: 1863 posts 113ms
+ ✓ test/posts.test.ts > ingrato: 2171 posts 90ms
+ ✓ test/posts.test.ts > mentiroso: 2139 posts 102ms
+stdout | test/posts.test.ts > os seis episódios têm os dois pareceres, na mediação e na arbitragem
+{
+  'mediar good': 47,
+  'mediar fault': 76,
+  'arbitrar fault': 44,
+  'arbitrar good': 21
+}
+ ✓ test/posts.test.ts > divulgador: 1133 posts 64ms
+ ✓ test/posts.test.ts > os seis episódios têm os dois pareceres, na mediação e na arbitragem 2ms
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  04:01:15
+   Duration  953ms (tests 83%, import 13%, transform 3%)

@@ -2,7 +2,7 @@
 
 O modelo ocupa a cadeira do moderador no simulador, responde a cada post com uma chamada de ferramenta e aprende com o
 ganho do jogo. O método é o publicado, não um inventado aqui: [`pesquisa-rsi.md`](../../pesquisa-rsi.md) diz de onde vem
-cada parte. A regra do jogo está no §10.9 da [especificação](../../especificacao-v2.12.md).
+cada parte. A regra do jogo está no §10.9 da [especificação](../../especificacao.md).
 
 ## Em que pé está
 

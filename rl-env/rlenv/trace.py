@@ -33,7 +33,7 @@ class Trace:
         self.watch(env.log, "emit", lambda out, turn, kind, mod=None, **data: self.add(kind, mod, **data))
         self.watch(env, "post", lambda p, *args, **kw: self.add(
             "post", None, seq=p.seq, tipo=p.kind, assunto=p.what, de=p.frm, para=p.to, ref=p.ref and p.ref.seq,
-            ate=p.due, apresenta=p.introduces, dados=dict(p.body)))
+            ate=p.due, apresenta=p.introduces, parecer=getattr(p.review, "seq", p.review), dados=dict(p.body)))
         self.watch(env, "read", lambda out, acc, p, me=None: self.add(
             "decisao", acc.mod_id, post=p.seq, assunto=p.what, resposta=out))
         self.watch(env, "tell", lambda out, frm, story, to, ref, trust=None: self.add(

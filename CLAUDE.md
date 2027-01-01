@@ -9,9 +9,11 @@ Recursive Self-Improvement derivado dela. O usuário escreve em português do Br
 escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
 
 - `ESTADO.md` diz o que foi feito, o que falta e as decisões em aberto: leia antes de começar e mantenha em dia.
-- `especificacao-v2.12.md` é a especificação vigente. Cada versão é um arquivo próprio, e
-  `especificacao-v2.3.md` é o original do usuário: fica sem alterações.
-- `tabela-verdade-sem-contestacao.md` (tabelas T0–T21 da v2.12) é gerada por
+- `especificacao.md` é a especificação, na v2.13. É um arquivo só, e as versões ficam no Git: cada uma é um commit,
+  `Especificação vX.Y: …`. Não crie um arquivo por versão nem reescreva esses commits. Versão nova: mude o título, a
+  linha da versão e o §0, e, na tabela de versões do `README.md`, ponha a linha dela e o commit da anterior. Tags não
+  servem: o ambiente de nuvem do Claude só envia branches. O commit `a849a92` é o original do usuário, sem alterações.
+- `tabela-verdade-sem-contestacao.md` (tabelas T0–T21 da v2.13) é gerada por
   `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
   confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14, as regras do livro (T15), a
   regra de falha (T16), as contas da escassez (T17), o encaminhamento (T18), a traição, o boca a boca e a mentira (T19)
@@ -46,8 +48,8 @@ Quem é traído conta aos amigos, quem ouve repassa, e nenhum deles coopera com 
 quem coopera tem mais gente a quem avisar, e quem costuma trair, pouca. Um agente pode pagar para divulgar uma traição,
 e quem recebe aceita ou não. E pode mentir para acabar com um concorrente.
 
-Todas as interações entre agentes usam o mesmo mecanismo, o do a2afs: um post no quadro. Não crie sistema separado
-(fila, estado, prazo ou método chamado direto) para um caso novo: crie um assunto de post.
+Todas as interações entre agentes usam o mesmo mecanismo, o do a2afs, que hoje se chama swarmfs: um post no quadro. Não
+crie sistema separado (fila, estado, prazo ou método chamado direto) para um caso novo: crie um assunto de post.
 
 A escassez tem de ser realista: tudo em BTC, sem BSQ, e cada número do ambiente com fonte ou marcado como suposição
 (§10.7 da spec). Cada token que um agente gera é descontado do saldo dele em BTC (§10.8). Moderador que começa com
@@ -104,8 +106,9 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
 - **O quadro (§3.2, T21):** `board.py`, o único caminho entre agentes. `Env.post` publica, `Env.ask` põe um pedido de
   outro agente ao moderador, `Env.wake` o acorda na virada do bloco, `Env.reply` responde, `Env.expect` marca o prazo, e
   o `state` do pedido segue o A2A. O corpo do post só leva o que quem o recebe pode ver: `u_A`, `c_B` e quem é dono de
-  uma conta não entram nele. Assunto novo pede linha nova na T21 (o gerador) e em `moderators.TURNS`, se for turno do
-  moderador; `tests/test_board.py` cobra os dois.
+  uma conta não entram nele. Julgar é conferir o trabalho de B: `mediar` e `arbitrar` levam `review`, a tarefa no pedido
+  e `good` ou `fault` na resposta (`env.found`), e a entrega só chega a `M_i` com esse pedido. Assunto novo pede linha
+  nova na T21 (o gerador) e em `moderators.TURNS`, se for turno do moderador; `tests/test_board.py` cobra os dois.
 - **Tokens do modelo (§10.8, T17e):** toda decisão passa por `Env.read`, que debita os tokens antes de chamar a política
   e devolve `None` se ele não pode pagá-los. Nunca chame um método da política por fora dele. "Token", sozinho, é a
   tarefa; os do modelo de linguagem são sempre "tokens do modelo".

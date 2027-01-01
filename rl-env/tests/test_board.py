@@ -46,6 +46,13 @@ class TestText(unittest.TestCase):
         self.assertEqual(ans.text(8), "Seq: 9\nDate: 2026-01-01T00:20:00.000Z\nFrom: so-moderador\nTo: t-4c91\n"
                                       "Kind: result\nRef: 7\nIntroduces: rival-1\n\nassunto=indicar")
 
+    def test_a_review_says_what_to_check_and_what_was_found(self):
+        job = Post(7, 16, "#4C91", (), "brief", "tarefa")
+        ask = Post(8, 16, "#4C91", ("m",), "brief", "mediar", ref=job, due=40, review=job)
+        self.assertEqual(ask.text(8).split("\n\n")[0].splitlines()[-2:], ["Due: 2026-01-01T00:50:00.000Z", "Review: 7"])
+        ans = Post(9, 16, "m", ("#4C91",), "result", "mediar", ref=ask, review="fault")
+        self.assertEqual(ans.text(8).split("\n\n")[0].splitlines()[-2:], ["Ref: 8", "Review: fault"])
+
     def test_what_the_policy_reads_is_spelled_out(self):
         offer = Offer("m", frozenset({"t"}), 1, 2, 100, 10)
         text = Post(1, 0, "m", (), "message", "oferta", body=dict(args=(offer,))).text(8)
@@ -87,6 +94,17 @@ class TestStates(unittest.TestCase):
         env.at(3, env.reply, kept, True)
         env.run(0)
         self.assertEqual((kept.state, missed.state, late), ("completed", "canceled", [missed]))
+
+    def test_a_review_is_answered_only_by_what_was_found(self):
+        """Como no a2afs: um `result` que não diz `good` nem `fault` não responde a uma conferência."""
+        env = market(V0())
+        job = env.post("#A", "#B", "brief", "tarefa")
+        said, mute, no = (env.post("#A", "m", "brief", "arbitrar", ref=job, review=job) for _ in range(3))
+        env.reply(said, "B", review="good")
+        self.assertIsNone(env.reply(mute, "talvez", review=None))
+        env.reply(no, False, review=None)
+        self.assertEqual([p.state for p in (said, mute, no)], ["completed", "canceled", "rejected"])
+        self.assertEqual([(p.kind, p.review) for p in env.posts[-2:]], [("result", "good"), ("reject", None)])
 
     def test_a_post_does_not_change(self):
         p = Post(1, 0, "m", (), "message", "oferta", body=dict(V=5))
@@ -150,6 +168,46 @@ class TestEverythingIsAPost(unittest.TestCase):
                 self.assertEqual(board, counted, name)
                 total[name] += board
         self.assertEqual({k for k, v in total.items() if not v}, set())       # os três episódios passam por tudo
+
+    def test_a_verdict_is_a_review_of_the_task(self):
+        """Mediar e arbitrar são conferir o trabalho de B: `good` se ele está como devia, e B vence; `fault` se não."""
+        found = collections.Counter()
+        for env in self.envs:
+            for p in env.posts:
+                if p.what not in ("mediar", "arbitrar") or p.kind == "reject":
+                    self.assertIsNone(p.review)
+                elif p.kind == "brief":
+                    self.assertIs(p.review, p.ref)
+                    self.assertEqual((p.review.what, p.review.kind), ("tarefa", "brief"))
+                else:
+                    self.assertEqual(p.review, {"A": "fault", "B": "good"}[p.valor[0]])
+                    found[p.what, p.review] += 1
+        self.assertEqual(len(found), 4, found)                                # os dois pareceres, nos dois pedidos
+
+    def test_the_moderator_sees_the_delivery_only_when_asked_to_check_it(self):
+        """Estado 5, item 3: B entrega só a A, e o pedido de conferência leva o resultado a Mi."""
+        opened = 0
+        for env in self.envs:
+            done = {p.ref.seq: p for p in env.posts if (p.what, p.kind) == ("tarefa", "result")}
+            for p in done.values():
+                self.assertEqual(p.to, (p.ref.frm,))
+            for p in env.posts:
+                if (p.what, p.kind) == ("mediar", "brief"):
+                    case, = p.args
+                    self.assertEqual(case.result, done[p.review.seq].valor if p.review.seq in done else None)
+                    opened += case.result is not None
+        self.assertGreater(opened, 0)
+
+    def test_a_verdict_that_names_nobody_is_silence(self):
+        class Confuso(V0):
+            def arbitrate(self, me, case):
+                return ["A", "B"]
+        env = market(Confuso())
+        env.open(env.new_task(V=BTC // 10, u_A=BTC // 5, c_B=BTC // 100), Forced(), Forced(deliver=False, accept=False),
+                 env.acc_of["m"])
+        env.run(0)
+        case, = (p for p in env.posts if (p.what, p.kind) == ("arbitrar", "brief"))
+        self.assertEqual((case.state, env.log.stats["m"].denied, env.acc_of["m"].burned), ("canceled", 1, True))
 
     def test_nothing_private_is_written(self):
         for env in self.envs:
@@ -224,6 +282,10 @@ class TestTable(unittest.TestCase):
     def test_requests_and_how_they_end(self):
         seen = {(p.what, p.state) for env in self.envs for p in env.posts if p.kind == "brief"}
         self.assertEqual(seen, {(row[0], end) for row in self.listed("b") for end in row[-1].split(" · ")})
+
+    def test_reviews(self):
+        seen = {p.what for env in self.envs for p in env.posts if p.review}
+        self.assertEqual(seen, {row[0] for row in self.listed("e")})
 
     def test_messages_and_turns(self):
         for part, kind in (("c", "message"), ("d", "system")):

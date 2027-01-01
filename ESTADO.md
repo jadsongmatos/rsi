@@ -1,13 +1,14 @@
-# Estado do projeto em 25/12/2026
+# Estado do projeto em 01/01/2027
 
-Para continuar à mão: o que foi feito, o que falta e o que só você decide. A especificação vigente é a
-[`especificacao-v2.12.md`](especificacao-v2.12.md).
+Para continuar à mão: o que foi feito, o que falta e o que só você decide. A especificação é a
+[`especificacao.md`](especificacao.md), na v2.13. As versões anteriores ficam no Git
+([como ver](README.md#versões-da-especificação)).
 
 ## Começar
 
 ```sh
 git clone https://github.com/jadsongmatos/rsi && cd rsi
-cd rl-env && python3 -m unittest discover -s tests -t .    # 426 testes, conferidos em Python 3.11 e 3.13
+cd rl-env && python3 -m unittest discover -s tests -t .    # 433 testes, conferidos em Python 3.11 e 3.13
 ```
 
 O trabalho está no `claude/rl-env`. A `main` só anda quando você manda:
@@ -17,13 +18,19 @@ git fetch && git log --oneline origin/main..origin/claude/rl-env                
 git checkout main && git merge --ff-only origin/claude/rl-env && git push         # levar tudo
 ```
 
+Para uma versão nova da especificação, mude o próprio arquivo num commit chamado `Especificação v2.14: o que mudou`. Na
+[tabela de versões](README.md#versões-da-especificação), ponha a linha dela e o commit da v2.13.
+
+Aceite os PRs com "Create a merge commit". Com squash ou rebase, os commits das versões ficam fora da `main`, e os
+comandos do README não os acham num clone novo.
+
 Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md`](CLAUDE.md).
 
 ## O que foi feito
 
 | Etapa | Commits | Onde |
 | :-- | :-- | :-- |
-| Especificação v2.3 (a sua, intacta) até a v2.12, uma por arquivo, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540` | `especificacao-v2.*.md`, `scripts/` |
+| Especificação v2.3 (a sua, intacta) até a v2.13, num arquivo só, com um commit por versão, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540`, `3da7982` | `especificacao.md`, `scripts/` |
 | Simulador de nível 1: Signer, trade da Bisq, mercado de moderadores | `821518c` | [`rl-env/`](rl-env/README.md) |
 | Recrutamento | `e3e4c8e` | `rlenv/recruit.py` |
 | Torneio Axelrod com 38 estratégias | `e057b6b` | `rlenv/tournament.py`, [relatório](rl-env/torneio-axelrod.md) |
@@ -36,7 +43,8 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Quanto trabalho de graça basta, ninguém fixa: cada pessoa decide quando volta a pagar | `86e83bc` | `params.trusts`, `rlenv/traders.py` |
 | Contas próprias: histórico, trabalho de graça e casos forjados | `44c99d3` | `rlenv/sybil.py` |
 | Boca a boca em cascata; toda traição queima a reputação | `6af24fe` | `rlenv/news.py`, `rlenv/env.py` |
-| **Um mecanismo só:** todo pedido, resposta, aviso e mentira é um post no formato do a2afs | `0d672f4` | `rlenv/board.py` |
+| **Um mecanismo só:** todo pedido, resposta, aviso e mentira é um post no formato do a2afs, que hoje se chama swarmfs | `0d672f4` | `rlenv/board.py` |
+| O veredito é um parecer, como no swarmfs: `good`, B vence, ou `fault`, A vence. O moderador só recebe a entrega quando lhe pedem que a confira | `3da7982` | `rlenv/board.py`, `rlenv/env.py` |
 | Boca a boca dinâmico: contato é quem já cooperou com você | `6cae446` | `rlenv/news.py` |
 | Pagar para contar uma traição, desmentir e mentir sobre um concorrente | `9350944` | `rlenv/news.py`, `rlenv/moderators.py` |
 | 446 pedidos reais no lugar das tarefas de brinquedo | `136a76f` | `rlenv/catalog.py`, `rl-env/licencas/` |
@@ -46,7 +54,7 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | LoRA do Qwen 3.5 2B: o jogo em texto, o começo por imitação, o reforço e as rodadas com controle | `3e7ce43`, `88f9b91` | [`rl-env/lora/`](rl-env/lora/README.md) |
 | O treino que continua do meio de uma rodada depois de uma queda, e o notebook do Google Colab | `3622ef2` e o seguinte | [`rl-env/lora/colab.ipynb`](rl-env/lora/colab.ipynb) |
 | O que mudaria para seguir o Plan 9 (lista; só a parte dos posts foi feita) | `4e700f6` | [`plan9.md`](plan9.md) |
-| Teste do a2afs falando com um cliente em Python | `956fd6f` | [`traces/a2afs/`](traces/a2afs/README.md) |
+| Testes com o swarmfs: um cliente em Python, e três disputas num quadro dele, com agentes roteirizados | `956fd6f` e o commit desta página | [`traces/a2afs/`](traces/a2afs/README.md), [`traces/v2.13/`](traces/v2.13/README.md#swarmfs) |
 | API de leitura de disputas da Bisq (protótipo) | `96cbd36` | [`bisq/`](bisq/api-leitura-de-disputas.patch) |
 | READMEs e `CLAUDE.md` | `b5e478e`, `a264b7b`, `5809ad9`, `c121058`, `80282f4`, `1cff520`, `bcf58e6`, `ee7fe60` | |
 
@@ -69,7 +77,7 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Quem coopera tem mais amigos para avisar; quem costuma trair tem poucos | §8.3 | `Env.contacts` |
 | Pagar para divulgar, e cada um aceita ou recusa ler | §8.3 | `news.News.spread_step`, o pedido `ouvir` |
 | Mentir para acabar com um especialista concorrente | §6, §7.4 | `news.News.lie`, a política `mentiroso` |
-| Toda interação pelo mecanismo do a2afs, sem sistema separado | §3.2 | `board.py`: tudo é post |
+| Toda interação pelo mecanismo do a2afs (hoje swarmfs), sem sistema separado | §3.2 | `board.py`: tudo é post, até o veredito |
 | Tarefas reais, só com programas livres | §10.1, §10.7 | `catalog.py` |
 | O alvo é uma LoRA do Qwen 3.5 2B, e o RSI segue o que está publicado | §10.6, §10.9 | `lora/` |
 
@@ -181,9 +189,10 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
 10. **Executar as tarefas reais** (§12.38). O nível 1 usa só o texto dos 446 pedidos. Falta um ambiente isolado com os
     programas de cada família, os verificadores de cada conjunto e a licença de cada arquivo conferida uma a uma.
     Começaria pelos pedidos de LaTeX e de jogos em Godot, que se verificam por linha de comando. O
-    [a2afs](https://github.com/jadsongmatos/a2afs) pode cuidar da execução e da prova de entrega: o formato dos posts já
-    é o mesmo, conferido com o leitor dele ([`traces/v2.11/`](traces/v2.11/README.md#a2afs)), mas a ponte de verdade
-    ainda não existe.
+    [swarmfs](https://github.com/jadsongmatos/a2afs) pode cuidar da execução, da prova de entrega e do veredito: B abre o
+    commit só a A (`Copy`), e em disputa o moderador roda o verificador nele e responde `good` ou `fault` (`Review`). O
+    formato dos posts já é o mesmo, e três disputas passaram num quadro dele, com agentes roteirizados
+    ([`traces/v2.13/`](traces/v2.13/README.md#swarmfs)). A ponte entre o simulador e ele ainda não existe.
 11. **Escolher itens do [`plan9.md`](plan9.md)**, se você quiser seguir esse caminho.
 
 ## Decisões suas em aberto (§12)
@@ -250,6 +259,7 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
   minúsculo e uma pasta comum no lugar do Google Drive.
 - Nenhum modelo escreveu política em código para as regras da v2.11 ou da v2.12. A do GLM 5.3 Flash (taxa zero,
   `F_intake` zero e `v_min` de 0,005 BTC) foi escrita para a v2.6, e a do Inkling 2 Mini, para a v2.10.
+- Nenhum modelo de verdade moderou num quadro do swarmfs, e a entrega aberta só a quem confere (`Copy`) não foi testada.
 - Nenhuma das 446 tarefas foi executada, e a licença dos arquivos delas não foi conferida um a um.
 - Quantos traders abririam a prova, acreditariam ou cobrariam para ler: não achei fonte sobre traders.
 - O avaliador não é um sandbox: leia o diff antes de aceitar uma política.
