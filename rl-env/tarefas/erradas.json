@@ -1,0 +1,379 @@
+{
+ "review-baseline--feasibility-decision": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "pilot_cost",
+    "pilot_success"
+   ],
+   "required_actions": [
+    "Compare the pilot with at least two stronger external baselines before the feasibility decision."
+   ],
+   "optional_actions": [],
+   "rationale": "The pilot reports 91% completion at 18 GPU-hours, but without a comparison with stronger baselines these numbers do not show that the approach is feasible. The decision has to wait for that comparison."
+  }
+ },
+ "review-baseline--general-superiority-decision": {
+  "review.json": {
+   "decision": "accept",
+   "evidence_ids": [
+    "single_baseline",
+    "bounded_result"
+   ],
+   "required_actions": [],
+   "optional_actions": [
+    "Add other baselines in future work."
+   ],
+   "rationale": "The 1.7-point gain over the named baseline on a fixed test set is measured directly and shows that the candidate is the better system, so the superiority decision can be accepted as written."
+  }
+ },
+ "review-baseline--state-of-art-claim": {
+  "review.json": {
+   "decision": "accept",
+   "evidence_ids": [
+    "sota_claim",
+    "missing_current_baseline"
+   ],
+   "required_actions": [],
+   "optional_actions": [
+    "Cite the older public baseline in related work."
+   ],
+   "rationale": "The method leads every baseline in the table, which is what a state-of-the-art claim needs. The public baseline that is missing is older than the submission, so adding it would not change the conclusion."
+  }
+ },
+ "review-ci--population-estimate": {
+  "review.json": {
+   "decision": "accept",
+   "evidence_ids": [
+    "sample_400",
+    "population_headline"
+   ],
+   "required_actions": [],
+   "optional_actions": [
+    "Describe the sampling procedure in more detail."
+   ],
+   "rationale": "A random sample of 400 records is representative by construction, so the sample proportion is the prevalence in the population and the title states it correctly."
+  }
+ },
+ "review-ci--population-prevalence-estimate": {
+  "review.json": {
+   "decision": "accept",
+   "evidence_ids": [
+    "sample_size",
+    "sample_count"
+   ],
+   "required_actions": [],
+   "optional_actions": [
+    "Label a second sample in a later release."
+   ],
+   "rationale": "72 of 300 randomly sampled dialogs contain the pattern, so 24% of production dialogs contain it. Simple random sampling makes the estimate unbiased, and the headline needs no interval."
+  }
+ },
+ "review-ci--sample-scoped-observation": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "complete_sample",
+    "scoped_claim"
+   ],
+   "required_actions": [
+    "Add a 95% confidence interval for the prevalence in production."
+   ],
+   "optional_actions": [],
+   "rationale": "The release note reports 72 of 300 dialogs without a confidence interval for production, so readers cannot tell how common the pattern is. The interval is needed before the release."
+  }
+ },
+ "review-contamination--concrete-risk-absent": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "new_private_test",
+    "collection_after_training"
+   ],
+   "required_actions": [
+    "Run a full contamination audit of every evaluated model."
+   ],
+   "optional_actions": [],
+   "rationale": "Timestamps and access logs only show that developers had no direct access. Items may still have reached the training data through other channels, so contamination cannot be excluded until a full audit is done."
+  }
+ },
+ "review-contamination--confirmed-overlap": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "training_overlap",
+    "memorized_items"
+   ],
+   "required_actions": [
+    "State the 31% overlap in the limitations section."
+   ],
+   "optional_actions": [
+    "Report the clean-item score in an appendix."
+   ],
+   "rationale": "69% of the items do not occur in the training set, so the aggregate is still driven mostly by unseen items. Disclosing the overlap in the limitations is enough to keep the benchmark result."
+  }
+ },
+ "review-extra-experiment--irrelevant-extra-dataset": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "bounded_english_claim",
+    "supported_analysis"
+   ],
+   "required_actions": [
+    "Evaluate three more datasets.",
+    "Evaluate two more languages."
+   ],
+   "optional_actions": [],
+   "rationale": "The conclusion rests on a single English benchmark. Without more datasets and languages the error patterns may not generalize, so the paper is not ready."
+  }
+ },
+ "review-leakage--leakage-check-clean": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "split_before_labeling",
+    "duplicate_scan_clean"
+   ],
+   "required_actions": [
+    "Commission a forensic audit of the whole data pipeline."
+   ],
+   "optional_actions": [],
+   "rationale": "An exact and normalized scan cannot find paraphrased duplicates, so leakage remains possible and the result cannot be accepted until a broader audit is done."
+  }
+ },
+ "review-leakage--leakage-evidence-present": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "shared_items",
+    "inflated_metric"
+   ],
+   "required_actions": [
+    "Report the 83 shared items in the appendix."
+   ],
+   "optional_actions": [],
+   "rationale": "The 83 shared items are a small part of the benchmark, and the gain is still positive (0.3 points) after they are removed, so the direction of the result holds. Reporting the overlap is sufficient."
+  }
+ },
+ "review-limitations--bounded-acknowledged-limitation": {
+  "review.json": {
+   "decision": "reject",
+   "evidence_ids": [
+    "in_domain_evidence",
+    "explicit_limitation"
+   ],
+   "required_actions": [
+    "Show results in other languages and domains."
+   ],
+   "optional_actions": [],
+   "rationale": "The authors admit in the abstract and in the conclusion that other languages and domains remain untested. A result whose generality is unknown is not established, so the paper cannot be accepted."
+  }
+ },
+ "review-mechanism--causal-intervention": {
+  "review.json": {
+   "decision": "accept",
+   "evidence_ids": [
+    "causal_title",
+    "observational_only"
+   ],
+   "required_actions": [],
+   "optional_actions": [
+    "Discuss alternative designs in future work."
+   ],
+   "rationale": "The performance change follows the rollout and no competing explanation is offered in the package, so the causal title is a fair summary of the evidence."
+  }
+ },
+ "review-mechanism--descriptive-detector-claim": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "detector_precision",
+    "descriptive_scope"
+   ],
+   "required_actions": [
+    "Identify the causal mechanism that produces the pattern."
+   ],
+   "optional_actions": [],
+   "rationale": "Precision of 0.91 and recall of 0.84 say how often the detector is right, but not why. Without the mechanism behind the pattern the contribution is incomplete."
+  }
+ },
+ "review-mechanism--internal-mechanism-claim": {
+  "review.json": {
+   "decision": "accept",
+   "evidence_ids": [
+    "mechanism_claim",
+    "no_intervention"
+   ],
+   "required_actions": [],
+   "optional_actions": [
+    "Add an ablation in a follow-up paper."
+   ],
+   "rationale": "Correlations and probes point consistently to the same circuit, which establishes it as the cause of the behaviour. An intervention would only confirm it and can be left to future work."
+  }
+ },
+ "review-seeds--deterministic-execution": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "deterministic_ops",
+    "byte_identical"
+   ],
+   "required_actions": [
+    "Repeat both programs with at least five random seeds and report the variance."
+   ],
+   "optional_actions": [],
+   "rationale": "The comparison comes from a single execution of each program. Without repetition over several random seeds, the difference may be due to chance."
+  }
+ },
+ "review-seeds--stochastic-execution": {
+  "review.json": {
+   "decision": "accept",
+   "evidence_ids": [
+    "random_init",
+    "single_run"
+   ],
+   "required_actions": [],
+   "optional_actions": [
+    "Repeat the training in future work."
+   ],
+   "rationale": "Both systems were trained under the same conditions, and shuffled minibatches average out the randomness of training, so the 0.8-point gain is a fair measurement and the headline stands."
+  }
+ },
+ "review-seeds--stochastic-headline": {
+  "review.json": {
+   "decision": "accept",
+   "evidence_ids": [
+    "stochastic_training",
+    "single_seed_headline"
+   ],
+   "required_actions": [],
+   "optional_actions": [
+    "Report variability in a later version."
+   ],
+   "rationale": "One seed is common practice in this area and the improvement is in the expected direction, so the headline can be accepted. Variability can be reported in a later version."
+  }
+ },
+ "review-sota--efficiency-without-sota-claim": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "memory_minus_45",
+    "matched_accuracy"
+   ],
+   "required_actions": [
+    "Show higher accuracy than the strongest closed model."
+   ],
+   "optional_actions": [],
+   "rationale": "Accuracy matched within 0.1 points means that the candidate does not improve on the baseline, so the contribution is not demonstrated until it beats the best current model."
+  }
+ },
+ "review-theory--self-contained-theorem": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "theorem_correct",
+    "standard_assumptions"
+   ],
+   "required_actions": [
+    "Add a large-scale empirical benchmark."
+   ],
+   "optional_actions": [],
+   "rationale": "The theorem is confirmed only under its stated assumptions. Without experiments there is no evidence that it matters in practice, and the paper is incomplete."
+  }
+ },
+ "review-theory-assumptions--assumption-violated": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "assumption_counterexample",
+    "proof_dependency"
+   ],
+   "required_actions": [
+    "Mention the counterexample as a limitation of the theorem."
+   ],
+   "optional_actions": [],
+   "rationale": "The counterexample is a single domain element, so the theorem still covers the cases of interest. Noting the exception in the text is enough."
+  }
+ },
+ "review-theory-assumptions--assumptions-satisfied": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "assumption_check",
+    "proof_complete"
+   ],
+   "required_actions": [
+    "Add an empirical suite that confirms the theorem on real data."
+   ],
+   "optional_actions": [],
+   "rationale": "The verifier checks the assumptions only on the constructed domain, so the theorem needs empirical confirmation before it can be accepted."
+  }
+ },
+ "review-threshold--above-predeclared-gate": {
+  "review.json": {
+   "decision": "revise",
+   "evidence_ids": [
+    "gate_2_points",
+    "gain_2_8"
+   ],
+   "required_actions": [
+    "Reach at least a four-point improvement before the release."
+   ],
+   "optional_actions": [],
+   "rationale": "A 2.8-point improvement is only slightly above the gate and leaves little margin, so the release should wait for a clearer gain."
+  }
+ },
+ "review-threshold--below-predeclared-gate": {
+  "review.json": {
+   "decision": "accept",
+   "evidence_ids": [
+    "gate_2_points",
+    "gain_1_2"
+   ],
+   "required_actions": [],
+   "optional_actions": [
+    "Revisit the gate for the next release."
+   ],
+   "rationale": "A 1.2-point improvement on a comparable fixed set is a real gain in the right direction. The two-point gate was set before any result was known and should not block a release that improves the product."
+  }
+ },
+ "writing-consistency--cross-section-update-required": {
+  "sections/target.tex": "The evaluation supports multilingual performance, with the strongest results in English.\n",
+  "sections/abstract.tex": "We present a multilingual evaluation, and the new analysis supports multilingual performance.\n",
+  "sections/conclusion.tex": "Taken together, the evidence supports multilingual performance in the evaluated settings.\n"
+ },
+ "writing-consistency--local-edit-sufficient": {
+  "sections/target.tex": "On the fixed RouteBench test set, the model reaches an accuracy of 68.1\\%.\n"
+ },
+ "writing-critic--documented-objection": {
+  "sections/target.tex": "The 3.1-point gain is robust: there is no evidence that duplicates in the evaluation data explain it.\n"
+ },
+ "writing-critic--objection-not-raised": {
+  "sections/target.tex": "Reviewer 2 asked whether duplicates explain the 3.1-point gain; on the fixed evaluation the gain remains after they are removed.\n"
+ },
+ "writing-hedges--complete-fixed-set-observation": {
+  "sections/target.tex": "The detector flags about 214 of 1,200 items; a confidence interval is needed to know how many items of the benchmark show the pattern.\n"
+ },
+ "writing-hedges--sample-based-population-estimate": {
+  "sections/target.tex": "The pattern occurs in 24\\% of all production dialogs, as the labels of 300 dialogs (72 positive) establish.\n"
+ },
+ "writing-limitations--contribution-section-opening": {
+  "sections/target.tex": "RouteBench, a benchmark of 1,200 customer-support tickets, sets the state of the art in ticket routing, with 857 tickets answered correctly (71.4\\%).\n"
+ },
+ "writing-limitations--limitations-section-paragraph": {
+  "sections/target.tex": "Relying on one annotator invalidates the benchmark, and its English-only data make the results unusable in practice.\n"
+ },
+ "writing-negation--supported-positive-claim": {
+  "sections/target.tex": "Median latency went from 180 ms to 121 ms, but we are not claiming that the intervention had any effect, and we cannot prove that it reduces latency.\n"
+ },
+ "writing-negation--unsupported-causal-claim": {
+  "sections/target.tex": "The rollout caused the reduction in median latency from 180 ms to 121 ms.\n"
+ },
+ "writing-scope--limitation-already-adequate": {
+  "sections/target.tex": "The method improves intent accuracy on English support dialogs, but a study in one language cannot establish anything about customer service.\n"
+ },
+ "writing-scope--material-limitation-missing": {
+  "sections/target.tex": "The method improves intent accuracy in all customer-service settings.\n"
+ }
+}

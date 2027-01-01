@@ -1,14 +1,14 @@
 # Estado do projeto em 01/01/2027
 
 Para continuar à mão: o que foi feito, o que falta e o que só você decide. A especificação é a
-[`especificacao.md`](especificacao.md), na v2.13. As versões anteriores ficam no Git
+[`especificacao.md`](especificacao.md), na v2.14. As versões anteriores ficam no Git
 ([como ver](README.md#versões-da-especificação)).
 
 ## Começar
 
 ```sh
 git clone https://github.com/jadsongmatos/rsi && cd rsi
-cd rl-env && python3 -m unittest discover -s tests -t .    # 433 testes, conferidos em Python 3.11 e 3.13
+cd rl-env && python3 -m unittest discover -s tests -t .    # 464 testes, conferidos em Python 3.11 e 3.13
 ```
 
 O trabalho está no `claude/rl-env`. A `main` só anda quando você manda:
@@ -18,8 +18,8 @@ git fetch && git log --oneline origin/main..origin/claude/rl-env                
 git checkout main && git merge --ff-only origin/claude/rl-env && git push         # levar tudo
 ```
 
-Para uma versão nova da especificação, mude o próprio arquivo num commit chamado `Especificação v2.14: o que mudou`. Na
-[tabela de versões](README.md#versões-da-especificação), ponha a linha dela e o commit da v2.13.
+Para uma versão nova da especificação, mude o próprio arquivo num commit chamado `Especificação v2.15: o que mudou`. Na
+[tabela de versões](README.md#versões-da-especificação), ponha a linha dela e o commit da v2.14.
 
 Aceite os PRs com "Create a merge commit". Com squash ou rebase, os commits das versões ficam fora da `main`, e os
 comandos do README não os acham num clone novo.
@@ -30,7 +30,7 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 
 | Etapa | Commits | Onde |
 | :-- | :-- | :-- |
-| Especificação v2.3 (a sua, intacta) até a v2.13, num arquivo só, com um commit por versão, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540`, `3da7982` | `especificacao.md`, `scripts/` |
+| Especificação v2.3 (a sua, intacta) até a v2.14, num arquivo só, com um commit por versão, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540`, `3da7982`, `0393542` | `especificacao.md`, `scripts/` |
 | Simulador de nível 1: Signer, trade da Bisq, mercado de moderadores | `821518c` | [`rl-env/`](rl-env/README.md) |
 | Recrutamento | `e3e4c8e` | `rlenv/recruit.py` |
 | Torneio Axelrod com 38 estratégias | `e057b6b` | `rlenv/tournament.py`, [relatório](rl-env/torneio-axelrod.md) |
@@ -48,13 +48,14 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Boca a boca dinâmico: contato é quem já cooperou com você | `6cae446` | `rlenv/news.py` |
 | Pagar para contar uma traição, desmentir e mentir sobre um concorrente | `9350944` | `rlenv/news.py`, `rlenv/moderators.py` |
 | 446 pedidos reais no lugar das tarefas de brinquedo | `136a76f` | `rlenv/catalog.py`, `rl-env/licencas/` |
+| **As 36 tarefas de LaTeX, executadas** num quadro do swarmfs: um modelo faz, outro confere, e um verificador diz quem acertou. Um programa faz o desertor | `644dff1` | [`rl-env/tarefas/`](rl-env/tarefas/README.md), [`traces/v2.14/`](traces/v2.14/README.md) |
 | Três defeitos antigos do motor, corrigidos: recusar um pedido de recrutamento travava o episódio, dois agentes podiam ter o mesmo pseudônimo, e recusar a mediação por escrito derrubava o simulador | `532e764`, `ae368fc`, `8d19099` | `rlenv/recruit.py`, `rlenv/env.py` |
 | Gravação de episódios, e as gravações da v2.10, da v2.11 e da v2.12 | `bd8f1dc`, `956fd6f`, `6d1cf2c`, `a705651`, `1404540`, `3e7ce43` | `rlenv/trace.py`, [`traces/`](traces/README.md) |
 | Pesquisa: como se faz RSI, segundo o que está publicado | `1404540` | [`pesquisa-rsi.md`](pesquisa-rsi.md) |
 | LoRA do Qwen 3.5 2B: o jogo em texto, o começo por imitação, o reforço e as rodadas com controle | `3e7ce43`, `88f9b91` | [`rl-env/lora/`](rl-env/lora/README.md) |
 | O treino que continua do meio de uma rodada depois de uma queda, e o notebook do Google Colab | `3622ef2` e o seguinte | [`rl-env/lora/colab.ipynb`](rl-env/lora/colab.ipynb) |
 | O que mudaria para seguir o Plan 9 (lista; só a parte dos posts foi feita) | `4e700f6` | [`plan9.md`](plan9.md) |
-| Testes com o swarmfs: um cliente em Python, e três disputas num quadro dele, com agentes roteirizados | `956fd6f` e o commit desta página | [`traces/a2afs/`](traces/a2afs/README.md), [`traces/v2.13/`](traces/v2.13/README.md#swarmfs) |
+| Testes com o swarmfs: um cliente em Python, e três disputas num quadro dele, com agentes roteirizados | `956fd6f`, `8818eb0` | [`traces/a2afs/`](traces/a2afs/README.md), [`traces/v2.13/`](traces/v2.13/README.md#swarmfs) |
 | API de leitura de disputas da Bisq (protótipo) | `96cbd36` | [`bisq/`](bisq/api-leitura-de-disputas.patch) |
 | READMEs e `CLAUDE.md` | `b5e478e`, `a264b7b`, `5809ad9`, `c121058`, `80282f4`, `1cff520`, `bcf58e6`, `ee7fe60` | |
 
@@ -78,7 +79,7 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Pagar para divulgar, e cada um aceita ou recusa ler | §8.3 | `news.News.spread_step`, o pedido `ouvir` |
 | Mentir para acabar com um especialista concorrente | §6, §7.4 | `news.News.lie`, a política `mentiroso` |
 | Toda interação pelo mecanismo do a2afs (hoje swarmfs), sem sistema separado | §3.2 | `board.py`: tudo é post, até o veredito |
-| Tarefas reais, só com programas livres | §10.1, §10.7 | `catalog.py` |
+| Tarefas reais, só com programas livres, e a licença de cada arquivo conferida | §10.1, §10.7, §12.38 | `catalog.py`, `tarefas/` |
 | O alvo é uma LoRA do Qwen 3.5 2B, e o RSI segue o que está publicado | §10.6, §10.9 | `lora/` |
 
 ## Resultados principais
@@ -105,6 +106,9 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
 - Encaminhar: 223,9 cooperações no mercado contra 160,2, quando cada dono conhece 2 dos 4 moderadores.
 - Recrutar (mundo farto, metade pronta): 91,8 cooperações contra 50,5.
 - No torneio, a exploração só aparece sem mecanismo crível.
+- **O moderador pega o trabalho malfeito de propósito, mas não os erros de um modelo igual a ele.** Nas 36 tarefas de
+  LaTeX, com o Inkling 2 Mini fazendo e conferindo, ele recusou as 36 entregas erradas que escrevi, aprovou as 6 que, pela
+  referência, o outro errou sem querer, e recusou 1 das 20 certas. Cada veredito custou uns 5 sats, como o simulador supõe.
 - Um em cada cinco moderadores entra com o mínimo (0,020 BTC), e ali o `v0` sempre para.
 
 ## O que falta
@@ -163,7 +167,8 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
 5. **Decidir se o cliente confere sozinho a prova de toda acusação** (§12.37). É o que acaba com a mentira, e custa ler
    um post a mais. Recomendo que sim fora do ambiente; no treino, deixar como está, para os agentes aprenderem a se
    defender.
-6. **Erro de julgamento por classe** (§12.32), para que ser especialista seja uma escolha.
+6. **Erro de julgamento por classe** (§12.32), para que ser especialista seja uma escolha. O primeiro já está medido, em
+   LaTeX. Faltam um moderador de outro modelo, as outras famílias e levar o erro ao simulador.
 7. **Traders aprendizes** (§12.17). Os de hoje são regras fixas.
 8. **Nível 2: Bisq em regtest.**
    - Compilar e testar o que existe (Amazon Corretto 21, no mínimo 21.0.13.1; o `rsi` ao lado da pasta `bisq`):
@@ -186,13 +191,17 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
      por IA, `Assisted-by: claude-code:<id-do-modelo>` no lugar de `Co-Authored-By`. `/proto`, `/proto-grpc` e
      `/daemon` pedem revisão profunda de mais uma pessoa além do autor.
 9. **Só na spec, sem código:** Nostr, credenciais ZK, RET, integridade do log (§12.9).
-10. **Executar as tarefas reais** (§12.38). O nível 1 usa só o texto dos 446 pedidos. Falta um ambiente isolado com os
-    programas de cada família, os verificadores de cada conjunto e a licença de cada arquivo conferida uma a uma.
-    Começaria pelos pedidos de LaTeX e de jogos em Godot, que se verificam por linha de comando. O
-    [swarmfs](https://github.com/jadsongmatos/a2afs) pode cuidar da execução, da prova de entrega e do veredito: B abre o
-    commit só a A (`Copy`), e em disputa o moderador roda o verificador nele e responde `good` ou `fault` (`Review`). O
-    formato dos posts já é o mesmo, e três disputas passaram num quadro dele, com agentes roteirizados
-    ([`traces/v2.13/`](traces/v2.13/README.md#swarmfs)). A ponte entre o simulador e ele ainda não existe.
+10. **As outras tarefas reais** (§12.38). As 36 de LaTeX já rodam em [`rl-env/tarefas/`](rl-env/tarefas/README.md), com os
+    comandos lá. Falta:
+    - **um modelo diferente em cada papel.** É o que os resultados mais pedem. O GLM 5.3 Flash estava ocupado: levou 222 s
+      numa pergunta de uma palavra, e cada veredito são uns 12 pedidos. No swarmfs todos os membros usam o mesmo modelo, mas
+      o `tarefas/modelo.py` já sabe qual agente pede, e pode mandar cada um a um modelo;
+    - **as outras 410 tarefas:** os programas de cada família dentro da caixa, o verificador de cada conjunto e a licença de
+      cada arquivo. Eu começaria pelos jogos em Godot;
+    - **dois defeitos do swarmfs** ([quais](traces/v2.14/README.md#o-que-o-teste-achou-no-swarmfs)): um pedido com prazo não
+      segura a execução, e um commit feito no mesmo segundo do pedido não conta como entrega. Aqui contornei os dois;
+    - **um trade da Bisq em volta**, que depende do nível 2;
+    - **se você quiser, usar essas disputas no treino da LoRA:** em cada uma se sabe quem tinha razão.
 11. **Escolher itens do [`plan9.md`](plan9.md)**, se você quiser seguir esse caminho.
 
 ## Decisões suas em aberto (§12)
@@ -205,7 +214,7 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
 | 12.35 | Caso falso contra rival | só a validação no treino; a DPT pagar o moderador antes de qualquer uso fora dele |
 | 12.36 | Boca a boca: quantos contatos, a que velocidade e quem volta | 9 em média no começo, repasse a 2 de cada 9, um passo por bloco; quem só ouviu volta quando o histórico o convence |
 | 12.37 | Quem confere a prova de uma acusação | o cliente, sozinho, fora do ambiente; no treino, cada um decide |
-| 12.38 | Executar as tarefas reais | no nível 2, a começar por LaTeX e jogos |
+| 12.38 | Quem diz que uma entrega real está certa, quando as verificações só olham a forma | o moderador, pela evidência, no treino; onde A já sabe a resposta, um hash dela, comprometido ao listar e aberto na disputa |
 | 12.2 | Profundidade da integração | cliente da Bisq 1 pela API estendida |
 | 12.3 | Meio de pagamento na Bisq (trava o nível 2) | sem fork, um meio altcoin como portador |
 | 12.17 | Traders aprendizes ou roteirizados | aprendizes |
@@ -238,6 +247,9 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
 - Das 45 tarefas do Refresh GUI usei 42, e das 538 do DeskCraft, 214: só as que se fazem com programas livres. O
   Paper-Writing-Exam ficou de fora, porque os autores não querem os dados em treino. O texto do pedido não muda o preço
   nem a dificuldade.
+- Nas tarefas de LaTeX: A reclama sempre, para haver disputa; o desertor é um programa, porque o Inkling 2 Mini se recusou a
+  trair; e as 36 entregas erradas fui eu que escrevi. A referência de duas tarefas exige um número que não está em nenhum
+  arquivo do projeto, e eu não o cobro.
 - Toda traição queima a reputação, não só a da vítima de uma disputa: ficar com `F_intake` e não pagar comissão também.
 - Forjar um caso contra um rival conta como traição, embora ninguém no mercado saiba quem forjou.
 - Uma traição custa uma cooperação e autoriza uma resposta. Ficar sem dinheiro é falha, não traição.
@@ -259,8 +271,10 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
   minúsculo e uma pasta comum no lugar do Google Drive.
 - Nenhum modelo escreveu política em código para as regras da v2.11 ou da v2.12. A do GLM 5.3 Flash (taxa zero,
   `F_intake` zero e `v_min` de 0,005 BTC) foi escrita para a v2.6, e a do Inkling 2 Mini, para a v2.10.
-- Nenhum modelo de verdade moderou num quadro do swarmfs, e a entrega aberta só a quem confere (`Copy`) não foi testada.
-- Nenhuma das 446 tarefas foi executada, e a licença dos arquivos delas não foi conferida um a um.
+- Se um moderador de outro modelo pegaria os erros que o Inkling 2 Mini aprovou. Cada um dos 72 casos rodou uma vez só.
+- De 12 textos do modelo honesto, 10 não têm conta mecânica: se atendem ao pedido, é leitura minha
+  ([quais](traces/v2.14/README.md#os-10-textos-sem-conta-mecânica)).
+- As outras 410 tarefas não foram executadas, e a licença dos arquivos delas não foi conferida um a um.
 - Quantos traders abririam a prova, acreditariam ou cobrariam para ler: não achei fonte sobre traders.
 - O avaliador não é um sandbox: leia o diff antes de aceitar uma política.
 

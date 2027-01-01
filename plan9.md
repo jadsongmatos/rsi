@@ -60,7 +60,7 @@ Tamanho: **P**, um arquivo; **M**, alguns módulos e os testes deles; **G**, um 
 | 13 | `params.py` e `worlds.py` têm os números; a fonte de cada um está na spec | Um arquivo de texto por mundo, cada número com `fonte=` ou `suposicao=` | A tabela do §10.7 sai do mesmo arquivo que o simulador lê | P |
 | 14 | "Depois de mudar o motor, rode de novo" é uma regra do `CLAUDE.md` | Um `mkfile` diz de que cada documento gerado depende [4] | Ninguém precisa lembrar | P |
 | 15 | O README do simulador tem mais de 500 linhas | Uma página de manual curta por programa | Acha-se o que se procura | P |
-| 16 | Cada versão da spec é um arquivo | Um arquivo só; as versões antigas ficam no git | **Contraria a sua regra**, então só com o seu aval | P |
+| 16 | Cada versão da spec é um arquivo | Um arquivo só; as versões antigas ficam no git | **Feito** em 01/01/2027, a seu pedido: cada versão é um commit | P |
 
 ### Programas
 

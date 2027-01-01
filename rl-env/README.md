@@ -1,6 +1,6 @@
 # Ambiente de RL, nível 1 (simulador)
 
-Simulador da especificação v2.13 (`../especificacao.md`, §3.1, §3.2, §6, §7.4, §8.3 a §8.6, §10 e §11). Uma
+Simulador da especificação v2.14 (`../especificacao.md`, §3.1, §3.2, §6, §7.4, §8.3 a §8.6, §10 e §11). Uma
 rodada é um trade da Bisq de um valor `V` por uma tarefa, no formato do dilema do prisioneiro (T14), num relógio de
 turnos com `t_b` turnos por bloco. As partes se encontram num livro P2P direto, sem corretora que as pareie, e cada
 tarefa é um token não fungível: tem contexto, prazo e resultado próprios, e uma não substitui outra. O ganho de cada
@@ -16,7 +16,8 @@ estranhos para que leiam uma acusação, e cada um aceita ou recusa. E pode ment
 
 Tudo o que um agente pede ou diz a outro é um post num quadro, no formato do
 [a2afs](https://github.com/jadsongmatos/a2afs), que hoje se chama swarmfs: não há mecanismo à parte para nenhum caso. E
-cada tarefa é um pedido real, de conjuntos públicos, que se atende com programas livres.
+cada tarefa é um pedido real, de conjuntos públicos, que se atende com programas livres. O simulador só lê o texto deles;
+a pasta [`tarefas/`](tarefas/README.md) executa os de LaTeX, com um modelo que faz e outro que confere.
 
 Quem decide pode ser uma regra em Python ou um modelo de linguagem, que lê cada post como texto e responde. A pasta
 [`lora/`](lora/README.md) treina um deles, o Qwen 3.5 2B, com o ganho do jogo como recompensa.
@@ -24,7 +25,8 @@ Quem decide pode ser uma regra em Python ou um modelo de linguagem, que lê cada
 O dinheiro é escasso e só existe em BTC, sem BSQ: o moderador vive do que trouxe e do que cobra, ninguém repõe o que
 ele paga às vítimas, cada token que ele gera para decidir sai do saldo dele, e quem fica sem dinheiro para. A maioria
 entra com pouco: as carteiras são sorteadas, com 80 % dos BTC em 20 % dos moderadores. O simulador só usa a biblioteca
-padrão do Python 3; nada de rede, nada de Bisq real (isso é o nível 2). Só `lora/`, que é opcional, precisa de mais.
+padrão do Python 3; nada de rede, nada de Bisq real (isso é o nível 2). Só `lora/` e `tarefas/`, que são opcionais,
+precisam de mais.
 
 "Token" tem dois sentidos aqui: o token não fungível, que é a tarefa, e os tokens do modelo de linguagem, que ele gera
 para pensar. Os segundos aparecem sempre como "tokens do modelo".
@@ -33,7 +35,7 @@ para pensar. Os segundos aparecem sempre como "tokens do modelo".
 
 ```sh
 cd rl-env
-python3 -m unittest discover -s tests -t .       # 433 testes
+python3 -m unittest discover -s tests -t .       # 464 testes; sem o bubblewrap, 11 são pulados
 python3 -m rlenv.run --sementes 20 --moderadores v0,gratis,enxuto,negador                        # mundo escasso
 python3 -m rlenv.run --sementes 20 --populacao racional=0.9,provocador=0.1 --moderadores v0,negador,oportunista,impenitente
 python3 -m rlenv.run --sementes 20 --capital 0.33 --moderadores v0,gratis                        # a mesma carteira para todos
@@ -90,6 +92,7 @@ carteira sorteada vai de 0,02 a vários BTC; por isso `run` também separa os re
 | `run.py` | Linha de comando das comparações | — |
 | [`../lora/`](lora/README.md) | O episódio jogado por um modelo de linguagem, o treino da LoRA e as rodadas | §10.9 |
 | `../ciclo/` | O agente que escreve a política nova e o avaliador que decide se ela entra | §10.6 |
+| `../tarefas/` | As tarefas reais de LaTeX, executadas num quadro do swarmfs: a caixa dos agentes, o caminho até o modelo, o cliente, o desertor e o verificador | §12.38 |
 | `strategies.py` | 38 estratégias do torneio Axelrod, portadas para a biblioteca padrão | — |
 | `axl_params.py` | Parâmetros treinados dessas estratégias (FSM, tabelas, HMM, pesos das redes), extraídos da biblioteca Axelrod, e as posições originais | — |
 | `tournament.py` | O torneio dentro do ambiente: mundos R1–R5, condições, round-robin, exploração, seleção e relatório | T14, §7.1 |
@@ -424,8 +427,13 @@ Cada token é um dos 446 pedidos do catálogo, sem repetir enquanto não acabam.
 | jogos | 140 | Godot | GameCraft-Bench |
 
 O nível 1 usa só o texto e a família: ele não abre o Blender nem compila LaTeX, e a entrega continua a ser um problema
-pequeno com checador (`tasks.py`). Executar as tarefas é do nível 2 (§12.38). As fontes, as licenças e o que ficou de
-fora estão em [`licencas/`](licencas/README.md).
+pequeno com checador (`tasks.py`). As fontes, as licenças e o que ficou de fora estão em
+[`licencas/`](licencas/README.md).
+
+As 36 de LaTeX já são executadas, à parte, em [`tarefas/`](tarefas/README.md): um modelo faz, outro confere, num quadro do
+swarmfs, sem Bisq nem dinheiro (§12.38). Com o Inkling 2 Mini nos dois papéis, o moderador recusou as 36 entregas erradas
+de propósito, aprovou as 6 que, pela referência, o outro errou sem querer, e recusou 1 das 20 certas
+([`../traces/v2.14/`](../traces/v2.14/README.md)).
 
 ## Contas próprias (§6, T20)
 
@@ -787,7 +795,8 @@ O que falta no projeto todo, com os comandos, está no [`ESTADO.md`](../ESTADO.m
 1. Treinar a LoRA de verdade, com uma placa de vídeo ([`lora/README.md`](lora/README.md), §12.39).
 2. Decidir a regra das paradas na validação (§12.26), o que fazer com o caso falso contra um rival (§12.35) e se o
    cliente confere sozinho a prova de toda acusação (§12.37).
-3. O erro de julgamento por classe, para que ser especialista seja uma escolha (§12.32).
+3. O erro de julgamento por classe, para que ser especialista seja uma escolha (§12.32). O primeiro já está medido, em
+   LaTeX: faltam um moderador de outro modelo, as outras 410 tarefas e levar o erro ao simulador.
 4. Traders aprendizes e o algoritmo de cada um (§12.17).
-5. Nível 2: a mesma interface sobre a Bisq em regtest, via gRPC, com as tarefas do catálogo executadas de verdade
+5. Nível 2: a mesma interface sobre a Bisq em regtest, via gRPC, com um trade em volta de cada tarefa executada
    (§12.38).

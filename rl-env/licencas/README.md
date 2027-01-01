@@ -11,9 +11,11 @@
 
 **O filtro:** só tarefas feitas com programas livres. Ficaram de fora as 3 do OpenRCT2, que pedem os arquivos proprietários do RollerCoaster Tycoon 2, e, do DeskCraft, as de Chrome, VS Code, planilha, apresentação, sistema e vários programas. O [Paper-Writing-Exam](https://huggingface.co/datasets/Jack-Jieke-Wu/Paper-Writing-Exam) não foi usado: a licença dele é `other`, e os autores escrevem que os dados nunca devem aparecer em corpora de treino.
 
-**O que mudamos:** de cada tarefa foi copiado só o texto do pedido, sem quebras de linha e cortado em 160 caracteres, com o identificador que ela tem na fonte. Nenhum arquivo de entrada foi copiado: antes de executar as tarefas, no nível 2, cada imagem, vídeo, som e fonte tipográfica precisa de procedência e licença conferidas. `scripts/gerar_catalogo.py` refaz o arquivo a partir das fontes.
+**O que mudamos:** de cada tarefa foi copiado só o texto do pedido, sem quebras de linha e cortado em 160 caracteres, com o identificador que ela tem na fonte. Nenhum arquivo de entrada foi copiado: antes de executar uma tarefa, cada imagem, vídeo, som e fonte tipográfica precisa de procedência e licença conferidas. `scripts/gerar_catalogo.py` refaz o arquivo a partir das fontes.
 
-O texto da Apache-2.0 está em [`Apache-2.0.txt`](Apache-2.0.txt). O Growing Bench declara a licença MIT, sem linha de copyright; o texto dela:
+**O que já foi conferido:** os arquivos das 36 tarefas de LaTeX do Growing Bench, as que [`../tarefas/`](../tarefas/README.md) executa. São 460 (`.tex`, `.json`, `.py` e `.md`), todos de texto, sem imagem, som nem fonte tipográfica. O pacote de cada tarefa declara que o material foi escrito pelo próprio projeto e pode ser publicado, e nenhum arquivo cita outra licença nem outro autor. Eles se baixam da fonte, não vêm neste repositório. Dois lugares trazem trechos deles: as gravações em [`traces/v2.14/`](../../traces/v2.14/README.md) e as entregas erradas que escrevi a partir dos pedidos, em `rl-env/tarefas/erradas.json`. Os arquivos das outras 410 tarefas não foram conferidos.
+
+O texto da Apache-2.0 está em [`Apache-2.0.txt`](Apache-2.0.txt). O Growing Bench é MIT, "Copyright (c) 2026 Growing Bench contributors" ([no repositório dele](https://github.com/Takamatsu-Hikaru/Growing-Bench-Worth-It/blob/main/LICENSE)):
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 >

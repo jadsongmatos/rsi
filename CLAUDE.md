@@ -9,19 +9,21 @@ Recursive Self-Improvement derivado dela. O usuário escreve em português do Br
 escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
 
 - `ESTADO.md` diz o que foi feito, o que falta e as decisões em aberto: leia antes de começar e mantenha em dia.
-- `especificacao.md` é a especificação, na v2.13. É um arquivo só, e as versões ficam no Git: cada uma é um commit,
+- `especificacao.md` é a especificação, na v2.14. É um arquivo só, e as versões ficam no Git: cada uma é um commit,
   `Especificação vX.Y: …`. Não crie um arquivo por versão nem reescreva esses commits. Versão nova: mude o título, a
   linha da versão e o §0, e, na tabela de versões do `README.md`, ponha a linha dela e o commit da anterior. Tags não
   servem: o ambiente de nuvem do Claude só envia branches. O commit `a849a92` é o original do usuário, sem alterações.
-- `tabela-verdade-sem-contestacao.md` (tabelas T0–T21 da v2.13) é gerada por
+- `tabela-verdade-sem-contestacao.md` (tabelas T0–T21 da v2.14) é gerada por
   `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
   confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14, as regras do livro (T15), a
   regra de falha (T16), as contas da escassez (T17), o encaminhamento (T18), a traição, o boca a boca e a mentira (T19)
   e as contas próprias (T20). A T21 lista todo pedido e todo aviso entre agentes, e um teste a confere contra o motor.
 - `rl-env/` é o simulador de nível 1 (§10 e §11 da spec): só biblioteca padrão do Python, 3.10 ou mais
   nova. Não há build, linter nem dependências; a biblioteca `axelrod` foi portada de propósito, não a
-  adicione. A exceção é `rl-env/lora/`, que treina a LoRA: as bibliotecas dela (`lora/requirements.txt`) só são
-  importadas dentro das funções de `lora/treinar.py`, e nenhum teste precisa delas.
+  adicione. As exceções são `rl-env/lora/`, que treina a LoRA: as bibliotecas dela (`lora/requirements.txt`) só são
+  importadas dentro das funções de `lora/treinar.py`, e nenhum teste precisa delas; e `rl-env/tarefas/`, que executa as
+  tarefas reais: é Python puro, mas chama o bubblewrap, o TeX Live e um clone do swarmfs, e os testes que precisam do
+  bubblewrap são pulados sem ele.
 - `pesquisa-rsi.md` diz como se faz RSI segundo o que está publicado, com as fontes, e o que daqui segue ou não isso.
 - `traces/` guarda gravações de episódios e de rodadas de medição para o usuário investigar. É registro: não se edita, e
   cada pasta diz com que comando e commit foi feita.
@@ -81,6 +83,8 @@ python3 -m ciclo.avaliar --candidato CLONE --saida relatorio.md                 
 python3 -m unittest tests.test_lora                                                 # o jogo em texto, sem biblioteca
 python3 -m lora.treinar --saida comeco --imitar 24                                  # pede lora/requirements.txt
 python3 -m lora.rodadas laco-0 --de comeco -- --passos 100 --grupo 8                # as rodadas; pede placa de vídeo
+python3 -m unittest tests.test_tarefas                                              # as tarefas reais, sem modelo nenhum
+python3 -m tarefas.rodar --pacotes P --swarmfs S --saida CASOS --executor honesto,desertor   # com modelo; tarefas/README.md
 ```
 
 Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
@@ -173,7 +177,14 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
   usuário: tarefas não são fungíveis, então não reintroduza quantidade, execução parcial, preço por unidade
   nem oferta de capacidade de B. Cada agente tem carteira (`book.Wallet`) e faz um trade só.
 - **Tarefas reais (§10.1):** `catalog.py`. Cada token leva um pedido do catálogo (`Task.job`), que entra no hash e nos
-  posts, sem mudar preço, prazo nem dificuldade. O nível 1 usa só o texto; executar as tarefas é do nível 2.
+  posts, sem mudar preço, prazo nem dificuldade. O nível 1 usa só o texto.
+- **Tarefas executadas (§12.38):** `rl-env/tarefas/`. `rodar.py` monta cada caso fora da caixa, `cliente.py` é A dentro dela,
+  e os agentes são membros de um swarmfs. O que sabe a resposta certa (`growing.py`, `erradas.json`, a referência do pacote)
+  nunca entra na caixa: só entra o que está em `rodar.DENTRO`. A chave do modelo também fica fora, em `modelo.py`, que só
+  aceita pedidos ao modelo escolhido. Não dê rede à caixa nem monte nela pastas do usuário. `growing.Pacote.verifica` é a
+  verdade-base; as verificações do projeto só olham a forma, então não as trate como prova de que a entrega está certa. Numa
+  entrega privada o `Review` é o commit, e o moderador pede a entrega com `message`, não com `brief`: com um `brief` sem
+  resposta o swarmfs encerra a execução antes do veredito.
 - **Aleatoriedade:** `task_rng` sorteia tarefas e traders, iguais para qualquer moderador, e `rng` cuida da
   DAO e dos sais. Spreads, prazos e custos por (B, token) vêm de geradores próprios semeados pelo id, e
   `book_rng` sorteia a ordem dos agentes ociosos; nenhum deles mexe em `task_rng`. Comparar políticas nas
