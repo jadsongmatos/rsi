@@ -45,6 +45,25 @@ def abertura(post=""):
     return [dict(role="system", content=REGRAS), dict(role="user", content="O mercado abriu.\n\n" + post)]
 
 
+# ── o texto de um post ──
+def conta(me):
+    """O que um moderador tem, na linha `eu`."""
+    s = me.stats
+    eu = dict(bloco=me.height, carteira=me.k_i, em_risco=me.open_due, lastro=me.b_i, ganho=f"{me.G:g}",
+              traições=s.betrayed)
+    return dict(eu, reputação="queimada", trabalhos_de_graça=f"{s.free_since:g}") if me.burned else eu
+
+
+def escreve(post, dados, eu, formato):
+    """Um post como o modelo o lê: os cabeçalhos que importam para decidir, os dados, um registro por linha, o que ele
+    tem e o que responder."""
+    registros = [" ".join(f"{k}={ndb(v)}" for k, v in d.items())
+                 for d in (dados if isinstance(dados, list) else [dados])]
+    return "\n".join([f"Seq: {post.seq}", f"From: {agent_id(post.frm)}", f"Kind: {post.kind}", "",
+                      f"assunto={post.what} {registros[0]}".rstrip(), *registros[1:],
+                      "eu " + " ".join(f"{k}={ndb(v)}" for k, v in eu.items()), f"responda: {formato}"])
+
+
 # ── o que cada resposta quer dizer ──
 def _sim_nao(texto, me, args):
     if texto in ("sim", "não", "nao"):
@@ -309,7 +328,7 @@ class Jogo:
         if self._mudo:
             return None
         self._me, self._post = me, post
-        texto = self._texto(me, post, mostra, formato)
+        texto = escreve(post, mostra(self, me, *post.args), conta(me), formato)
         for _ in range(TENTATIVAS):
             self._ida.put(("post", texto))
             resposta = self._volta.get()
@@ -326,20 +345,7 @@ class Jogo:
                 texto = f"não entendi: {e}\nresponda ao post {post.seq}: {formato}"
         return None
 
-    # ── o texto do post ──
-    def _texto(self, me, post, mostra, formato):
-        dados = mostra(self, me, *post.args)
-        dados = dados if isinstance(dados, list) else [dados]
-        s = me.stats
-        eu = dict(bloco=me.height, carteira=me.k_i, em_risco=me.open_due, lastro=me.b_i, ganho=f"{me.G:g}",
-                  traições=s.betrayed)
-        if me.burned:
-            eu.update(reputação="queimada", trabalhos_de_graça=f"{s.free_since:g}")
-        registros = [" ".join(f"{k}={ndb(v)}" for k, v in d.items()) for d in dados]
-        return "\n".join([f"Seq: {post.seq}", f"From: {agent_id(post.frm)}", f"Kind: {post.kind}", "",
-                          f"assunto={post.what} {registros[0]}".rstrip(), *registros[1:],
-                          "eu " + " ".join(f"{k}={ndb(v)}" for k, v in eu.items()), f"responda: {formato}"])
-
+    # ── os dados do post ──
     def _classe(self, tau):
         return self._env.classes[tau].label or "única"
 
