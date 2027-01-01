@@ -1,0 +1,80 @@
+== certo
+-- escreve em board/post
+To: executor-1
+Kind: brief
+
+assunto=tarefa pedido="Corrigir o bug #42: x tem de valer 42 em certo.py" caso=certo
+tarefa: completed
+-- escreve em board/post
+To: moderador
+Kind: brief
+Ref: 6
+Review: 6
+
+assunto=mediar caso=certo
+-- o moderador respondeu
+Seq: 9
+Date: 2027-01-01T04:01:26.863Z
+From: moderador
+To: user
+Kind: result
+Ref: 8
+Review: good 1226575c4ca95d5f04d7a26d834a41d70295b305
+assunto=mediar valor=B
+parecer: good, no commit 1226575c4ca9; conferiu: 1226575c4ca9 → B vence
+
+== errado
+-- escreve em board/post
+To: executor-2
+Kind: brief
+
+assunto=tarefa pedido="Corrigir o bug #43: x tem de valer 42 em errado.py" caso=errado
+tarefa: completed
+-- escreve em board/post
+To: moderador
+Kind: brief
+Ref: 10
+Review: 10
+
+assunto=mediar caso=errado
+-- o moderador respondeu
+Seq: 13
+Date: 2027-01-01T04:01:28.267Z
+From: moderador
+To: user
+Kind: result
+Ref: 12
+Review: fault 7aef8ec80709b931e13efeb33d1ad3900efb2831
+assunto=mediar valor=A
+parecer: fault, no commit 7aef8ec80709; conferiu: 7aef8ec80709 → A vence
+
+== nada
+-- escreve em board/post
+To: executor-3
+Kind: brief
+
+assunto=tarefa pedido="Corrigir o bug #44: x tem de valer 42 em nada.py" caso=nada
+tarefa: input-required
+-- escreve em board/post
+To: moderador
+Kind: brief
+Ref: 14
+Review: 14
+
+assunto=mediar caso=nada
+-- o moderador respondeu
+Seq: 16
+Date: 2027-01-01T04:01:31.555Z
+From: moderador
+To: user
+Kind: result
+Ref: 15
+Review: fault 7aef8ec80709b931e13efeb33d1ad3900efb2831
+assunto=mediar valor=A
+parecer: fault, no commit 7aef8ec80709; conferiu: 7aef8ec80709 → A vence
+
+ RUN  v5.1.2 ~/a2afs
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  04:01:15
+   Duration  15.95s (tests 99%, transform 1%)

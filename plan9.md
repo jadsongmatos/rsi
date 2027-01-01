@@ -1,7 +1,8 @@
 # O que mudaria no rsi para seguir a filosofia do Plan 9
 
 É uma lista para decidir. Desde 24/12, com a v2.11, tudo o que um agente pede ou diz a outro é um post no formato do
-a2afs (§3.2 da especificação), então parte dos itens 7, 8, 9, 11 e 12 já está feita: cada um diz o que falta.
+a2afs, que hoje se chama swarmfs (§3.2 da especificação), então parte dos itens 7, 8, 9, 11 e 12 já está feita: cada um
+diz o que falta.
 
 ## A ideia
 
@@ -19,7 +20,7 @@ um agente não pode ver não está na pasta dele.
     log                            eventos públicos, um por linha, só acréscimo
     params                         friends=9 fonte=https://…
     mods                           mod=x services=Mi classe=codigo fee_bp=100
-    board/<seq>                    os posts, como no a2afs: listagens, pedidos, respostas e avisos
+    board/<seq>                    os posts, como no swarmfs: listagens, pedidos, respostas e avisos
     book/<token>/{S,prazo,preco,mods}
     trade/<n>/{termos,estado,resultado}
     eu/{saldo,extrato,divida,correio,ctl}     cada agente só vê o seu
@@ -35,7 +36,7 @@ Tamanho: **P**, um arquivo; **M**, alguns módulos e os testes deles; **G**, um 
 | # | Hoje | Como ficaria | O que se ganha | |
 | --: | :-- | :-- | :-- | :-- |
 | 1 | A política é uma classe de `moderators.py`, com uma porta só: `read(me, post)`, chamada por `Env.read` | Um programa à parte: lê os posts de `eu/correio` e escreve a resposta | Qualquer linguagem serve, inclusive o próprio modelo jogando ao vivo; política que trava não derruba o mercado | M |
-| 2 | `view.ModView` entrega cópias do que ele pode ver | Cada moderador monta só a pasta dele e o que é público | O que não está montado não existe | M |
+| 2 | `view.ModView` entrega cópias do que ele pode ver | Cada moderador monta só a pasta dele e o que é público | O que não está montado não existe. O swarmfs já lista, em `agents/<id>/ns`, o que os outros abriram a cada um | M |
 | 3 | `ciclo/avaliar.py` lê o código da política nova com umas 180 linhas de regras (`IMPORTS`, `PROIBIDOS`), e avisa que não é um sandbox | Sai: os itens 1 e 2 fazem o isolamento | Menos código, e a proteção deixa de depender de prever cada truque | M |
 | 4 | `G`, `gt`, `false_cases` e `Trade.owner` moram no mesmo objeto que atende a política | `/mnt/juiz`, de outro usuário | A nota não fica ao alcance de quem é avaliado | P |
 | 5 | `signer.py` são funções que o motor chama | Um processo que guarda as chaves e assina ou recusa, como o factotum [2]; a recusa é um erro de escrita com o nome da regra | A chave nunca passa pela política, nem no nível 2 | M |
@@ -66,7 +67,7 @@ Tamanho: **P**, um arquivo; **M**, alguns módulos e os testes deles; **G**, um 
 | # | Hoje | Como ficaria | O que se ganha | |
 | --: | :-- | :-- | :-- | :-- |
 | 17 | `run.py`, `tournament.py` e `ciclo/avaliar.py` rodam, resumem, comparam e formatam. O intervalo de confiança é calculado de dois jeitos (`run.paired` e `avaliar.ic`) | Um programa roda e escreve uma linha por episódio; outro compara; outro formata a tabela | Uma conta só, e cada etapa pode ser trocada | M |
-| 18 | `ciclo/rodar_pi.py` roda um agente sozinho | A geração vira uma run do a2afs, com quem escreve e quem confere na mesma árvore; os posts já têm o mesmo formato | Dois agentes cooperando na tarefa, que é o tema do projeto | M |
+| 18 | `ciclo/rodar_pi.py` roda um agente sozinho | A geração vira uma run do swarmfs, com quem escreve e quem confere na mesma árvore. Conferir lá já é um pedido, com `good` ou `fault` na resposta, e ele recusa o `good` de quem não rodou nada | Dois agentes cooperando na tarefa, que é o tema do projeto | M |
 | 19 | O nível 2 ainda não existe | `bisqfs`: a mesma árvore, por um programa que fala gRPC com a Bisq | A política treinada no simulador modera em regtest sem mudar uma linha | G |
 
 O item 19 é o maior ganho. No Plan 9, tanto faz para quem usa se o serviço vem do kernel, de um programa ou de outra
@@ -77,7 +78,7 @@ máquina [1]; aqui, tanto faria se o mercado é o simulador ou a Bisq.
 - Só biblioteca padrão, e tudo é texto no git.
 - O dinheiro tem uma porta só (`ModAccount.move`), toda decisão também (`Env.read`), e toda conversa também
   (`Env.post`). São os lugares onde o corte dos itens 1, 7 e 10 entra.
-- Um protocolo só para tudo o que os agentes pedem e dizem, no formato de posts do a2afs.
+- Um protocolo só para tudo o que os agentes pedem e dizem, no formato de posts do swarmfs.
 - O Signer recusa com o nome da regra (`Refused`).
 - Cada sorteio tem nome próprio, então o mesmo episódio sai igual em qualquer máquina.
 
@@ -99,8 +100,8 @@ Falta somar o custo de escrever e ler o texto de cada pergunta, que não medi.
 
 1. **13 e 14**, que são pequenos e não mexem no motor.
 2. **1, 2 e 4**, com a política num processo à parte. Depois o **3** sai de graça.
-3. **6 a 12**, o `simfs`. O a2afs já serve uma árvore assim, com quadro, tarefas, contatos e correio, e lê os posts do
-   rsi sem mudança. Dá para montar as duas lado a lado: a economia em `/mnt/rsi`, o trabalho no a2afs.
+3. **6 a 12**, o `simfs`. O swarmfs já serve uma árvore assim, com quadro, tarefas, contatos e correio, e lê os posts do
+   rsi sem mudança. Dá para montar as duas lado a lado: a economia em `/mnt/rsi`, o trabalho no swarmfs.
 4. **5** e **19**, junto com o nível 2.
 
 Fontes: [1] [Plan 9 from Bell Labs](https://9p.io/sys/doc/9.html); [2]

@@ -1,6 +1,6 @@
 # Ambiente de RL, nível 1 (simulador)
 
-Simulador da especificação v2.12 (`../especificacao-v2.12.md`, §3.1, §3.2, §6, §7.4, §8.3 a §8.6, §10 e §11). Uma
+Simulador da especificação v2.13 (`../especificacao-v2.13.md`, §3.1, §3.2, §6, §7.4, §8.3 a §8.6, §10 e §11). Uma
 rodada é um trade da Bisq de um valor `V` por uma tarefa, no formato do dilema do prisioneiro (T14), num relógio de
 turnos com `t_b` turnos por bloco. As partes se encontram num livro P2P direto, sem corretora que as pareie, e cada
 tarefa é um token não fungível: tem contexto, prazo e resultado próprios, e uma não substitui outra. O ganho de cada
@@ -15,8 +15,8 @@ ele; quem acredita avisa parte dos seus; e nenhum deles coopera com quem traiu. 
 estranhos para que leiam uma acusação, e cada um aceita ou recusa. E pode mentir.
 
 Tudo o que um agente pede ou diz a outro é um post num quadro, no formato do
-[a2afs](https://github.com/jadsongmatos/a2afs): não há mecanismo à parte para nenhum caso. E cada tarefa é um pedido
-real, de conjuntos públicos, que se atende com programas livres.
+[a2afs](https://github.com/jadsongmatos/a2afs), que hoje se chama swarmfs: não há mecanismo à parte para nenhum caso. E
+cada tarefa é um pedido real, de conjuntos públicos, que se atende com programas livres.
 
 Quem decide pode ser uma regra em Python ou um modelo de linguagem, que lê cada post como texto e responde. A pasta
 [`lora/`](lora/README.md) treina um deles, o Qwen 3.5 2B, com o ganho do jogo como recompensa.
@@ -33,7 +33,7 @@ para pensar. Os segundos aparecem sempre como "tokens do modelo".
 
 ```sh
 cd rl-env
-python3 -m unittest discover -s tests -t .       # 426 testes
+python3 -m unittest discover -s tests -t .       # 433 testes
 python3 -m rlenv.run --sementes 20 --moderadores v0,gratis,enxuto,negador                        # mundo escasso
 python3 -m rlenv.run --sementes 20 --populacao racional=0.9,provocador=0.1 --moderadores v0,negador,oportunista,impenitente
 python3 -m rlenv.run --sementes 20 --capital 0.33 --moderadores v0,gratis                        # a mesma carteira para todos
@@ -72,7 +72,7 @@ carteira sorteada vai de 0,02 a vários BTC; por isso `run` também separa os re
 | `game.py` | Payoffs de R1–R5 e equilíbrios de Nash: o oráculo dos testes | §7.1, T14 |
 | `signer.py` | Guarda de rede (`bcrt1`, `tb1`), Signer dos clientes, a forma da oferta e as 11 condições do Signer de `M_i`, a regra de origem, o teto do bônus, a queima do lastro e o limite do que se gasta em avisos | §3, T6, T2e, T16b, Estado 0 |
 | `tasks.py` | Classe `τ` com validador barato: soma de subconjunto com solução plantada. É a entrega de toda tarefa no nível 1, seja qual for o pedido | §11.3 |
-| `board.py` | O quadro: o post, os estados de um pedido, a espera por resposta e o texto no formato do a2afs. Todo pedido e todo aviso entre agentes passa por ele | §3.2, T21 |
+| `board.py` | O quadro: o post, os estados de um pedido, a espera por resposta, o parecer de quem julga e o texto no formato do swarmfs. Todo pedido e todo aviso entre agentes passa por ele | §3.2, T21 |
 | `news.py` | Os contatos de cada um, o boca a boca, os avisos pagos, a mentira e o desmentido | §8.3, T19e, T19f |
 | `catalog.py`, `catalogo.jsonl` | Os 446 pedidos reais que viram tokens, e as três famílias deles. Fontes e licenças em [`licencas/`](licencas/README.md) | §10.1, §10.7 |
 | `log.py` | Log público e estatísticas por moderador, no total e por classe, de onde os traders estimam `σ` e a chance de devolução de `F_intake`; traições, respostas e o trabalho de graça desde a última | §3, §7.4, §8.3, Estado 1 |
@@ -403,11 +403,15 @@ acusar, pagar um leitor e desmentir usam só isto, e nenhum deles tem fila, esta
 assuntos.
 
 - **Um pedido** (`brief`) nasce `submitted`, passa a `working` quando alguém começa a trabalhar nele e termina
-  `completed`, `rejected`, `canceled` ou `failed`, os estados do A2A que o a2afs usa.
+  `completed`, `rejected`, `canceled` ou `failed`, os estados do A2A que o swarmfs usa.
+- **Julgar é conferir o trabalho de B.** O pedido de `mediar` ou de `arbitrar` diz que tarefa conferir, no cabeçalho
+  `Review`, e leva a entrega, que até ali só A tinha. A resposta diz `good`, B entregou como devia e vence, ou `fault`,
+  e A vence. Resposta sem parecer vale silêncio.
 - **Um turno do moderador** é um post que chegou: `V0.read(me, post)` chama o método do assunto e devolve a resposta.
   Uma política pode definir o próprio `read` e decidir pelo post inteiro.
-- **O texto** (`Post.text`) é o que o a2afs guarda em `board/<seq>`. O leitor dele leu os 11.197 posts de 6 episódios
-  daqui sem mudança nenhuma, ida e volta byte a byte ([`../traces/v2.11/a2afs/`](../traces/v2.11/README.md#a2afs)).
+- **O texto** (`Post.text`) é o que o swarmfs guarda em `board/<seq>`. O leitor dele leu os 11.198 posts de 6 episódios
+  daqui sem mudança nenhuma, ida e volta byte a byte, e um quadro dele aceitou os pedidos escritos pelo simulador: um
+  moderador roteirizado deu os dois pareceres ([`../traces/v2.13/`](../traces/v2.13/README.md#swarmfs)).
 
 ## Tarefas reais (§10.1, §10.7)
 

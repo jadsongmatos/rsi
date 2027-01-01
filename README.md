@@ -26,8 +26,9 @@ E, quando não pode moderar uma tarefa, pode encaminhá-la a um especialista e d
 
 Ele também pode pagar a estranhos para que leiam que um rival traiu, e cada um aceita ou recusa. Pode até mentir sobre
 um concorrente, o que conta como traição. Pedidos, respostas, avisos e mentiras são todos posts num quadro só, no
-formato do [a2afs](https://github.com/jadsongmatos/a2afs), sem um sistema à parte para cada caso. E as tarefas são 446
-pedidos reais, de conjuntos públicos, que se fazem com programas livres.
+formato do [a2afs](https://github.com/jadsongmatos/a2afs), que hoje se chama swarmfs, sem um sistema à parte para cada
+caso. Até o veredito: julgar é conferir o trabalho de B e responder `good` ou `fault`. E as tarefas são 446 pedidos
+reais, de conjuntos públicos, que se fazem com programas livres.
 
 Quem modera pode ser um programa ou um modelo de linguagem, que lê os posts e responde. O alvo é treinar uma LoRA do
 [Qwen 3.5 2B](https://huggingface.co/Qwen/Qwen3.5-2B) com o ganho do jogo como recompensa, em rodadas, cada uma a partir
@@ -38,8 +39,9 @@ da anterior. As peças estão prontas e testadas; o treino de verdade ainda não
 | Caminho | O que é |
 | :-- | :-- |
 | [`ESTADO.md`](ESTADO.md) | O que foi feito, o que falta e as decisões em aberto |
-| [`especificacao-v2.12.md`](especificacao-v2.12.md) | Especificação vigente: o quadro por onde passa todo pedido e todo aviso (§3.2), a cooperação do próprio moderador, com traição e reciprocidade (§7.4), a reputação que só volta com trabalho de graça, o boca a boca, os avisos pagos e a mentira (§8.3), as contas próprias (§6), o encaminhamento a um especialista (§8.6), os tokens que ele gera (§10.8), o ajuste fino da LoRA (§10.9), o que ele decide e quando para (§8.4 e §7.2), a escassez do ambiente (§10.7), o objetivo dele, as tarefas como tokens não fungíveis num livro P2P direto (§3.1), a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
-| [`especificacao-v2.11.md`](especificacao-v2.11.md) | Versão anterior: todo contato entre agentes vira um post, no formato do a2afs; o boca a boca fica dinâmico, com avisos pagos e mentira; e as tarefas viram pedidos reais |
+| [`especificacao-v2.13.md`](especificacao-v2.13.md) | Especificação vigente: o quadro por onde passa todo pedido, todo aviso e todo veredito (§3.2), a cooperação do próprio moderador, com traição e reciprocidade (§7.4), a reputação que só volta com trabalho de graça, o boca a boca, os avisos pagos e a mentira (§8.3), as contas próprias (§6), o encaminhamento a um especialista (§8.6), os tokens que ele gera (§10.8), o ajuste fino da LoRA (§10.9), o que ele decide e quando para (§8.4 e §7.2), a escassez do ambiente (§10.7), o objetivo dele, as tarefas como tokens não fungíveis num livro P2P direto (§3.1), a máquina de estados do trade, o mercado de moderadores, a integração com a Bisq, o ambiente de RL (§10), a ordem de implementação (§11) e as decisões em aberto (§12) |
+| [`especificacao-v2.12.md`](especificacao-v2.12.md) | Versão anterior: ninguém fixa quanto trabalho de graça recupera a reputação, e um modelo de linguagem pode jogar o episódio |
+| [`especificacao-v2.11.md`](especificacao-v2.11.md) | Versão 2.11: todo contato entre agentes vira um post, no formato do a2afs; o boca a boca fica dinâmico, com avisos pagos e mentira; e as tarefas viram pedidos reais |
 | [`especificacao-v2.10.md`](especificacao-v2.10.md) | Versão 2.10: quem é traído avisa os amigos, e as contas próprias de um moderador |
 | [`especificacao-v2.9.md`](especificacao-v2.9.md) | Versão 2.9: a reputação queimada não se compra de volta, só trabalho de graça a recupera |
 | [`especificacao-v2.8.md`](especificacao-v2.8.md) | Versão 2.8: não pagar a vítima vira traição, tarefas podem ser encaminhadas a um especialista, e cada token do modelo sai do saldo |
@@ -48,11 +50,11 @@ da anterior. As peças estão prontas e testadas; o treino de verdade ainda não
 | [`especificacao-v2.5.md`](especificacao-v2.5.md) | Versão 2.5: o moderador ganha por cooperação `(C, C)` entre outros agentes, no jogo do dilema do prisioneiro (T14), com a mediação ancorada em `R_τ` |
 | [`especificacao-v2.4.md`](especificacao-v2.4.md) | Versão 2.4: disputa pelo mecanismo da Bisq, moderador como mediador e árbitro, mercado livre de moderadores e extensão da API gRPC |
 | [`especificacao-v2.3.md`](especificacao-v2.3.md) | Versão original, mantida sem alterações |
-| [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T21 da v2.12, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq, os equilíbrios do jogo, as regras do livro, a regra de falha, as contas da escassez, o encaminhamento, a traição, a recuperação da reputação, o boca a boca, os avisos pagos e a mentira, as contas próprias e o quadro de posts |
+| [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md) | Tabelas-verdade T0–T21 da v2.13, geradas por [`scripts/gerar_tabela_verdade.py`](scripts/gerar_tabela_verdade.py), que também confere os números da Bisq, os equilíbrios do jogo, as regras do livro, a regra de falha, as contas da escassez, o encaminhamento, a traição, a recuperação da reputação, o boca a boca, os avisos pagos e a mentira, as contas próprias e o quadro de posts |
 | [`rl-env/`](rl-env/README.md) | Simulador de nível 1 em Python puro: o quadro de posts, Signer, trade da Bisq, livro P2P de tarefas não fungíveis, com pedidos reais, mercado de moderadores, encaminhamento a especialistas, recrutamento, um torneio Axelrod dentro do ambiente, e o agente que escreve a política em código, com o avaliador que a julga |
 | [`rl-env/lora/`](rl-env/lora/README.md) | O ajuste fino: o Qwen 3.5 2B joga o moderador em texto, começa imitando a linha de base e aprende por reforço, em rodadas com controle. É a única parte com dependências |
 | [`pesquisa-rsi.md`](pesquisa-rsi.md) | Como se faz RSI, segundo o que está publicado, e o que daqui segue isso |
-| [`traces/`](traces/README.md) | Gravações para investigar: episódios inteiros, linha a linha, as medições semente a semente, e as rodadas com os modelos e com o a2afs |
+| [`traces/`](traces/README.md) | Gravações para investigar: episódios inteiros, linha a linha, as medições semente a semente, e as rodadas com os modelos e com o swarmfs |
 | [`plan9.md`](plan9.md) | O que mudaria no projeto para seguir a filosofia do Plan 9. É proposta: só a parte dos posts já foi feita |
 | [`CLAUDE.md`](CLAUDE.md) | Guia para o Claude Code trabalhar neste repositório |
 
