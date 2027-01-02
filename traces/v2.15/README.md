@@ -13,6 +13,7 @@ trace aparece pelos olhos de cada agente que esteve nele. O simulador só mudou 
 | [`dpo/exemplo.md`](dpo/exemplo.md) | Um trace para ler, com o que cada agente viu e respondeu | `python3 -m lora.pares ../traces/v2.15/dpo --mostra 1-negador-700218-ad50c99287fa` |
 | [`dpo/confere.txt`](dpo/confere.txt) | 300 pares jogados de novo, em outros futuros | `python3 -m lora.pares ../traces/v2.15/dpo --confere 300` |
 | [`pesos/`](pesos/) | Quanto vale cada jeito de uma troca terminar, trade a trade, e o que muda quando quem ouve uma notícia reage de outro jeito | `python3 -m lora.pesos trocas --saida trocas.jsonl` e `noticias --saida noticias.jsonl` |
+| [`prova/`](prova/) | Quantos pares se acertam sem ler nada | `python3 ../traces/v2.15/prova/sem_ler.py ../traces/v2.15/dpo` |
 | `anotacoes.jsonl.gz` | A cooperação de cada um dos 39.022 traces que já estavam gravados neste repositório | [`anotar.py`](anotar.py), da raiz |
 | [`testes/`](testes/) | A saída completa dos testes, em Python 3.11 e 3.13 | `python3 -m unittest discover -v -s tests -t .` |
 
@@ -61,6 +62,12 @@ especialista também decide. Os pares são 1.840:
   cooperação, contra 1,35 no dataset.
 - **Nada daqui foi escrito por um modelo de linguagem.** Os agentes são as regras do simulador, e os pedidos são os do
   catálogo, com as licenças em [`rl-env/licencas/`](../../rl-env/licencas/README.md).
+
+## Prova
+
+**O que se acerta sem ler.** Uma resposta fixa para cada decisão, como `sim` para entregar, acerta 90,0 % dos pares
+([por decisão](prova/sem_ler.md)). Só julgar fica perto de cara ou coroa: 54 % na mediação e 60 % na arbitragem. Quem treina
+com os pares só mostra que lê se passar disso.
 
 ## Pesos
 

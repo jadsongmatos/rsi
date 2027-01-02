@@ -148,8 +148,9 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
    [README da LoRA](rl-env/lora/README.md#o-dataset-de-preferências-dpo) tem o código do treino. Falta:
    - **rodar com a placa de vídeo,** a mesma do item 1, e ver se a LoRA joga melhor, pela regra de sempre: o avaliador e as
      rodadas com controle;
-   - **os pares em que recusar é o certo.** No simulador ninguém entrega errado, e por isso em sete decisões a resposta
-     preferida é sempre `sim`. As entregas erradas existem nas tarefas de LaTeX, e delas não há pares;
+   - **os pares em que recusar é o certo.** Neste mercado cooperar quase sempre compensa, e ninguém entrega errado: uma
+     resposta fixa para cada decisão, sem ler nada, acerta 90 % dos pares. Só julgar uma disputa pede leitura, e são 336
+     pares. As entregas erradas existem nas tarefas de LaTeX, e delas não há pares;
    - **decidir como o grau entra no treino** (§12.40): hoje ele escolhe e filtra os pares, sem código novo.
 3. **Políticas em código, se você quiser seguir também por aí.** Um agente de programação escreve a política, uma
    tentativa por geração; não é o Dream-RSI, que faz dezenas e reescreve também o programa que explora (§12.39). As duas

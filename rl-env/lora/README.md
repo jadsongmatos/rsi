@@ -185,9 +185,12 @@ O `DPOTrainer` não aceita peso por exemplo. O que dá para fazer com a anotaç�
 
 ### O que ele não ensina
 
-- **Recusar uma entrega errada.** No simulador ninguém entrega errado, e por isso entregar, liberar, aceitar a divisão,
-  aceitar um caso, pagar e devolver são sempre `sim`: 1.059 dos 1.840 pares. Quem só treinar com eles pode aprender a dizer
-  sim sem ler. Julgar (`mediar` e `arbitrar`) tem os dois lados, quase meio a meio. As entregas erradas existem nas
+- **Ler, fora das disputas.** Neste mercado cooperar é quase sempre o certo. Entregar, liberar, aceitar a divisão, aceitar um
+  caso, pagar e devolver são sempre `sim` (1.059 pares); uma acusação sempre se confere, e nunca se mente (204). Uma resposta
+  fixa para cada decisão, sem ler nada, [acerta 90 % dos pares](../../traces/v2.15/README.md#prova). O que pede leitura é
+  julgar (`mediar` e `arbitrar`, 336 pares, quase meio a meio) e escolher o preço (53). Por isso, meça o treino por
+  `decisao`, e não pela média.
+- **Recusar uma entrega errada.** No simulador ninguém entrega errado. Entregas erradas existem nas
   [tarefas de LaTeX](../tarefas/README.md), e não viraram pares.
 - **Escolher o moderador.** Só seis pares mudam de moderador. A mesma tarefa, pelo mesmo preço, raramente se oferece com um
   que já traiu e um que nunca traiu: foram 22 decisões, e nelas o que nunca traiu valeu mais ou o mesmo.
