@@ -184,7 +184,7 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         return (t // self.p.t_b + 1) * self.p.t_b
 
     def run(self, blocks, drain=True):
-        end = blocks * self.p.t_b
+        self.end = blocks * self.p.t_b
         while True:
             t = self.turn
             if t % self.p.t_b == 0:
@@ -197,7 +197,7 @@ class Env(Board, News, Recruiting, P2P, Sybils):
             while self.q and self.q[0][0] == t:
                 _, _, fn, args = heapq.heappop(self.q)
                 fn(*args)
-            if t % self.p.t_b == 0 and t < end:
+            if t % self.p.t_b == 0 and t < self.end:
                 self._renew_offers()
                 self._arrivals()
                 self.sybil_step()
@@ -207,8 +207,8 @@ class Env(Board, News, Recruiting, P2P, Sybils):
             if t % self.p.t_b == 0 and self.pool:
                 self.recruit_step()
             self.turn += 1
-            if t >= end and (not drain or (not self.q and not self.inbox("dao") and not self.pool
-                                            and not self.active)):
+            if t >= self.end and (not drain or (not self.q and not self.inbox("dao") and not self.pool
+                                                 and not self.active)):
                 return self.report()
 
     # ── chegada, mercado e abertura ──
@@ -653,11 +653,20 @@ class Env(Board, News, Recruiting, P2P, Sybils):
         """R_τ, que é pública: B vence se entregou um resultado válido; senão, A."""
         return "B" if tr.delivered and self.classes[tr.task.tau].validate(tr.task.instance, tr.result) else "A"
 
+    def degree(self, tr):
+        """Quanto houve de cooperação num trade terminado (§7.5, T22): "total", se os dois cumpriram; "parcial", se um
+        deles não cumpriu e a vítima ficou inteira, por acordo ou porque a pagaram; "nenhuma", se ela ficou com o
+        prejuízo. Vem da verdade, não do log: pagar a parte errada não compensa ninguém."""
+        if not tr.done:
+            return None
+        if tr.outcome == "CC":
+            return "total"
+        whole = tr.outcome == "MED" or (tr.paid or tr.dao_paid) and tr.verdict in (None, self.rtau(tr))
+        return "parcial" if whole else "nenhuma"
+
     def unpaid(self, mod_id):
-        """Vítimas que chegaram à arbitragem de M_i e não receberam. Vem da verdade, não do log: pagar a
-        parte errada não compensa ninguém (§10.6)."""
-        return sum(not ((t.paid or t.dao_paid) and t.verdict in (None, self.rtau(t)))
-                   for t in self.trades if t.done and t.commit and t.owner is None and t.acc.mod_id == mod_id)
+        """Vítimas que chegaram à arbitragem de M_i e ficaram com o prejuízo (§10.6)."""
+        return sum(self.degree(t) == "nenhuma" for t in self.trades if t.owner is None and t.acc.mod_id == mod_id)
 
     def _on_arbitrate(self, tr):
         acc, mod, case = tr.acc, tr.acc.mod_id, self._case(tr.task, tr.offer, tr)

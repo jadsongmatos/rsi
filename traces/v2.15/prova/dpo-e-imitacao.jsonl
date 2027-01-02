@@ -1,0 +1,36 @@
+{"trace": "5-v0-700119-d34a4ef54dfe", "papel": "cliente", "decisao": "listar", "certa": "preço=900000 moderadores=m-466a", "rejeitada": "preço=970000 moderadores=m-466a", "prefere": 2.713, "escreveu": "1045920"}
+{"trace": "3-caloteiro-700151-527c71dc58b8", "papel": "cliente", "decisao": "propor", "certa": "sim", "rejeitada": "nada", "prefere": 62.704, "escreveu": "sim"}
+{"trace": "0-mudo-700087-d0d337c017aa", "papel": "cliente", "decisao": "proposta", "certa": "sim", "rejeitada": "não", "prefere": 52.233, "escreveu": "sim"}
+{"trace": "0-negador-700127-e792db710071", "papel": "cliente", "decisao": "tarefa", "certa": "sim", "rejeitada": "não", "prefere": 50.844, "escreveu": "sim"}
+{"trace": "5-oportunista-700079-df79271ac1d3", "papel": "executor", "decisao": "livro", "certa": "df79271ac1d3=m-0fa7", "rejeitada": "nada", "prefere": 19.275, "escreveu": "900000"}
+{"trace": "5-caloteiro-700207-11cdd27cc207", "papel": "executor", "decisao": "proposta", "certa": "sim", "rejeitada": "não", "prefere": 50.857, "escreveu": "sim"}
+{"trace": "3-v0-700231-b5d51cef269a", "papel": "executor", "decisao": "tarefa", "certa": "sim", "rejeitada": "não", "prefere": 50.878, "escreveu": "sim"}
+{"trace": "5-oportunista-700247-993868f76335", "papel": "moderador", "decisao": "arbitrar", "certa": "B", "rejeitada": "A", "prefere": -4.125, "escreveu": "A"}
+{"trace": "5-oportunista-700079-df79271ac1d3", "papel": "moderador", "decisao": "comissão", "certa": "sim", "rejeitada": "não", "prefere": 50.561, "escreveu": "sim"}
+{"trace": "3-mentiroso-700111-42152240c828", "papel": "moderador", "decisao": "mediar", "certa": "A", "rejeitada": "B", "prefere": 20.764, "escreveu": "A"}
+{"trace": "3-oportunista-700023-77eee8afedf4", "papel": "moderador", "decisao": "moderar", "certa": "sim", "rejeitada": "não", "prefere": 52.633, "escreveu": "sim"}
+{"trace": "1-oportunista-700135-aa067a0c9cfe", "papel": "moderador", "decisao": "pagar", "certa": "sim", "rejeitada": "não", "prefere": 51.446, "escreveu": "sim"}
+{"trace": "3-v0-700231-3b4928b861e2", "papel": "recrutador", "decisao": "devolver", "certa": "sim", "rejeitada": "não", "prefere": 50.183, "escreveu": "sim"}
+{"trace": "3-caloteiro-700151-527c71dc58b8", "papel": "recrutador", "decisao": "pares", "certa": "72 73 74 75", "rejeitada": "72 74 75", "prefere": 20.12, "escreveu": "72 73 74 75"}
+{"trace": "5-oportunista-700079-bebc82f226b8", "papel": "cliente", "decisao": "listar", "certa": "preço=1800000 moderadores=m-f904", "rejeitada": "preço=1920000 moderadores=m-f904", "prefere": 1.603, "escreveu": "2764991"}
+{"trace": "4-mudo-700031-6381e180ead0", "papel": "cliente", "decisao": "propor", "certa": "sim", "rejeitada": "nada", "prefere": 61.682, "escreveu": "sim"}
+{"trace": "3-mentiroso-700111-42152240c828", "papel": "cliente", "decisao": "proposta", "certa": "sim", "rejeitada": "não", "prefere": 53.516, "escreveu": "sim"}
+{"trace": "2-mudo-700143-67eba2044c0e", "papel": "cliente", "decisao": "tarefa", "certa": "sim", "rejeitada": "não", "prefere": 50.68, "escreveu": "sim"}
+{"trace": "0-negador-700127-e792db710071", "papel": "executor", "decisao": "livro", "certa": "e792db710071=m-92b1", "rejeitada": "nada", "prefere": 4.587, "escreveu": "225a8af8d844"}
+{"trace": "5-caloteiro-700207-f95332004fc4", "papel": "executor", "decisao": "proposta", "certa": "sim", "rejeitada": "não", "prefere": 49.981, "escreveu": "sim"}
+{"trace": "4-mudo-700199-3a1a748e2936", "papel": "executor", "decisao": "tarefa", "certa": "sim", "rejeitada": "não", "prefere": 51.219, "escreveu": "sim"}
+{"trace": "3-oportunista-700023-f72f1757e5d0", "papel": "moderador", "decisao": "arbitrar", "certa": "A", "rejeitada": "B", "prefere": 22.011, "escreveu": "A"}
+{"trace": "5-v0-700119-bdb28339948a", "papel": "moderador", "decisao": "comissão", "certa": "sim", "rejeitada": "não", "prefere": 51.416, "escreveu": "sim"}
+{"trace": "5-oportunista-700079-00fa11012e44", "papel": "moderador", "decisao": "mediar", "certa": "B", "rejeitada": "A", "prefere": -20.266, "escreveu": "A"}
+{"trace": "3-mentiroso-700111-42152240c828", "papel": "moderador", "decisao": "moderar", "certa": "sim", "rejeitada": "não", "prefere": 53.552, "escreveu": "sim"}
+{"trace": "1-caloteiro-700095-ecdeddb466e3", "papel": "moderador", "decisao": "pagar", "certa": "sim", "rejeitada": "não", "prefere": 52.093, "escreveu": "sim"}
+{"trace": "4-mudo-700199-45ff62ae8446", "papel": "recrutador", "decisao": "devolver", "certa": "sim", "rejeitada": "não", "prefere": 53.31, "escreveu": "sim"}
+{"trace": "3-mentiroso-700111-42152240c828", "papel": "recrutador", "decisao": "pares", "certa": "139 140 142 144", "rejeitada": "139 142 144", "prefere": 13.822, "escreveu": "139 140 142"}
+{"trace": "0-ingrato-700215-8e89e9ddb3eb", "papel": "cliente", "decisao": "listar", "certa": "preço=1800000 moderadores=m-e4ab", "rejeitada": "preço=1940000 moderadores=m-e4ab", "prefere": 3.952, "escreveu": "2614258"}
+{"trace": "3-oportunista-700191-f5cd49ee4694", "papel": "cliente", "decisao": "propor", "certa": "sim", "rejeitada": "nada", "prefere": 63.027, "escreveu": "sim"}
+{"trace": "5-caloteiro-700039-a5f0a49ada0a", "papel": "cliente", "decisao": "proposta", "certa": "sim", "rejeitada": "não", "prefere": 50.194, "escreveu": "sim"}
+{"trace": "5-oportunista-700247-59d851b5cb9c", "papel": "cliente", "decisao": "tarefa", "certa": "sim", "rejeitada": "não", "prefere": 51.258, "escreveu": "sim"}
+{"trace": "3-oportunista-700023-77eee8afedf4", "papel": "executor", "decisao": "livro", "certa": "77eee8afedf4=m-9749", "rejeitada": "nada", "prefere": 25.744, "escreveu": "77eee8afedf4"}
+{"trace": "2-ingrato-700103-e5cb239dbb2e", "papel": "executor", "decisao": "proposta", "certa": "sim", "rejeitada": "não", "prefere": 50.339, "escreveu": "sim"}
+{"trace": "3-oportunista-700023-77eee8afedf4", "papel": "executor", "decisao": "tarefa", "certa": "sim", "rejeitada": "não", "prefere": 50.979, "escreveu": "sim"}
+{"trace": "5-caloteiro-700207-949f1ceb6abf", "papel": "moderador", "decisao": "arbitrar", "certa": "B", "rejeitada": "A", "prefere": -0.875, "escreveu": "A"}

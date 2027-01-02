@@ -1,6 +1,6 @@
 # Ambiente de RL, nível 1 (simulador)
 
-Simulador da especificação v2.14 (`../especificacao.md`, §3.1, §3.2, §6, §7.4, §8.3 a §8.6, §10 e §11). Uma
+Simulador da especificação v2.15 (`../especificacao.md`, §3.1, §3.2, §6, §7.4, §7.5, §8.3 a §8.6, §10 e §11). Uma
 rodada é um trade da Bisq de um valor `V` por uma tarefa, no formato do dilema do prisioneiro (T14), num relógio de
 turnos com `t_b` turnos por bloco. As partes se encontram num livro P2P direto, sem corretora que as pareie, e cada
 tarefa é um token não fungível: tem contexto, prazo e resultado próprios, e uma não substitui outra. O ganho de cada
@@ -20,7 +20,9 @@ cada tarefa é um pedido real, de conjuntos públicos, que se atende com program
 a pasta [`tarefas/`](tarefas/README.md) executa os de LaTeX, com um modelo que faz e outro que confere.
 
 Quem decide pode ser uma regra em Python ou um modelo de linguagem, que lê cada post como texto e responde. A pasta
-[`lora/`](lora/README.md) treina um deles, o Qwen 3.5 2B, com o ganho do jogo como recompensa.
+[`lora/`](lora/README.md) treina um deles, o Qwen 3.5 2B, com o ganho do jogo como recompensa. De lá sai também um
+[dataset de preferências](lora/README.md#o-dataset-de-preferências-dpo), com cada troca pelos olhos de todos os agentes
+que estiveram nela.
 
 O dinheiro é escasso e só existe em BTC, sem BSQ: o moderador vive do que trouxe e do que cobra, ninguém repõe o que
 ele paga às vítimas, cada token que ele gera para decidir sai do saldo dele, e quem fica sem dinheiro para. A maioria
@@ -35,7 +37,7 @@ para pensar. Os segundos aparecem sempre como "tokens do modelo".
 
 ```sh
 cd rl-env
-python3 -m unittest discover -s tests -t .       # 464 testes; sem o bubblewrap, 11 são pulados
+python3 -m unittest discover -s tests -t .       # 494 testes; sem o bubblewrap, 11 são pulados
 python3 -m rlenv.run --sementes 20 --moderadores v0,gratis,enxuto,negador                        # mundo escasso
 python3 -m rlenv.run --sementes 20 --populacao racional=0.9,provocador=0.1 --moderadores v0,negador,oportunista,impenitente
 python3 -m rlenv.run --sementes 20 --capital 0.33 --moderadores v0,gratis                        # a mesma carteira para todos
@@ -90,7 +92,7 @@ carteira sorteada vai de 0,02 a vários BTC; por isso `run` também separa os re
 | `worlds.py` | Os três mundos, com a origem de cada número, e o sorteio das carteiras de entrada | §10.7, T17 |
 | `loop_gain.py` | `a_n`, `r_n`, `g_abs`, `g_rel` e a taxonomia do §7.3 | §7.3 |
 | `run.py` | Linha de comando das comparações | — |
-| [`../lora/`](lora/README.md) | O episódio jogado por um modelo de linguagem, o treino da LoRA e as rodadas | §10.9 |
+| [`../lora/`](lora/README.md) | O episódio jogado por um modelo de linguagem, o treino da LoRA e as rodadas; quanto vale cada jeito de uma troca terminar, e o dataset de preferências | §7.5, §10.9, §10.10, T22 |
 | `../ciclo/` | O agente que escreve a política nova e o avaliador que decide se ela entra | §10.6 |
 | `../tarefas/` | As tarefas reais de LaTeX, executadas num quadro do swarmfs: a caixa dos agentes, o caminho até o modelo, o cliente, o desertor e o verificador | §12.38 |
 | `strategies.py` | 38 estratégias do torneio Axelrod, portadas para a biblioteca padrão | — |
@@ -112,6 +114,9 @@ desmentido), `tests/test_sybil.py`, a T20 (o que os trades entre contas própria
 T21 (os estados de um pedido, e que todo pedido e todo aviso do motor está na tabela, inclusive com políticas que
 respondem ao acaso). `tests/test_catalog.py` confere os pedidos reais e as licenças, `tests/test_trace.py`, que gravar
 um episódio não o muda, e `tests/test_lora.py`, que o v0 falado por texto joga os mesmos episódios que o v0 em código.
+`tests/test_degree.py` confere quanto de cooperação teve cada troca; `tests/test_futuros.py`, que bifurcar um episódio
+para comparar duas respostas não o muda; `tests/test_pares.py`, o dataset, e que nenhum agente vê nele o que não podia
+ver; e `tests/test_t22.py`, tudo isso contra a T22.
 
 ## Os três mundos
 
@@ -792,7 +797,8 @@ condições juntas: diferença significativa nas paradas, e nenhuma queda signif
 
 O que falta no projeto todo, com os comandos, está no [`ESTADO.md`](../ESTADO.md).
 
-1. Treinar a LoRA de verdade, com uma placa de vídeo ([`lora/README.md`](lora/README.md), §12.39).
+1. Treinar a LoRA de verdade, com uma placa de vídeo ([`lora/README.md`](lora/README.md), §12.39), por reforço, por
+   preferências (§12.40) ou pelos dois.
 2. Decidir a regra das paradas na validação (§12.26), o que fazer com o caso falso contra um rival (§12.35) e se o
    cliente confere sozinho a prova de toda acusação (§12.37).
 3. O erro de julgamento por classe, para que ser especialista seja uma escolha (§12.32). O primeiro já está medido, em

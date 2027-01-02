@@ -1,17 +1,17 @@
-# Especificação Técnica v2.14: Câmara de Compensação Cega sobre Bitcoin/Lightning, integrada à Bisq
+# Especificação Técnica v2.15: Câmara de Compensação Cega sobre Bitcoin/Lightning, integrada à Bisq
 
-*Versão 2.14 · as tarefas de LaTeX do catálogo já são feitas e julgadas por modelos, num quadro do swarmfs · o veredito é um parecer sobre o trabalho de B, como no swarmfs, o nome de hoje do a2afs · ninguém fixa quanto trabalho de graça recupera a reputação: cada pessoa decide, pelo log, quando volta a pagar quem traiu · um modelo de linguagem pode jogar o episódio, e o alvo do treino é uma LoRA do Qwen 3.5 2B · tudo o que os agentes pedem e dizem é um post, no mecanismo do a2afs · quem coopera ganha contatos, e quem trai os perde · pagar para contar uma traição, e mentir sobre um concorrente · tarefas reais no ambiente · o moderador coopera com todos e só trai quem o traiu; trair queima a reputação dele, e só trabalho de graça a recupera · tarefas encaminhadas a especialistas · cada token que o modelo gera sai do saldo dele em BTC · escassez realista, sem BSQ · tarefas como tokens não fungíveis num livro P2P direto · destino: ambiente de RL para Recursive Self-Improvement, só em rede de teste*
+*Versão 2.15 · cada troca diz quanto de cooperação teve, e o mesmo trace se lê por todos os lados, para treinar um modelo por preferências · as tarefas de LaTeX do catálogo já são feitas e julgadas por modelos, num quadro do swarmfs · o veredito é um parecer sobre o trabalho de B, como no swarmfs, o nome de hoje do a2afs · ninguém fixa quanto trabalho de graça recupera a reputação: cada pessoa decide, pelo log, quando volta a pagar quem traiu · um modelo de linguagem pode jogar o episódio, e o alvo do treino é uma LoRA do Qwen 3.5 2B · tudo o que os agentes pedem e dizem é um post, no mecanismo do a2afs · quem coopera ganha contatos, e quem trai os perde · pagar para contar uma traição, e mentir sobre um concorrente · tarefas reais no ambiente · o moderador coopera com todos e só trai quem o traiu; trair queima a reputação dele, e só trabalho de graça a recupera · tarefas encaminhadas a especialistas · cada token que o modelo gera sai do saldo dele em BTC · escassez realista, sem BSQ · tarefas como tokens não fungíveis num livro P2P direto · destino: ambiente de RL para Recursive Self-Improvement, só em rede de teste*
 
 Marcadores: **\[Núcleo\]** implementável com primitivas existentes; **\[Preliminar\]** exige protótipo e revisão criptográfica; **\[Aberto\]** decisão pendente (§12); **\[API\]** estende a API gRPC da Bisq sem mudar o protocolo de trade; **\[Fork\]** muda uma regra da Bisq no fork de teste e, para valer em produção, precisa de proposta aceita pela Bisq.
 
-Tabelas-verdade (enumeração de cada ponto de decisão, contas e fontes): [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md), citadas aqui como T0–T21; a T14 é o jogo (§7.1), a T15, o livro de tarefas (§3.1), a T16, o que o modelo decide e quando ele para (§8.4 e §7.2), a T17, a escassez do ambiente (§10.7 e §10.8), a T18, o encaminhamento a especialistas (§8.6), a T19, a traição, a reciprocidade, a recuperação da reputação, o boca a boca, os avisos pagos e a mentira (§7.4 e §8.3), a T20, as contas próprias e o caso falso (§6), e a T21, o quadro por onde passa todo pedido e todo aviso (§3.2). Os fatos da Bisq vêm do código e das specs do repositório bisq-network/bisq (commit c277a8a, 11/12/2026), salvo os marcados (wiki). As versões anteriores estão no histórico deste arquivo, um commit por versão ([como ver](README.md#versões-da-especificação)).
+Tabelas-verdade (enumeração de cada ponto de decisão, contas e fontes): [`tabela-verdade-sem-contestacao.md`](tabela-verdade-sem-contestacao.md), citadas aqui como T0–T22; a T14 é o jogo (§7.1), a T15, o livro de tarefas (§3.1), a T16, o que o modelo decide e quando ele para (§8.4 e §7.2), a T17, a escassez do ambiente (§10.7 e §10.8), a T18, o encaminhamento a especialistas (§8.6), a T19, a traição, a reciprocidade, a recuperação da reputação, o boca a boca, os avisos pagos e a mentira (§7.4 e §8.3), a T20, as contas próprias e o caso falso (§6), a T21, o quadro por onde passa todo pedido e todo aviso (§3.2), e a T22, o grau de cooperação de cada troca e o que cada lado vê (§7.5 e §10.10). Os fatos da Bisq vêm do código e das specs do repositório bisq-network/bisq (commit c277a8a, 11/12/2026), salvo os marcados (wiki). As versões anteriores estão no histórico deste arquivo, um commit por versão ([como ver](README.md#versões-da-especificação)).
 
-## 0. Mudanças em relação à v2.13
+## 0. Mudanças em relação à v2.14
 
-- **Tarefas reais, feitas e julgadas por modelos.** As 36 tarefas de LaTeX do catálogo rodam num quadro do swarmfs: um modelo faz, outro confere, e a referência da tarefa, que nenhum dos dois vê, diz quem acertou. É só o trabalho e o veredito, sem Bisq nem dinheiro (§10.2, §12.38).
-- **Nem toda tarefa tem um verificador que decide sozinho.** Nas de LaTeX, as verificações do projeto só olham a forma, e quem julga decide pelo conteúdo (`R_τ`, Estado 5). Ele pode errar: com o mesmo modelo nos dois papéis, o moderador recusou as 36 entregas erradas de propósito e aprovou as 6 que o outro errou sem querer (§12.32).
-- **Numa entrega privada, o que se confere é o commit que B abriu a A.** Se B não o abre a `M_i`, o parecer é `fault` (§3.2, Estado 5, T21e).
-- **Nenhum número do simulador muda:** o motor é o da v2.13, e as medições da v2.12 continuam valendo.
+- **Cada troca tem um grau de cooperação:** total, parcial ou nenhuma (§7.5, T22a). O ganho do moderador continua contando só as totais; o grau serve para aprender com exemplos.
+- **Quanto vale cada uma foi medido,** em cooperações do mercado inteiro. Uma vítima sem pagamento custa quase três, e uma arbitragem paga, duas: ela deixa a vítima inteira, mas queima o dinheiro preso e tira do moderador o que cobriria outras trocas.
+- **Um dataset de preferências** (§10.10): o mesmo trace pelos olhos de cada agente que esteve nele, e pares em que só muda uma resposta, no formato do DPO.
+- **Nenhuma regra, valor nem prazo do jogo muda:** as medições da v2.12 continuam valendo.
 
 ## 1. Escopo, modelo de confiança e invariantes
 
@@ -399,6 +399,33 @@ O moderador não só faz os outros cooperarem: cada compromisso dele é uma roda
 
 Fora do ambiente a traição se prova com o que é público: `R_τ`, o commit da transcrição, que a vítima pode revelar, e o log de pagamentos.
 
+### 7.5 Quanto de cooperação teve uma troca
+
+O ganho só conta a troca em que os dois cumprem (§7.1). Isso basta ao reforço, que só precisa de um número por episódio, mas não a quem aprende com exemplos: ali as trocas que falharam também ensinam, e umas falharam mais que outras. Toda troca terminada tem um grau (T22a):
+
+- **Total:** B entregou e A liberou.
+- **Parcial:** um dos dois não cumpriu, e a vítima ficou inteira, por acordo na mediação ou porque `M_i` a pagou.
+- **Nenhuma:** a vítima ficou com o prejuízo, porque `M_i` não a pagou, pagou a parte errada ou estava sem dinheiro.
+
+A tarefa que ninguém fez fica à parte, como "sem troca". O grau sai da verdade, que só o ambiente conhece, e não do log: pagar a parte errada aparece nele como um pagamento.
+
+**Quanto vale cada uma.** O simulador mede: o mesmo trade termina de cinco jeitos, nos mesmos futuros, e se contam as cooperações que o mercado inteiro faz nos 20 blocos seguintes. São 687 trades, em seis cenários, e a ordem é a mesma em todos.
+
+| Como a tarefa terminou | Grau | Cooperações do mercado, contra ninguém a ter feito |
+| :-- | :-- | --: |
+| Os dois cumpriram | total | +0,96 ± 0,12 |
+| Ninguém a fez | sem troca | 0 |
+| Acordo na mediação | parcial | −0,40 ± 0,10 |
+| `M_i` pagou a vítima | parcial | −2,12 ± 0,21 |
+| A vítima ficou com o prejuízo | nenhuma | −2,79 ± 0,19 |
+
+- **A arbitragem custa caro mesmo quando todos julgam direito.** O que `M_i` paga deixa de cobrir outras trocas: custa 2,8 cooperações se ele tem menos de 0,08 BTC, e 1,1 se tem mais de 0,33.
+- **Cada traição desconta mais 1,** como no ganho (§7.4). Mentir é traição, e não teve outro efeito que se medisse, porque parte das pessoas abre a prova (§8.3).
+- **Numa escala de 0 a 1,** o peso, a troca total vale 1; a tarefa que ninguém fez, 0,80; o acordo, 0,71; a arbitragem paga, 0,35; a vítima de um moderador sem dinheiro, 0,21; e a de um que podia pagar e não pagou, 0.
+- **O valor é do mercado, não de quem decide.** Quem não entrega pode ganhar mais dinheiro naquela troca, e ela vale menos do mesmo jeito.
+
+Os números são deste simulador, com a escassez do §10.7: se ela mudar, mudam, e `rl-env/lora/pesos.py` os mede de novo.
+
 ## 8. Mercado de moderadores
 
 ### 8.1 Oferta do moderador
@@ -627,7 +654,7 @@ Para valer em produção, cada mudança precisa de proposta aceita pela Bisq. A 
 
 | Nível | O que é | Para quê |
 | :-- | :-- | :-- |
-| 1: simulador | O jogo (T14), o livro (T15) e as tabelas T1, T2, T4–T12 e T16–T21 em código, com semente e relógio por bloco | Treino: episódios rápidos; mede φ, `G_i`, J, a verdade-base e o ganho de laço |
+| 1: simulador | O jogo (T14), o livro (T15) e as tabelas T1, T2, T4–T12 e T16–T22 em código, com semente e relógio por bloco | Treino: episódios rápidos; mede φ, `G_i`, J, a verdade-base e o ganho de laço |
 | 2: Bisq em regtest | bitcoind regtest, seednode, moderadores e traders como daemons da Bisq, tudo pela API (§9.2) | Auditoria: confere o nível 1 e mostra o que o simulador não vê; é lento |
 
 Os moderadores do nível 2 são daemons, não instâncias desktop como o mediador e o árbitro do "localnet" da Bisq.
@@ -746,6 +773,20 @@ O alvo do treino é uma LoRA do [Qwen 3.5 2B](https://huggingface.co/Qwen/Qwen3.
 - **O episódio cabe na memória do modelo.** São 20 blocos e um teto de decisões; depois dele o v0 termina o episódio com a oferta que o modelo deixou. Sem o teto, os melhores episódios, que são os mais longos, estourariam o contexto e seriam punidos.
 - **O que falta** está no [`ESTADO.md`](ESTADO.md), e o que está em aberto, no §12.39.
 
+### 10.10 Dataset de preferências (DPO)
+
+Outro jeito de ajustar a LoRA é mostrar-lhe pares: a mesma situação, uma resposta preferida e uma rejeitada ([DPO](https://arxiv.org/abs/2305.18290)). O programa que os faz está em [`rl-env/lora/`](rl-env/lora/README.md#o-dataset-de-preferências-dpo), e o dataset, em [`traces/v2.15/`](traces/v2.15/README.md).
+
+- **Um trace é uma tarefa,** do anúncio até o fim, ou uma mentira, de quem a conta a quem a ouve. Todo trace leva a mesma anotação: o grau de cooperação, como terminou, as traições, o valor e o peso (§7.5).
+- **Por todos os lados.** O mesmo trace é gravado uma vez para cada agente que esteve nele: o cliente, o executor, o moderador, quem os recrutou e as pessoas que ouviram a notícia de uma traição (T22b). Cada versão só traz o que aquele agente leu e respondeu, com o que só ele sabe, e diz se ele fez a parte dele.
+- **Num par só muda uma resposta.** Comparar uma troca boa com outra ruim ensinaria o que distingue as duas situações, não o que fazer em cada uma. Aqui, em cada decisão de cada agente, as respostas possíveis se jogam nos mesmos futuros, até 32, e a preferida é a que deixa o mercado com mais cooperação, não a que dá mais dinheiro a quem decide. O par só entra se a diferença, medida em futuros que não serviram para escolher, passa de 0,25 cooperação e de três erros-padrão.
+- **O futuro não sabe mais do que quem decide.** O hábito da outra parte e quem ainda vai chegar são sorteados de novo, de acordo com o que ela já fez. Sem isso a resposta certa dependeria de sorte, e o exemplo ensinaria a adivinhar.
+- **Duas preferências vêm da regra, não da medida.** A resposta de uma pessoa só não muda nada que se possa medir. Diante de uma acusação, o par prefere abrir a prova a acreditar sem abrir; e, para quem ia mentir sobre um concorrente, prefere calar.
+- **Fica de fora** o trade entre contas de um dono só, que não é cooperação entre pessoas (T20).
+- **Treino e validação** não têm episódio em comum.
+
+**O que ele não ensina.** No simulador ninguém entrega errado, e o cliente de cada parte recusa uma divisão que não siga a `R_τ`. Por isso, em entregar, liberar, aceitar a divisão, aceitar um caso, pagar e devolver, a resposta preferida é sempre `sim`: são 58 % dos pares, e quem só treinar com eles pode aprender a dizer sim sem ler. Um teto por decisão impede que uma delas tome conta do dataset. Julgar tem os dois lados, quase meio a meio, e o preço e a tarefa mudam de par para par. Faltam pares em que recusar uma entrega errada é o certo, que têm de vir de tarefas executadas (§12.40), e quase não há pares de escolher moderador, porque a mesma tarefa raramente se oferece com um que já traiu e um que nunca traiu.
+
 ## 11. Ordem de implementação
 
 1. Signer determinístico isolado (antes de qualquer centauro), com a guarda de rede.
@@ -755,7 +796,7 @@ O alvo do treino é uma LoRA do [Qwen 3.5 2B](https://huggingface.co/Qwen/Qwen3.
 5. Fork mínimo **\[Fork\]** (§9.3).
 6. Nível 2: regtest com moderadores daemon e um trade ponta a ponta em cada caminho: `(C, C)`, cada deserção com mediação aceita, arbitragem paga, negada e com o moderador sem dinheiro.
 7. Credenciais ZK com nullifier, árvore de compromissos e RET (diagnóstico).
-8. O ajuste fino (§10.9): o jogo em texto, o treinador e o laço de rodadas estão prontos e provados em CPU; falta treinar de verdade, que pede uma placa de vídeo. Não depende dos passos 4 a 7.
+8. O ajuste fino (§10.9 e §10.10): o jogo em texto, o treinador, o laço de rodadas e o dataset de preferências estão prontos e provados em CPU; falta treinar de verdade, que pede uma placa de vídeo. Não depende dos passos 4 a 7.
 9. As tarefas reais (§12.38): as 36 de LaTeX já são feitas e julgadas por modelos, fora da Bisq. Faltam as outras 410 e, depois do passo 6, um trade em volta de cada uma.
 
 ## 12. Decisões em aberto
@@ -799,6 +840,7 @@ O alvo do treino é uma LoRA do [Qwen 3.5 2B](https://huggingface.co/Qwen/Qwen3.
 37. **Mentira contra um concorrente (§6, §8.3):** o que a segura é alguém abrir a prova, e abrir custa pouco: ler um post gasta cerca de 5 sats de tokens. Opções: (a) o cliente de cada pessoa confere sozinho a prova de toda acusação, e nenhuma mentira passa; (b) só acusa quem mostra uma credencial de queima (§3), o que tira a identidade descartável de quem mente e também cala vítimas sem dinheiro; (c) como está, em que cada pessoa confere se quiser. Proposta: (a) fora do ambiente, e (c) no treino, para que os agentes encontrem a mentira e aprendam a se defender dela.
 38. **Executar as tarefas reais (§10.7): começado na v2.14.** As 36 de LaTeX do catálogo rodam em [`rl-env/tarefas/`](rl-env/tarefas/README.md), num ambiente isolado e só com programas livres, e a licença dos 460 arquivos delas foi conferida um a um. As verificações que vêm com elas só olham a forma: uma entrega errada também passa. Quem sabe a resposta é a referência do conjunto, que nem B nem `M_i` podem ver. Falta decidir, então, o que é `Val_τ` nessas tarefas. Opções: (a) ao listar, A compromete o hash da resposta ou de testes escondidos, e os abre na disputa: o veredito volta a ser conta, mas só serve a quem já sabe a resposta, e A pode esconder um teste impossível; (b) `M_i` julga o conteúdo contra a evidência do projeto e pode errar, e a referência fica com o ambiente, que mede o erro. Proposta: (b) no treino, e (a) onde a tarefa permite, como correções de código e jogos. Faltam também um trade da Bisq em volta, as outras 410 tarefas, e as de dublagem e de criação de sites, que nenhum dos quatro conjuntos cobre bem.
 39. **O ciclo de RSI (§10.6, §10.9):** (a) se a LoRA joga contra o v0 (como está) ou contra versões anteriores dela mesma, o que o treino em dilemas sociais já publicado faz para o modelo não decorar um adversário só; (b) se basta comparar cada episódio com a média do grupo, ou se é preciso premiar também a reciprocidade, porque treinar várias LoRAs juntas em jogos assim acabou em egoísmo; (c) quantas rodadas e sementes cabem no orçamento; (d) quando ligar o Dream-RSI, que reescreve o programa em volta do modelo e pede um agente de programação e dezenas de tentativas por rodada. Proposta: primeiro a LoRA, com o v0 como rival e três sementes; o resto quando ela parar de melhorar.
+40. **Preferências (§7.5, §10.10):** (a) como o grau entra no treino: hoje ele só escolhe e filtra os pares, que é o que o treinador do TRL faz sem código novo, e a margem medida vai gravada em cada par, para quem quiser exigi-la na perda ([ODPO](https://arxiv.org/abs/2402.10571)); (b) onde o DPO entra: no lugar da imitação do §10.9, entre ela e o reforço, ou sozinho; (c) até onde medir: 20 blocos, ou mais, quando o boca a boca pesa mais e o sorteio também; (d) **quem ouve que um moderador traiu:** em 40 blocos, se todos ignorassem a notícia, o mercado faria 12,9 ± 4,1 cooperações a mais, porque o traidor continua fechando trocas, e as vítimas sem pagamento seriam 8,7 em vez de 9,5. A regra continua a do §8.3, quem ouve não coopera com quem traiu, e nenhum par ensina a ignorar. Falta medir se ela se paga em episódios mais longos; (e) os pares em que recusar é o certo, que pedem tarefas executadas (§12.38). Proposta: (a) filtrar, (b) depois da imitação e antes do reforço, e (e) antes de confiar no modelo para conferir entregas.
 
 ## Fontes da Bisq
 

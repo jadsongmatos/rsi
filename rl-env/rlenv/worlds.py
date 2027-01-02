@@ -58,14 +58,15 @@ class World:
         return ModAccount(mod_id, b_i=self.lastro, k_i=self.wallet(seed, mod_id), l_base=self.l_base,
                           l_step=self.l_step)
 
-    def env(self, policies, seed):
-        """O mercado com as políticas dadas ({mod_id: política}) mais os rivais do mundo."""
+    def env(self, policies, seed, motor=Env, names=None):
+        """O mercado com as políticas dadas ({mod_id: política}) mais os rivais do mundo, com os nomes dados ou rival1,
+        rival2…"""
         classes = [SubsetSum(label=x) for x in self.classes]
-        rivals = {f"rival{k + 1}": Especialista(classes[k % len(classes)].tau) if classes else V0()
-                  for k in range(self.rivals)}
+        names = names or [f"rival{k + 1}" for k in range(self.rivals)]
+        rivals = {m: Especialista(classes[k % len(classes)].tau) if classes else V0() for k, m in enumerate(names)}
         mods = {**policies, **rivals}
-        return Env(self.params, [(pol, self.account(m, seed)) for m, pol in mods.items()], self.population, seed,
-                   self.rate, v_choices=self.sizes, classes=classes)
+        return motor(self.params, [(pol, self.account(m, seed)) for m, pol in mods.items()], self.population, seed,
+                     self.rate, v_choices=self.sizes, classes=classes)
 
 
 ESCASSO = World(

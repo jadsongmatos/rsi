@@ -14,6 +14,7 @@ cada parte. A regra do jogo está no §10.9 da [especificação](../../especific
 | As rodadas com a regra de aceitação e o controle (`rodadas.py`) | pronto; rodou inteiro só com um modelo minúsculo |
 | Continuar depois de uma queda, também no meio de uma rodada | pronto; com o modelo minúsculo, cair e continuar dá a mesma LoRA, bit a bit |
 | O notebook do Google Colab (`colab.ipynb`) | pronto; rodou inteiro em CPU, com as versões do Colab e o modelo minúsculo |
+| O dataset de preferências, para DPO (`pares.py`) | pronto, em [`traces/v2.15/dpo/`](../../traces/v2.15/README.md#dpo); o `DPOTrainer` o lê, e o Qwen 3.5 2B treinou com 24 pares, em CPU |
 | **O treino de verdade** | **falta**: pede uma placa de vídeo |
 
 Nenhum resultado daqui diz que o reforço melhora o modelo. Só diz que as peças funcionam.
@@ -93,6 +94,119 @@ responda: sim | não
 - **Rodadas.** Cada uma parte da última aceita, e a regra que aceita é a mesma do ciclo de políticas em código
   (`ciclo/avaliar.py`, §10.6), em sementes de validação novas a cada rodada. O controle treina igual, mas sempre a partir
   do começo: a diferença entre os dois é o que o encadeamento rendeu.
+
+## O dataset de preferências (DPO)
+
+`pares.py` joga episódios e grava três arquivos, que já estão em [`traces/v2.15/dpo/`](../../traces/v2.15/README.md#dpo):
+
+| Arquivo | Uma linha é |
+| :-- | :-- |
+| `traces.jsonl.gz` | um trace pelos olhos de um agente: o que ele leu e respondeu, do começo ao fim |
+| `treino.jsonl.gz`, `validacao.jsonl.gz` | um par: o que o agente leu até ali (`prompt`), a resposta que faz o mercado cooperar mais (`chosen`) e a que o faz cooperar menos (`rejected`) |
+
+Um trace é uma tarefa, do anúncio ao fim, ou uma mentira que corre. Ele aparece uma vez para cada agente que esteve nele:
+o cliente, o executor, o moderador, quem os recrutou e as pessoas que ouviram a notícia. Cada um só vê o que era dele ver
+(`papeis.py`). As linhas do mesmo trace têm o mesmo `trace`.
+
+```sh
+python3 -m lora.pares ../traces/v2.15/dpo --mostra 1-negador-700218-ad50c99287fa    # um trace, por todos os lados
+python3 -m lora.pares ../traces/v2.15/dpo --confere 300     # joga 300 pares de novo, em outros futuros: ~2 min
+python3 -m lora.pares PASTA                                 # faz tudo de novo: ~55 min em 4 processos
+python3 -m lora.pesos trocas                                # mede de novo quanto vale cada jeito de terminar
+```
+
+Nenhum deles pede biblioteca. Para treinar, com as do `requirements.txt`, de dentro de `rl-env/`:
+
+```python
+from datasets import load_dataset
+from trl import DPOConfig, DPOTrainer
+
+from lora.treinar import argumentos, carregar
+
+pares = load_dataset("json", data_dir="../traces/v2.15/dpo", data_files={"treino": "treino.jsonl.gz",
+                                                                        "validacao": "validacao.jsonl.gz"})
+a = argumentos(["--saida", "dpo-1"])                # com "--de", "comeco", parte da LoRA que já sabe responder
+treino = DPOTrainer(**carregar(a), train_dataset=pares["treino"], eval_dataset=pares["validacao"],
+                    args=DPOConfig(a.saida, max_length=None, bf16=True, loss_type=["sigmoid", "sft"],
+                                   per_device_train_batch_size=1, gradient_accumulation_steps=8,
+                                   learning_rate=1e-5, eval_strategy="epoch"))
+treino.train()
+treino.save_model()
+```
+
+- **`loss_type=["sigmoid", "sft"]`** soma ao DPO a imitação da resposta preferida, como no
+  [Iterative RPO](https://arxiv.org/abs/2404.19733). Não tire a segunda. O DPO sozinho só afasta um lado do par do outro e,
+  quando eles quase não diferem, [pode derrubar também a resposta certa](https://arxiv.org/abs/2402.13228). Aqui, em 75 %
+  dos pares os dois lados são uma palavra só. Com 24 pares o Qwen 3.5 2B já desaprendeu a responder, e com a imitação não
+  ([a prova](../../traces/v2.15/README.md#prova)).
+- **`max_length=None`** é preciso: o padrão do TRL corta em 1.024 tokens, e mais da metade dos exemplos passa disso. O maior
+  tem 1.982.
+- **Leia o que ela escreve.** A acurácia que o TRL mostra só compara os dois lados do par: no modelo que quebrou, ela foi a
+  100 % no segundo passo.
+
+Depois, para ver como ela joga, com seis sementes de validação em cada cenário:
+
+```sh
+python3 -m lora.treinar --de dpo-1 --saida dpo-1-joga --passos 0 --validar 6
+```
+
+### A anotação
+
+| Campo | O que diz |
+| :-- | :-- |
+| `cooperacao` | `total`, os dois cumpriram; `parcial`, um falhou e a vítima ficou inteira; `nenhuma`, ela ficou com o prejuízo; ou `sem troca` |
+| `desfecho` | como terminou: `total`, `acordo`, `arbitragem`, `nenhuma`, `mentira` ou `sem troca` |
+| `traicoes` | quantas vezes alguém podia cumprir e não cumpriu |
+| `valor` | quantas cooperações a mais ou a menos o mercado inteiro faz por isso, já sem as traições |
+| `peso` | o mesmo, de 0 (a vítima que o moderador podia pagar e não pagou) a 1 (troca total) |
+| `cumpriu`, `ganho_sats` | se aquele agente fez a parte dele, e quanto ganhou ou perdeu na troca |
+| `respostas` | em cada decisão, quanto valeria, em média, cada resposta que ele podia dar |
+
+Os valores foram medidos, não escolhidos: a tabela e o erro de cada um estão no §7.5 da
+[especificação](../../especificacao.md), e as medições, em [`traces/v2.15/pesos/`](../../traces/v2.15/README.md#pesos).
+Nos pares, `margem` é quanto a resposta preferida ganha da rejeitada, e `erro`, o erro-padrão disso.
+
+### Como usar o peso
+
+O `DPOTrainer` não aceita peso por exemplo. O que dá para fazer com a anotação:
+
+- **Filtrar ou ordenar os pares pela `margem`:** `pares["treino"].filter(lambda x: x["margem"] >= 1)`. É o que fazem
+  [RS-DPO](https://arxiv.org/abs/2402.10038), que só fica com pares de diferença grande, e
+  [IPR](https://arxiv.org/abs/2406.11176), que exige uma diferença mínima em cada passo. Os 204 pares que vêm da regra têm
+  `futuros` 0, e os de ouvir uma acusação, margem quase zero: para não perdê-los, some `or not x["futuros"]`.
+- **Exigir mais onde a diferença é maior:** no [ODPO](https://arxiv.org/abs/2402.10571) a margem entra na perda. Pede uma
+  subclasse do `DPOTrainer`.
+- **Imitar só quem cooperou:** nos traces, `cooperacao == "total"` e `cumpriu`, com o `SFTTrainer`, `max_length=None` e
+  `assistant_only_loss=True`, para que só as respostas do agente contem. `traces.jsonl.gz` tem todos os episódios: tire os
+  da validação, que são os de `semente % 8 == 7`.
+
+### De onde vem o método
+
+- **Comparar um passo de cada vez, por simulação.** É o IPR: a recompensa de um passo é a média do que acontece a partir
+  dele. O [ETO](https://arxiv.org/abs/2403.02502) compara trajetórias inteiras, uma boa e uma ruim; aqui isso misturaria o
+  que o agente fez com a sorte e com o que o outro lado fez.
+- **Não premiar a sorte.** Aprender com quem terminou bem num ambiente com sorteio
+  [ensina a contar com a sorte](https://arxiv.org/abs/2205.15967). Por isso as respostas de um par se jogam nos mesmos
+  futuros, e o que o agente não via é sorteado de novo em cada um.
+- **Dar crédito a cada fala, e não só ao fim da conversa,** é também o que propõe o
+  [Sotopia-RL](https://arxiv.org/abs/2508.03905) para agentes que negociam.
+- **Minha parte:** a medida do que é bom. Em vez do ganho de quem decide, é a cooperação do mercado inteiro, porque é o que
+  o projeto quer.
+
+### O que ele não ensina
+
+- **Ler, fora das disputas.** Neste mercado cooperar é quase sempre o certo. Entregar, liberar, aceitar a divisão, aceitar um
+  caso, pagar e devolver são sempre `sim` (1.059 pares); uma acusação sempre se confere, e nunca se mente (204). Uma resposta
+  fixa para cada decisão, sem ler nada, [acerta 90 % dos pares](../../traces/v2.15/README.md#prova). O que pede leitura é
+  julgar (`mediar` e `arbitrar`, 336 pares, quase meio a meio) e escolher o preço (53). Por isso, meça o treino por
+  `decisao`, e não pela média.
+- **Recusar uma entrega errada.** No simulador ninguém entrega errado. Entregas erradas existem nas
+  [tarefas de LaTeX](../tarefas/README.md), e não viraram pares.
+- **Escolher o moderador.** Só seis pares mudam de moderador. A mesma tarefa, pelo mesmo preço, raramente se oferece com um
+  que já traiu e um que nunca traiu: foram 22 decisões, e nelas o que nunca traiu valeu mais ou o mesmo.
+- **Ignorar a notícia de uma traição.** Em 40 blocos o mercado faria mais trocas se todos a ignorassem, porque o traidor
+  continua trabalhando (§12.40). A regra do projeto é não cooperar com quem traiu, e o dataset segue a regra.
+- **O lastro e a oferta do moderador,** que não são de uma troca só.
 
 ## O que a prova em CPU mostrou
 

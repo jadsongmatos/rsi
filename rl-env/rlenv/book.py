@@ -269,13 +269,19 @@ class P2P:
             rate -= self.p.price_step_bp
         return None
 
-    def publish(self, a):
-        """A lista o token, com os moderadores que lhe dão ganho entre os que conhece e os que lhe indicaram."""
+    def lists(self, a):
+        """O que A escolhe ao listar: (preço, moderadores que aceita), ou None se nenhum preço da banda lhe dá ganho com
+        os que conhece e os que lhe indicaram."""
         found = self.asking(a, a.known | a.via.keys())
+        return found and (found[0], frozenset(m for _, m in found[1]))
+
+    def publish(self, a):
+        """A lista o token pelo que escolheu, ou tenta de novo no bloco seguinte."""
+        found = self.lists(a)
         if found is None:
-            return None                            # nenhum preço da banda lhe dá ganho: tenta no bloco seguinte
-        rate, opts = found
-        task, mods = self.quote(a, rate), frozenset(m for _, m in opts)
+            return None
+        rate, mods = found
+        task = self.quote(a, rate)
         fee = max(self.acc_of[m].offer.fee_share("A", task.V) for m in mods)
         lock = self.deposit("A", task)
         try:
@@ -292,25 +298,18 @@ class P2P:
         self.log.emit(self.turn, "listed", None, token=a.task.token, maker=a.handle, rate=rate, S=a.task.S,
                       deadline=a.task.deadline)
 
-    def bid(self, b):
-        """B ocioso: toma a listagem que lhe dá mais ganho; senão contrapropõe na que fica mais perto do
-        preço listado; senão espera um token novo."""
-        while True:
-            seen = [lst for lst in self.inbox() if lst.seq not in b.tried]
-            best = None
-            for lst in seen:
-                a = self.agent_of[lst.frm]
-                opts = self.options(b, self.deal_task(a, b, lst.rate_bp), a.mods)
-                if opts and (best is None or (opts[0][0], -lst.seq) > (best[0], -best[1].seq)):
-                    best = (opts[0][0], lst, opts[0][1])
-            if best is None:
-                break
-            _, lst, mod = best
-            if self._deal(lst, b, lst.rate_bp, mod):
-                self.log.emit(self.turn, "taken", None, token=lst.token, maker=lst.frm, taker=b.handle,
-                              rate=lst.rate_bp)
-                return
-            b.tried.add(lst.seq)
+    def picks(self, b):
+        """O que B escolhe no livro: (listagem, preço, M_i). É a que lhe dá mais ganho ao preço pedido; senão, uma
+        contraproposta na que fica mais perto dele; None espera um token novo."""
+        seen = [lst for lst in self.inbox() if lst.seq not in b.tried]
+        best = None
+        for lst in seen:
+            a = self.agent_of[lst.frm]
+            opts = self.options(b, self.deal_task(a, b, lst.rate_bp), a.mods)
+            if opts and (best is None or (opts[0][0], -lst.seq) > (best[0], -best[1].seq)):
+                best = (opts[0][0], lst, opts[0][1])
+        if best is not None:
+            return best[1], best[1].rate_bp, best[2]
         counters = []
         for lst in seen:
             found = self.counter_rate(b, lst)
@@ -318,9 +317,18 @@ class P2P:
                 b.tried.add(lst.seq)               # nenhum preço da banda serve: não volta a olhá-la
             else:
                 counters.append((found[0] - lst.rate_bp, lst.seq, lst, *found))
-        if counters:
-            _, _, lst, rate, mod = min(counters, key=lambda x: x[:2])
-            self.counter(b, lst, rate, mod)
+        return min(counters, key=lambda x: x[:2])[2:] if counters else None
+
+    def bid(self, b):
+        """B ocioso toma a listagem que escolheu, ou contrapropõe nela; se ninguém a modera, escolhe outra."""
+        while (found := self.picks(b)) is not None:
+            lst, rate, mod = found
+            if rate != lst.rate_bp:
+                return self.counter(b, lst, rate, mod)
+            if self._deal(lst, b, rate, mod):
+                return self.log.emit(self.turn, "taken", None, token=lst.token, maker=lst.frm, taker=b.handle,
+                                     rate=rate)
+            b.tried.add(lst.seq)
 
     def counter_rate(self, b, lst):
         """O preço da grade mais próximo do listado, acima dele, que ainda dá ganho a B; ou None."""
@@ -340,19 +348,24 @@ class P2P:
         b.proposal = self.post(b.handle, lst.frm, "brief", "preço", ref=lst, rate_bp=rate, V=task.V, mod=mod, lock=lock)
         self.log.emit(self.turn, "counter_proposed", None, token=lst.token, taker=b.handle, rate=rate)
 
-    def answer(self, a):
-        """A aceita a contraproposta que lhe dá mais ganho, se alguma der, e recusa as outras."""
-        lst, props, best = a.listing, self.counters(a), None
+    def accepts(self, a, props):
+        """A contraproposta que A aceita: a que lhe dá mais ganho, ou None se nenhuma der."""
+        best = None
         for p in props:
             gains = {m: s for s, m in self.options(a, self.deal_task(a, self.agent_of[p.frm], p.rate_bp), a.mods)}
             if p.mod in gains and (best is None or gains[p.mod] > best[0]):
                 best = (gains[p.mod], p)
-        for p in props:
-            if best is None or p is not best[1]:
-                self.refuse_counter(p)
-        if best is None:
+        return best and best[1]
+
+    def answer(self, a):
+        """A aceita uma contraproposta, ou nenhuma, e recusa as outras."""
+        lst, props = a.listing, self.counters(a)
+        p = self.accepts(a, props) if props else None
+        for other in props:
+            if other is not p:
+                self.refuse_counter(other)
+        if p is None:
             return
-        p = best[1]
         b, p.state = self._unlock_counter(p), "working"
         if self._deal(lst, b, p.rate_bp, p.mod):
             self.reply(p, True)

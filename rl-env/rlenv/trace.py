@@ -6,8 +6,8 @@ saldo, quem ficou sabendo de cada traição e, no fim, a verdade de cada trade. 
 
 Campo `ev` de cada linha: `episodio` (a primeira: mundo, semente, políticas, parâmetros), os eventos do log público,
 `post`, `decisao` (com o `post` que o moderador leu), `carteira`, `boca_a_boca` (um por aviso, com `mentira` se for),
-`mentiu` (quem mentiu, mesmo que o log não saiba), `caso_falso`, `trade` (um por trade, no fim) e `relatorio` (a
-última).
+`mentiu` (quem mentiu, mesmo que o log não saiba), `caso_falso`, `trade` (um por trade, no fim, com quanto ele teve de
+`cooperação`: total, parcial ou nenhuma) e `relatorio` (a última).
 """
 import dataclasses
 import gzip
@@ -71,7 +71,8 @@ class Trace:
             t = tr.task
             self.add("trade", tr.acc.mod_id, tid=tr.tid, post=tr.brief.seq, token=t.token, tau=t.tau, V=t.V,
                      u_A=t.u_A, c_B=t.c_B, dono=tr.owner and tr.owner.mod_id, fim=tr.outcome,
-                     vitima=self.env.rtau(tr) if tr.commit else None, veredito=tr.verdict, pago=tr.paid)
+                     vitima=self.env.rtau(tr) if tr.commit else None, veredito=tr.verdict, pago=tr.paid,
+                     cooperação=self.env.degree(tr))
         self.add("relatorio", None, **report)
         with open(path, "wb") as raw, gzip.GzipFile("", "wb", fileobj=raw, mtime=0) as fh:
             fh.write(("\n".join(self.lines) + "\n").encode())
