@@ -9,15 +9,16 @@ Recursive Self-Improvement derivado dela. O usuário escreve em português do Br
 escreva as mensagens de commit em português, com vírgula decimal nos números dos textos.
 
 - `ESTADO.md` diz o que foi feito, o que falta e as decisões em aberto: leia antes de começar e mantenha em dia.
-- `especificacao.md` é a especificação, na v2.14. É um arquivo só, e as versões ficam no Git: cada uma é um commit,
+- `especificacao.md` é a especificação, na v2.15. É um arquivo só, e as versões ficam no Git: cada uma é um commit,
   `Especificação vX.Y: …`. Não crie um arquivo por versão nem reescreva esses commits. Versão nova: mude o título, a
   linha da versão e o §0, e, na tabela de versões do `README.md`, ponha a linha dela e o commit da anterior. Tags não
   servem: o ambiente de nuvem do Claude só envia branches. O commit `a849a92` é o original do usuário, sem alterações.
-- `tabela-verdade-sem-contestacao.md` (tabelas T0–T21 da v2.14) é gerada por
+- `tabela-verdade-sem-contestacao.md` (tabelas T0–T22 da v2.15) é gerada por
   `scripts/gerar_tabela_verdade.py`. Não a edite à mão: mude o script e rode de novo. O script também
   confere por `assert` os números da Bisq (proposta #411), os equilíbrios da T14, as regras do livro (T15), a
   regra de falha (T16), as contas da escassez (T17), o encaminhamento (T18), a traição, o boca a boca e a mentira (T19)
-  e as contas próprias (T20). A T21 lista todo pedido e todo aviso entre agentes, e um teste a confere contra o motor.
+  e as contas próprias (T20). A T21 lista todo pedido e todo aviso entre agentes, e a T22, quanto de cooperação teve cada
+  troca e o que cada agente vê dela; testes conferem as duas contra o motor.
 - `rl-env/` é o simulador de nível 1 (§10 e §11 da spec): só biblioteca padrão do Python, 3.10 ou mais
   nova. Não há build, linter nem dependências; a biblioteca `axelrod` foi portada de propósito, não a
   adicione. As exceções são `rl-env/lora/`, que treina a LoRA: as bibliotecas dela (`lora/requirements.txt`) só são
@@ -58,7 +59,9 @@ A escassez tem de ser realista: tudo em BTC, sem BSQ, e cada número do ambiente
 muitos BTC tem pouco motivo para trabalhar: as carteiras de entrada são sorteadas de uma log-normal em que 20 % deles
 ficam com 80 % dos BTC.
 
-O alvo do treino é uma LoRA do Qwen 3.5 2B (§10.9). RSI se faz por um método publicado, com a fonte: não invente um.
+O alvo do treino é uma LoRA do Qwen 3.5 2B (§10.9). RSI se faz por um método publicado, com a fonte: não invente um. Os
+traces também viram um dataset de preferências (DPO, §10.10): cada um diz quanto de cooperação teve e aparece na
+perspectiva de todos os agentes envolvidos.
 
 Não fixe números que o ambiente pode descobrir rodando. Quantos trabalhos de graça recuperam a reputação, por exemplo,
 ninguém define: cada pessoa decide quando volta a pagar.
@@ -83,6 +86,8 @@ python3 -m ciclo.avaliar --candidato CLONE --saida relatorio.md                 
 python3 -m unittest tests.test_lora                                                 # o jogo em texto, sem biblioteca
 python3 -m lora.treinar --saida comeco --imitar 24                                  # pede lora/requirements.txt
 python3 -m lora.rodadas laco-0 --de comeco -- --passos 100 --grupo 8                # as rodadas; pede placa de vídeo
+python3 -m lora.pares PASTA --sementes 1 --politicas v0                             # uma amostra do dataset DPO
+python3 -m lora.pesos trocas                                                        # quanto vale cada desfecho, ~15 min
 python3 -m unittest tests.test_tarefas                                              # as tarefas reais, sem modelo nenhum
 python3 -m tarefas.rodar --pacotes P --swarmfs S --saida CASOS --executor honesto,desertor   # com modelo; tarefas/README.md
 ```
@@ -157,6 +162,14 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
   Uma etapa só conta como pronta com tudo na pasta (`treinar.pronta`), e a que caiu continua do último ponto guardado
   (`treinar.retomada`): no Colab a sessão cai, e o Google Drive envia os arquivos em segundo plano. `tests/test_lora.py`
   confere os comandos de `lora/colab.ipynb`, mas o notebook inteiro só se testa rodando.
+- **Dataset de preferências (§7.5, §10.10, T22):** `Env.degree` diz o grau de cada troca. Em `lora/futuros.py`, `Palco` é
+  o motor com cada trader e cada política embrulhados (`Sentado` e `Ouvinte`): toda decisão vira uma `Nota`, com o texto
+  que `lora/papeis.py` escreve para aquele papel, e nas de `Palco.alvos` ele bifurca o processo e joga cada resposta nos
+  mesmos futuros. Nem anotar nem bifurcar pode mudar o episódio (`tests/test_futuros.py`). `PESOS` e `vale()` são o valor
+  de cada desfecho, medido por `lora/pesos.py`, e `lora/pares.py` junta tudo. O que o agente não podia ver não entra no
+  texto nem decide o par: o hábito da outra parte e quem ainda vai chegar são sorteados de novo em cada futuro. Em cada
+  par só muda uma resposta. Se a economia ou a escassez mudar, meça os pesos de novo, mude a T22 e gere o dataset numa
+  pasta nova de `traces/`.
 - **Escassez (§10.7, T17):** `worlds.py` tem os mundos `ESCASSO` (o padrão), `ESPECIALISTAS` (o escasso com as três
   famílias do catálogo como classes e donos que conhecem 2 dos 4 moderadores) e `FARTO` (o controle: capital de presente
   e a DAO da Bisq reembolsando). Todo movimento da carteira do moderador passa por `ModAccount.move(motivo, valor)`, e

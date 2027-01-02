@@ -1,14 +1,14 @@
 # Estado do projeto em 01/01/2027
 
 Para continuar à mão: o que foi feito, o que falta e o que só você decide. A especificação é a
-[`especificacao.md`](especificacao.md), na v2.14. As versões anteriores ficam no Git
+[`especificacao.md`](especificacao.md), na v2.15. As versões anteriores ficam no Git
 ([como ver](README.md#versões-da-especificação)).
 
 ## Começar
 
 ```sh
 git clone https://github.com/jadsongmatos/rsi && cd rsi
-cd rl-env && python3 -m unittest discover -s tests -t .    # 464 testes, conferidos em Python 3.11 e 3.13
+cd rl-env && python3 -m unittest discover -s tests -t .    # 494 testes, conferidos em Python 3.11 e 3.13
 ```
 
 O trabalho está no `claude/rl-env`. A `main` só anda quando você manda:
@@ -18,8 +18,8 @@ git fetch && git log --oneline origin/main..origin/claude/rl-env                
 git checkout main && git merge --ff-only origin/claude/rl-env && git push         # levar tudo
 ```
 
-Para uma versão nova da especificação, mude o próprio arquivo num commit chamado `Especificação v2.15: o que mudou`. Na
-[tabela de versões](README.md#versões-da-especificação), ponha a linha dela e o commit da v2.14.
+Para uma versão nova da especificação, mude o próprio arquivo num commit chamado `Especificação v2.16: o que mudou`. Na
+[tabela de versões](README.md#versões-da-especificação), ponha a linha dela e o commit da v2.15.
 
 Aceite os PRs com "Create a merge commit". Com squash ou rebase, os commits das versões ficam fora da `main`, e os
 comandos do README não os acham num clone novo.
@@ -30,7 +30,7 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 
 | Etapa | Commits | Onde |
 | :-- | :-- | :-- |
-| Especificação v2.3 (a sua, intacta) até a v2.14, num arquivo só, com um commit por versão, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540`, `3da7982`, `0393542` | `especificacao.md`, `scripts/` |
+| Especificação v2.3 (a sua, intacta) até a v2.15, num arquivo só, com um commit por versão, e a tabela-verdade gerada por script | `54288c3`, `43c990a`, `a4fc71f`, `2f12335`, `7903825`, `74c25a4`, `28953f7`, `d05d149`, `c44ab31`, `4ee92f3`, `6d1cf2c`, `1873668`, `1404540`, `3da7982`, `0393542`, `6d1e474` | `especificacao.md`, `scripts/` |
 | Simulador de nível 1: Signer, trade da Bisq, mercado de moderadores | `821518c` | [`rl-env/`](rl-env/README.md) |
 | Recrutamento | `e3e4c8e` | `rlenv/recruit.py` |
 | Torneio Axelrod com 38 estratégias | `e057b6b` | `rlenv/tournament.py`, [relatório](rl-env/torneio-axelrod.md) |
@@ -54,6 +54,7 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Pesquisa: como se faz RSI, segundo o que está publicado | `1404540` | [`pesquisa-rsi.md`](pesquisa-rsi.md) |
 | LoRA do Qwen 3.5 2B: o jogo em texto, o começo por imitação, o reforço e as rodadas com controle | `3e7ce43`, `88f9b91` | [`rl-env/lora/`](rl-env/lora/README.md) |
 | O treino que continua do meio de uma rodada depois de uma queda, e o notebook do Google Colab | `3622ef2` e o seguinte | [`rl-env/lora/colab.ipynb`](rl-env/lora/colab.ipynb) |
+| **O dataset de preferências (DPO):** quanto de cooperação teve cada trace, medido; cada trace pelos olhos de todos os agentes; e pares em que só muda uma resposta | `1ea1331`, `f4bfdb6`, `79e264f`, `0a64c48`, `20aa01d`, `f593b4c` | [`rl-env/lora/`](rl-env/lora/README.md#o-dataset-de-preferências-dpo), [`traces/v2.15/`](traces/v2.15/README.md) |
 | O que mudaria para seguir o Plan 9 (lista; só a parte dos posts foi feita) | `4e700f6` | [`plan9.md`](plan9.md) |
 | Testes com o swarmfs: um cliente em Python, e três disputas num quadro dele, com agentes roteirizados | `956fd6f`, `8818eb0` | [`traces/a2afs/`](traces/a2afs/README.md), [`traces/v2.13/`](traces/v2.13/README.md#swarmfs) |
 | API de leitura de disputas da Bisq (protótipo) | `96cbd36` | [`bisq/`](bisq/api-leitura-de-disputas.patch) |
@@ -81,6 +82,8 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Toda interação pelo mecanismo do a2afs (hoje swarmfs), sem sistema separado | §3.2 | `board.py`: tudo é post, até o veredito |
 | Tarefas reais, só com programas livres, e a licença de cada arquivo conferida | §10.1, §10.7, §12.38 | `catalog.py`, `tarefas/` |
 | O alvo é uma LoRA do Qwen 3.5 2B, e o RSI segue o que está publicado | §10.6, §10.9 | `lora/` |
+| Guardar os traces com quanto de cooperação tiveram, para um dataset DPO | §7.5, §10.10 | `lora/pares.py`, `traces/v2.15/` |
+| O dataset mostra cada trace na perspectiva de todos os agentes envolvidos | §10.10 | `lora/papeis.py` |
 
 ## Resultados principais
 
@@ -106,6 +109,11 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
 - Encaminhar: 223,9 cooperações no mercado contra 160,2, quando cada dono conhece 2 dos 4 moderadores.
 - Recrutar (mundo farto, metade pronta): 91,8 cooperações contra 50,5.
 - No torneio, a exploração só aparece sem mecanismo crível.
+- **Quanto vale cada jeito de uma troca terminar,** em cooperações que o mercado inteiro faz nos 20 blocos seguintes, contra
+  ninguém ter feito a tarefa: total, +0,96 ± 0,12; acordo na mediação, −0,40 ± 0,10; vítima paga pelo moderador,
+  −2,12 ± 0,21; vítima sem pagamento, −2,79 ± 0,19. A ordem é a mesma nos seis cenários.
+- **Evitar o traidor custa trocas ao mercado,** ao menos em 40 blocos: 12,9 ± 4,1 a menos do que se todos ignorassem a
+  acusação, porque ele continuaria trabalhando. O dataset segue a sua regra, não esta conta (§12.40).
 - **O moderador pega o trabalho malfeito de propósito, mas não os erros de um modelo igual a ele.** Nas 36 tarefas de
   LaTeX, com o Inkling 2 Mini fazendo e conferindo, ele recusou as 36 entregas erradas que escrevi, aprovou as 6 que, pela
   referência, o outro errou sem querer, e recusou 1 das 20 certas. Cada veredito custou uns 5 sats, como o simulador supõe.
@@ -136,7 +144,14 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
      Se a máquina cair no meio, repita o mesmo comando: ele continua do último ponto guardado, uns 20 minutos antes;
    - **depois da primeira rodada que melhorar:** rivais que sejam versões anteriores da própria LoRA, e deixar com ela
      também recrutar e contar traições (`--assuntos`). Hoje esses dois ficam com o v0.
-2. **Políticas em código, se você quiser seguir também por aí.** Um agente de programação escreve a política, uma
+2. **Treinar com o dataset de preferências** (§10.10). Está em [`traces/v2.15/dpo/`](traces/v2.15/README.md#dpo), e o
+   [README da LoRA](rl-env/lora/README.md#o-dataset-de-preferências-dpo) tem o código do treino. Falta:
+   - **rodar com a placa de vídeo,** a mesma do item 1, e ver se a LoRA joga melhor, pela regra de sempre: o avaliador e as
+     rodadas com controle;
+   - **os pares em que recusar é o certo.** No simulador ninguém entrega errado, e por isso em sete decisões a resposta
+     preferida é sempre `sim`. As entregas erradas existem nas tarefas de LaTeX, e delas não há pares;
+   - **decidir como o grau entra no treino** (§12.40): hoje ele escolhe e filtra os pares, sem código novo.
+3. **Políticas em código, se você quiser seguir também por aí.** Um agente de programação escreve a política, uma
    tentativa por geração; não é o Dream-RSI, que faz dezenas e reescreve também o programa que explora (§12.39). As duas
    que modelos escreveram são reprovadas hoje: a do Inkling 2 Mini, com 11,16 cooperações a menos por episódio, e a do
    GLM 5.3 Flash, com 3,55. O Inkling responde em segundos, mas metade dos pedidos volta com erro 503, que o pi repete
@@ -155,22 +170,22 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
    Com outro modelo, passe os preços dele com `--precos` aos dois comandos; os do Inkling são `0.15,0.015,0.50`. Rode
    num contêiner: o agente executa comandos com as suas permissões. Se o repositório avançar entre os dois comandos,
    passe o mesmo `--commit` aos dois.
-3. **Decidir a regra de aceitação na validação** (§12.26). A contagem de paradas decide por sorteio: a mesma política
+4. **Decidir a regra de aceitação na validação** (§12.26). A contagem de paradas decide por sorteio: a mesma política
    foi reprovada na v2.10 por 53 contra 52 e aceita agora, com 75 contra 75. A LoRA passa pela mesma regra. Exigir
    diferença significativa resolve isso, mas sozinho aceitaria quem nunca cobra, que ganha tirando cooperação do mercado
    inteiro (1,66 [0,25; 3,07] a menos). Recomendo as duas condições: diferença significativa nas paradas, e nenhuma
    queda significativa na cooperação do mercado. Muda `decidir()` em `ciclo/avaliar.py`, a spec (§10.6), o gerador e o
    `prompt.md`.
-4. **Decidir o que fazer com o caso falso contra rival** (§12.35). No simulador, a DPT pagar o moderador em vez dos
+5. **Decidir o que fazer com o caso falso contra rival** (§12.35). No simulador, a DPT pagar o moderador em vez dos
    Burning Men tira o lucro do ataque, mas não o estrago, e é um fork da Bisq. No treino, o avaliador já reprova quem
    forja.
-5. **Decidir se o cliente confere sozinho a prova de toda acusação** (§12.37). É o que acaba com a mentira, e custa ler
+6. **Decidir se o cliente confere sozinho a prova de toda acusação** (§12.37). É o que acaba com a mentira, e custa ler
    um post a mais. Recomendo que sim fora do ambiente; no treino, deixar como está, para os agentes aprenderem a se
    defender.
-6. **Erro de julgamento por classe** (§12.32), para que ser especialista seja uma escolha. O primeiro já está medido, em
+7. **Erro de julgamento por classe** (§12.32), para que ser especialista seja uma escolha. O primeiro já está medido, em
    LaTeX. Faltam um moderador de outro modelo, as outras famílias e levar o erro ao simulador.
-7. **Traders aprendizes** (§12.17). Os de hoje são regras fixas.
-8. **Nível 2: Bisq em regtest.**
+8. **Traders aprendizes** (§12.17). Os de hoje são regras fixas.
+9. **Nível 2: Bisq em regtest.**
    - Compilar e testar o que existe (Amazon Corretto 21, no mínimo 21.0.13.1; o `rsi` ao lado da pasta `bisq`):
 
      ```sh
@@ -190,8 +205,8 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
    - Para propor à Bisq (`AI_POLICY.md` deles): `git commit -s -S` com a sua assinatura e, como o código foi escrito
      por IA, `Assisted-by: claude-code:<id-do-modelo>` no lugar de `Co-Authored-By`. `/proto`, `/proto-grpc` e
      `/daemon` pedem revisão profunda de mais uma pessoa além do autor.
-9. **Só na spec, sem código:** Nostr, credenciais ZK, RET, integridade do log (§12.9).
-10. **As outras tarefas reais** (§12.38). As 36 de LaTeX já rodam em [`rl-env/tarefas/`](rl-env/tarefas/README.md), com os
+10. **Só na spec, sem código:** Nostr, credenciais ZK, RET, integridade do log (§12.9).
+11. **As outras tarefas reais** (§12.38). As 36 de LaTeX já rodam em [`rl-env/tarefas/`](rl-env/tarefas/README.md), com os
     comandos lá. Falta:
     - **um modelo diferente em cada papel.** É o que os resultados mais pedem. O GLM 5.3 Flash estava ocupado: levou 222 s
       numa pergunta de uma palavra, e cada veredito são uns 12 pedidos. No swarmfs todos os membros usam o mesmo modelo, mas
@@ -202,7 +217,25 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
       segura a execução, e um commit feito no mesmo segundo do pedido não conta como entrega. Aqui contornei os dois;
     - **um trade da Bisq em volta**, que depende do nível 2;
     - **se você quiser, usar essas disputas no treino da LoRA:** em cada uma se sabe quem tinha razão.
-11. **Escolher itens do [`plan9.md`](plan9.md)**, se você quiser seguir esse caminho.
+12. **Escolher itens do [`plan9.md`](plan9.md)**, se você quiser seguir esse caminho.
+
+## Antes de divulgar o repositório
+
+Ele é público e já traz texto que modelos geraram na API da NVIDIA: [`traces/modelos/`](traces/README.md#modelos), as
+políticas do GLM e do Inkling em `traces/avaliador/`, `traces/v2.11/avaliador/` e `traces/v2.12/avaliador/`, e os casos de
+[`traces/v2.14/latex/`](traces/v2.14/README.md). Os [termos do teste
+gratuito](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf) só
+deixam usar a API para teste e avaliação internos (1.2 e 1.4), e proíbem distribuir o que ela gera ou torná-lo disponível a
+outros (4.2) e usá-lo para criar produtos que concorram com ela (4.12). Só você sabe se a sua chave é a do teste. Se for,
+as saídas que vejo são:
+
+- deixar o repositório privado;
+- tirar os arquivos, inclusive do histórico, o que pede reescrever a `main`;
+- refazer as gravações com os mesmos modelos fora da NVIDIA: o [Inkling 2
+  Mini](https://thinkingmachines.ai/model-card/inkling-2-mini/) tem licença Apache 2.0;
+- perguntar à NVIDIA.
+
+O dataset de preferências não usa nada disso: os agentes dele são as regras do simulador.
 
 ## Decisões suas em aberto (§12)
 
@@ -211,6 +244,7 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
 | § | Decisão | Proposta atual |
 | :-- | :-- | :-- |
 | 12.39 | O treino da LoRA: contra quem ela joga, se é preciso premiar a reciprocidade, quantas rodadas, e quando ligar o Dream-RSI | primeiro contra o v0, com três sementes; o resto quando ela parar de melhorar |
+| 12.40 | O dataset de preferências: se o grau entra na perda, até onde medir o valor de uma troca, e se quem ouve uma acusação deve evitar o traidor mesmo quando isso custa trocas | o grau escolhe e filtra os pares; 20 blocos; a sua regra |
 | 12.35 | Caso falso contra rival | só a validação no treino; a DPT pagar o moderador antes de qualquer uso fora dele |
 | 12.36 | Boca a boca: quantos contatos, a que velocidade e quem volta | 9 em média no começo, repasse a 2 de cada 9, um passo por bloco; quem só ouviu volta quando o histórico o convence |
 | 12.37 | Quem confere a prova de uma acusação | o cliente, sozinho, fora do ambiente; no treino, cada um decide |
@@ -235,6 +269,9 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
 - Na LoRA: episódios de 20 blocos e até 48 decisões, 24 exemplos do v0, só dos cenários com mais disputas e do de
   especialistas, com o lastro, a taxa e a comissão sorteados, 8 episódios por passo, 100 passos por rodada, e o modelo
   revê a oferta a cada 10 blocos. São pontos de partida, não valores medidos.
+- No dataset de preferências: o valor de uma resposta é a cooperação do mercado inteiro, não o ganho de quem decide; um par
+  só entra com 0,25 cooperação de diferença e três erros-padrão; no máximo 150 pares por decisão de cada papel; e duas
+  preferências vêm da regra, e não da medida: abrir a prova, e não mentir.
 - As bibliotecas do treino (PyTorch, Transformers, TRL, PEFT, Accelerate e Datasets) entram só em
   `rl-env/lora/requirements.txt`. O simulador e os testes continuam sem dependência.
 - No começo cada pessoa tem 9 contatos em média, ao acaso (o número vem de uma pesquisa com clientes de empresas). Quem
@@ -269,6 +306,8 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
   verdade: as rodadas encadeadas só rodaram com um modelo minúsculo, de pesos ao acaso.
 - **O notebook do Colab.** Rodou inteiro com as versões de lá, também com uma queda no meio, mas em CPU, com o modelo
   minúsculo e uma pasta comum no lugar do Google Drive.
+- **O treino por preferências.** O `DPOTrainer` lê os pares e treina em CPU, com o modelo minúsculo. Nada rodou em placa de
+  vídeo, e não se sabe se quem treina com eles joga melhor.
 - Nenhum modelo escreveu política em código para as regras da v2.11 ou da v2.12. A do GLM 5.3 Flash (taxa zero,
   `F_intake` zero e `v_min` de 0,005 BTC) foi escrita para a v2.6, e a do Inkling 2 Mini, para a v2.10.
 - Se um moderador de outro modelo pegaria os erros que o Inkling 2 Mini aprovou. Cada um dos 72 casos rodou uma vez só.

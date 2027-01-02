@@ -1,7 +1,7 @@
 """Os traces vistos por cada agente, com a cooperação que tiveram, e os pares de preferência que saem deles (§10.10).
 
 Uso, dentro de rl-env/:
-  python3 -m lora.pares PASTA                                   # o dataset inteiro: ~45 min em 4 processos
+  python3 -m lora.pares PASTA                                   # o dataset inteiro: ~55 min em 4 processos
   python3 -m lora.pares PASTA --sementes 1 --politicas v0       # uma amostra
   python3 -m lora.pares PASTA --confere 300                     # joga de novo 300 pares já feitos, em outros futuros
   python3 -m lora.pares PASTA --mostra 1-negador-700000-3ebf65bed737      # um trace por todos os lados, para ler
