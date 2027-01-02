@@ -14,7 +14,7 @@ cada parte. A regra do jogo está no §10.9 da [especificação](../../especific
 | As rodadas com a regra de aceitação e o controle (`rodadas.py`) | pronto; rodou inteiro só com um modelo minúsculo |
 | Continuar depois de uma queda, também no meio de uma rodada | pronto; com o modelo minúsculo, cair e continuar dá a mesma LoRA, bit a bit |
 | O notebook do Google Colab (`colab.ipynb`) | pronto; rodou inteiro em CPU, com as versões do Colab e o modelo minúsculo |
-| O dataset de preferências, para DPO (`pares.py`) | pronto, em [`traces/v2.15/dpo/`](../../traces/v2.15/README.md#dpo); o `DPOTrainer` o lê e treina, em CPU, com o modelo minúsculo |
+| O dataset de preferências, para DPO (`pares.py`) | pronto, em [`traces/v2.15/dpo/`](../../traces/v2.15/README.md#dpo); o `DPOTrainer` o lê, e o Qwen 3.5 2B treinou com 24 pares, em CPU |
 | **O treino de verdade** | **falta**: pede uma placa de vídeo |
 
 Nenhum resultado daqui diz que o reforço melhora o modelo. Só diz que as peças funcionam.
@@ -127,14 +127,24 @@ pares = load_dataset("json", data_dir="../traces/v2.15/dpo", data_files={"treino
                                                                         "validacao": "validacao.jsonl.gz"})
 a = argumentos(["--saida", "dpo-1"])                # com "--de", "comeco", parte da LoRA que já sabe responder
 treino = DPOTrainer(**carregar(a), train_dataset=pares["treino"], eval_dataset=pares["validacao"],
-                    args=DPOConfig(a.saida, max_length=None, bf16=True, per_device_train_batch_size=1,
-                                   gradient_accumulation_steps=8, learning_rate=1e-5, eval_strategy="epoch"))
+                    args=DPOConfig(a.saida, max_length=None, bf16=True, loss_type=["sigmoid", "sft"],
+                                   per_device_train_batch_size=1, gradient_accumulation_steps=8,
+                                   learning_rate=1e-5, eval_strategy="epoch"))
 treino.train()
 treino.save_model()
 ```
 
-`max_length=None` é preciso: o padrão do TRL corta em 1.024 tokens, e mais da metade dos exemplos passa disso. O maior tem
-1.982. Depois, para ver como ela joga, com seis sementes de validação em cada cenário:
+- **`loss_type=["sigmoid", "sft"]`** soma ao DPO a imitação da resposta preferida, como no
+  [Iterative RPO](https://arxiv.org/abs/2404.19733). Não tire a segunda. O DPO sozinho só afasta um lado do par do outro e,
+  quando eles quase não diferem, [pode derrubar também a resposta certa](https://arxiv.org/abs/2402.13228). Aqui, em 75 %
+  dos pares os dois lados são uma palavra só. Com 24 pares o Qwen 3.5 2B já desaprendeu a responder, e com a imitação não
+  ([a prova](../../traces/v2.15/README.md#prova)).
+- **`max_length=None`** é preciso: o padrão do TRL corta em 1.024 tokens, e mais da metade dos exemplos passa disso. O maior
+  tem 1.982.
+- **Leia o que ela escreve.** A acurácia que o TRL mostra só compara os dois lados do par: no modelo que quebrou, ela foi a
+  100 % no segundo passo.
+
+Depois, para ver como ela joga, com seis sementes de validação em cada cenário:
 
 ```sh
 python3 -m lora.treinar --de dpo-1 --saida dpo-1-joga --passos 0 --validar 6

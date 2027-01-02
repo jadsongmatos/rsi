@@ -1,7 +1,8 @@
 # Gravações da v2.15
 
 São registros: não se editam. Os comandos rodam de `rl-env/`, menos onde se diz outra coisa. O motor e os programas são os do
-commit `79e264f`; o `exemplo.md` e o `confere.txt`, do `20aa01d`, que só muda como os números se escrevem.
+commit `79e264f`; o `exemplo.md` e o `confere.txt`, do `20aa01d`, que só muda como os números se escrevem. Os da `prova/` são
+os do commit que a traz.
 
 Aqui está quanto de cooperação teve cada trace, e um dataset para ajustar um modelo por preferências (DPO), em que o mesmo
 trace aparece pelos olhos de cada agente que esteve nele. O simulador só mudou por dentro: os episódios e as medições da
@@ -13,7 +14,7 @@ trace aparece pelos olhos de cada agente que esteve nele. O simulador só mudou 
 | [`dpo/exemplo.md`](dpo/exemplo.md) | Um trace para ler, com o que cada agente viu e respondeu | `python3 -m lora.pares ../traces/v2.15/dpo --mostra 1-negador-700218-ad50c99287fa` |
 | [`dpo/confere.txt`](dpo/confere.txt) | 300 pares jogados de novo, em outros futuros | `python3 -m lora.pares ../traces/v2.15/dpo --confere 300` |
 | [`pesos/`](pesos/) | Quanto vale cada jeito de uma troca terminar, trade a trade, e o que muda quando quem ouve uma notícia reage de outro jeito | `python3 -m lora.pesos trocas --saida trocas.jsonl` e `noticias --saida noticias.jsonl` |
-| [`prova/`](prova/) | Quantos pares se acertam sem ler nada | `python3 ../traces/v2.15/prova/sem_ler.py ../traces/v2.15/dpo` |
+| [`prova/`](prova/) | Quantos pares se acertam sem ler nada, e o que o Qwen 3.5 2B escreve depois de treinar com 24 pares, em CPU | [`sem_ler.py`](prova/sem_ler.py) e [`qwen.py`](prova/qwen.py), que diz os comandos |
 | `anotacoes.jsonl.gz` | A cooperação de cada um dos 39.022 traces que já estavam gravados neste repositório | [`anotar.py`](anotar.py), da raiz |
 | [`testes/`](testes/) | A saída completa dos testes, em Python 3.11 e 3.13 | `python3 -m unittest discover -v -s tests -t .` |
 
@@ -68,6 +69,30 @@ especialista também decide. Os pares são 1.840:
 **O que se acerta sem ler.** Uma resposta fixa para cada decisão, como `sim` para entregar, acerta 90,0 % dos pares
 ([por decisão](prova/sem_ler.md)). Só julgar fica perto de cara ou coroa: 54 % na mediação e 60 % na arbitragem. Quem treina
 com os pares só mostra que lê se passar disso.
+
+**O que o Qwen 3.5 2B aprende com 24 pares,** em CPU. A medida é em 36 pares de validação, de episódios que ele não viu:
+
+| De 36 pares | Sem ler | De fábrica | Só DPO | DPO e imitação |
+| :-- | --: | --: | --: | --: |
+| Dá mais chance à resposta certa que à rejeitada | 30,5 | 18 | 33 | 33 |
+| Escreve a certa | | 14 | **2** | **26** |
+| Escreve a rejeitada | | 12 | 2 | 3 |
+| Escreve outra resposta | | 10 | 3 | 7 |
+| Não fecha a chamada direito | | 0 | 29 | 0 |
+
+- **Só com o DPO o modelo quebra.** Ele prefere a certa e já não sabe escrevê-la: quase sempre repete `sim` até o limite. A
+  perda do DPO só olha a diferença entre os dois lados do par. Quando eles quase não diferem, [a resposta certa pode cair
+  junto](https://arxiv.org/abs/2402.13228), e em 75 % dos pares daqui cada lado é uma palavra só.
+- **Com a imitação da resposta preferida somada,** como no [Iterative RPO](https://arxiv.org/abs/2404.19733), ele não quebra:
+  diz `sim` nos 23 casos em que é `sim`, contra 11 do modelo de fábrica. Erra o preço e a tarefa do livro, que têm formato
+  próprio e só apareceram duas vezes cada um no treino.
+- **Julgar ele não aprendeu.** Deu razão a A nos cinco casos, e só em dois era A. Nos dois únicos pares de julgar do treino
+  também era A.
+- **Foram 12 passos, com taxa de 1e-4.** Mostra o que a receita faz, não que o modelo joga melhor.
+
+Cada `.jsonl` diz, par a par, o que aquela versão preferiu e o que escreveu, e cada `.txt`, o registro do treino. A LoRA só de
+DPO foi treinada por uma cópia anterior do `qwen.py`, com os mesmos pares e a mesma conta. O registro dela diz que o modelo de
+fábrica prefere a certa em 19, e não em 18: num dos pares há empate, com diferença de 0,0004.
 
 ## Pesos
 

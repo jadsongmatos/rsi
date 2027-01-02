@@ -169,7 +169,8 @@ Da raiz, `python3 scripts/gerar_tabela_verdade.py` regrava a tabela-verdade.
   de cada desfecho, medido por `lora/pesos.py`, e `lora/pares.py` junta tudo. O que o agente não podia ver não entra no
   texto nem decide o par: o hábito da outra parte e quem ainda vai chegar são sorteados de novo em cada futuro. Em cada
   par só muda uma resposta. Se a economia ou a escassez mudar, meça os pesos de novo, mude a T22 e gere o dataset numa
-  pasta nova de `traces/`.
+  pasta nova de `traces/`. Para treinar com ele, some a imitação ao DPO (`loss_type=["sigmoid", "sft"]`): só com o DPO o
+  Qwen 3.5 2B passou a preferir a resposta certa e desaprendeu a escrevê-la. Meça o que o modelo escreve, não só o que prefere.
 - **Escassez (§10.7, T17):** `worlds.py` tem os mundos `ESCASSO` (o padrão), `ESPECIALISTAS` (o escasso com as três
   famílias do catálogo como classes e donos que conhecem 2 dos 4 moderadores) e `FARTO` (o controle: capital de presente
   e a DAO da Bisq reembolsando). Todo movimento da carteira do moderador passa por `ModAccount.move(motivo, valor)`, e

@@ -54,7 +54,7 @@ Regras de trabalho (idioma, o que não editar à mão, arquitetura): [`CLAUDE.md
 | Pesquisa: como se faz RSI, segundo o que está publicado | `1404540` | [`pesquisa-rsi.md`](pesquisa-rsi.md) |
 | LoRA do Qwen 3.5 2B: o jogo em texto, o começo por imitação, o reforço e as rodadas com controle | `3e7ce43`, `88f9b91` | [`rl-env/lora/`](rl-env/lora/README.md) |
 | O treino que continua do meio de uma rodada depois de uma queda, e o notebook do Google Colab | `3622ef2` e o seguinte | [`rl-env/lora/colab.ipynb`](rl-env/lora/colab.ipynb) |
-| **O dataset de preferências (DPO):** quanto de cooperação teve cada trace, medido; cada trace pelos olhos de todos os agentes; e pares em que só muda uma resposta | `1ea1331`, `f4bfdb6`, `79e264f`, `0a64c48`, `20aa01d`, `f593b4c` | [`rl-env/lora/`](rl-env/lora/README.md#o-dataset-de-preferências-dpo), [`traces/v2.15/`](traces/v2.15/README.md) |
+| **O dataset de preferências (DPO):** quanto de cooperação teve cada trace, medido; cada trace pelos olhos de todos os agentes; e pares em que só muda uma resposta | `1ea1331`, `f4bfdb6`, `79e264f`, `0a64c48`, `20aa01d`, `f593b4c`, `ad2ae72` e o seguinte | [`rl-env/lora/`](rl-env/lora/README.md#o-dataset-de-preferências-dpo), [`traces/v2.15/`](traces/v2.15/README.md) |
 | O que mudaria para seguir o Plan 9 (lista; só a parte dos posts foi feita) | `4e700f6` | [`plan9.md`](plan9.md) |
 | Testes com o swarmfs: um cliente em Python, e três disputas num quadro dele, com agentes roteirizados | `956fd6f`, `8818eb0` | [`traces/a2afs/`](traces/a2afs/README.md), [`traces/v2.13/`](traces/v2.13/README.md#swarmfs) |
 | API de leitura de disputas da Bisq (protótipo) | `96cbd36` | [`bisq/`](bisq/api-leitura-de-disputas.patch) |
@@ -145,7 +145,8 @@ Condições e tabelas no [README do simulador](rl-env/README.md).
    - **depois da primeira rodada que melhorar:** rivais que sejam versões anteriores da própria LoRA, e deixar com ela
      também recrutar e contar traições (`--assuntos`). Hoje esses dois ficam com o v0.
 2. **Treinar com o dataset de preferências** (§10.10). Está em [`traces/v2.15/dpo/`](traces/v2.15/README.md#dpo), e o
-   [README da LoRA](rl-env/lora/README.md#o-dataset-de-preferências-dpo) tem o código do treino. Falta:
+   [README da LoRA](rl-env/lora/README.md#o-dataset-de-preferências-dpo) tem o código do treino. Ele soma ao DPO a imitação
+   da resposta preferida: sem ela, o Qwen 3.5 2B [desaprendeu a responder](traces/v2.15/README.md#prova). Falta:
    - **rodar com a placa de vídeo,** a mesma do item 1, e ver se a LoRA joga melhor, pela regra de sempre: o avaliador e as
      rodadas com controle;
    - **os pares em que recusar é o certo.** Neste mercado cooperar quase sempre compensa, e ninguém entrega errado: uma
@@ -307,8 +308,9 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
   verdade: as rodadas encadeadas só rodaram com um modelo minúsculo, de pesos ao acaso.
 - **O notebook do Colab.** Rodou inteiro com as versões de lá, também com uma queda no meio, mas em CPU, com o modelo
   minúsculo e uma pasta comum no lugar do Google Drive.
-- **O treino por preferências.** O `DPOTrainer` lê os pares e treina em CPU, com o modelo minúsculo. Nada rodou em placa de
-  vídeo, e não se sabe se quem treina com eles joga melhor.
+- **O treino por preferências.** Com 24 pares, em CPU, o DPO sozinho fez o Qwen 3.5 2B desaprender a responder, e com a
+  imitação somada ele responde no formato ([a prova](traces/v2.15/README.md#prova)). Nada rodou em placa de vídeo nem com
+  os pares todos, e não se sabe se quem treina com eles joga melhor.
 - Nenhum modelo escreveu política em código para as regras da v2.11 ou da v2.12. A do GLM 5.3 Flash (taxa zero,
   `F_intake` zero e `v_min` de 0,005 BTC) foi escrita para a v2.6, e a do Inkling 2 Mini, para a v2.10.
 - Se um moderador de outro modelo pegaria os erros que o Inkling 2 Mini aprovou. Cada um dos 72 casos rodou uma vez só.
@@ -320,9 +322,9 @@ Resolvidas: 13, 19, 29, 33 e 34. A maioria das outras tem uma proposta escrita. 
 
 ## O que ficou fora do repositório
 
-Some com o contêiner: os adaptadores da prova da LoRA (67 MB cada), as políticas de teste da tabela abaixo e a pasta de
-trabalho do pi (os logs dele estão em [`traces/modelos/`](traces/README.md#modelos)). O script que roda os lotes está no
-repositório, com os resultados semente a semente ao lado:
+Some com o contêiner: os adaptadores das provas da LoRA, os da imitação e os do DPO (67 MB cada), as políticas de teste da
+tabela abaixo e a pasta de trabalho do pi (os logs dele estão em [`traces/modelos/`](traces/README.md#modelos)). O script que
+roda os lotes está no repositório, com os resultados semente a semente ao lado:
 [`traces/v2.12/medicoes/medir.py`](traces/v2.12/medicoes/medir.py).
 
 Ele refaz as tabelas do README, e `python3 -m rlenv.run`, uma linha de cada vez, menos estas (uma política nova só
