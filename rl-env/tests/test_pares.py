@@ -122,6 +122,21 @@ class TestDataset(unittest.TestCase):
         for p in regras:
             self.assertEqual(diz(p["chosen"])["resposta"], "abrir a prova" if p["papel"] == "pessoa" else "nada")
 
+    def test_a_trace_can_be_read_by_a_person(self):
+        """Todos os lados, o que cada um respondeu e quanto ganhou ou perdeu, com os números como se escrevem aqui."""
+        for t, xs in self.por_trace().items():
+            texto = "\n".join(pares.mostra(xs))
+            with self.subTest(trace=t):
+                for x in xs:
+                    self.assertIn(f"## {x['papel']} `{x['agente']}`", texto)
+                    if x["ganho_sats"]:
+                        perdeu = f"{abs(x['ganho_sats']):,}".replace(",", ".")
+                        self.assertIn(f"{'ganhou' if x['ganho_sats'] > 0 else 'perdeu'} {perdeu} sats", texto)
+                self.assertEqual(texto.count("**Respondeu "), sum(m["role"] == "assistant" for x in xs
+                                                                  for m in x["messages"]))
+                nosso = re.sub(r"```.*?```|`[^`]*`", "", texto, flags=re.S)       # fora o que os agentes escreveram
+                self.assertIsNone(re.search(r"\d\.\d(?!\d\d)|-\d|\(ões\)", nosso), nosso)
+
     def test_files_are_balanced_and_repeatable(self):
         muitos = [dict(papel="cliente", decisao="tarefa", i=i) for i in range(50)] + [dict(papel="pessoa", decisao="x")]
         fica = pares.equilibra(muitos, 10)

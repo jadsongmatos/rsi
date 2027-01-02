@@ -236,21 +236,29 @@ def episodio(a, tarefa):
 
 
 # ── o dataset ──
+def num(x, formato=""):
+    """Um número como se escreve em português."""
+    return f"{x:{formato}}".translate(str.maketrans(",.-", ".,−"))
+
+
 def mostra(linhas):
     """Um trace em Markdown, pelos olhos de cada agente, para quem quer lê-lo."""
     x = linhas[0]
-    yield (f"# `{x['trace']}`\n\nCooperação {x['cooperacao']} ({x['desfecho']}), com {x['traicoes']} traição(ões): "
-           f"vale {x['valor']} cooperações para o mercado, ou {x['peso']} na escala de 0 a 1. Cenário: {x['cenario']}.")
+    traicoes = {0: "sem traição", 1: "com uma traição"}.get(x["traicoes"], f"com {x['traicoes']} traições")
+    yield (f"# `{x['trace']}`\n\nCooperação: {x['cooperacao']}. Como terminou: {x['desfecho']}, {traicoes}. Vale "
+           f"{num(x['valor'], '.2f')} cooperações para o mercado, ou {num(x['peso'])} na escala de 0 a 1. Cenário: "
+           f"{x['cenario']}.")
     for x in linhas:
-        ganhou = f", ganhou {x['ganho_sats']} sats" * (x["ganho_sats"] is not None)
-        yield f"\n## {x['papel']} `{x['agente']}`: {'cumpriu' if x['cumpriu'] else 'não cumpriu'} a parte dele{ganhou}"
+        sats, fez = x["ganho_sats"], "cumpriu a parte dele" if x["cumpriu"] else "não cumpriu a parte dele"
+        ganhou = f", {'ganhou' if sats > 0 else 'perdeu'} {num(abs(sats), ',')} sats" if sats else ""
+        yield f"\n## {x['papel']} `{x['agente']}`: {fez}{ganhou}"
         turno = 0
         for m in x["messages"][1:]:
             if m["role"] != "assistant":
                 yield f"\n```\n{m['content']}\n```"
                 continue
             yield f"\n**Respondeu `{diz([m])}`**"
-            valores = [f"`{r['resposta']}` {r['valor']:+.2f}" for r in x["respostas"] if r["turno"] == turno]
+            valores = [f"`{r['resposta']}` {num(r['valor'], '+.2f')}" for r in x["respostas"] if r["turno"] == turno]
             yield "\nEm média, cada resposta levaria a: " * bool(valores) + "; ".join(valores)
             turno += 1
 
@@ -278,7 +286,6 @@ def le(caminho):
 
 def resumo(traces, treino, validacao):
     """O que há no dataset, em tabelas."""
-    br = "{:.2f}".format
     por, papeis = defaultdict(dict), list(PAPEIS)
     for x in traces:
         por[x["cooperacao"], x["desfecho"]].setdefault(x["trace"], []).append(x)
@@ -286,7 +293,7 @@ def resumo(traces, treino, validacao):
     for (coop, fim), xs in sorted(por.items(), key=lambda kv: -PESOS[kv[0][1]]):
         n = Counter(x["papel"] for ls in xs.values() for x in ls)
         valor = st.fmean(ls[0]["valor"] for ls in xs.values())
-        print(f"| {coop} | {fim} | {len(xs)} | {br(valor)} | " + " | ".join(str(n[p]) for p in papeis) + " |")
+        print(f"| {coop} | {fim} | {len(xs)} | {num(valor, '.2f')} | " + " | ".join(str(n[p]) for p in papeis) + " |")
     print("\n| Papel | Decisão | Treino | Validação | Margem média | A resposta preferida |\n"
           "| :-- | :-- | --: | --: | --: | :-- |")
     grupos = defaultdict(lambda: ([], []))
@@ -295,7 +302,7 @@ def resumo(traces, treino, validacao):
             grupos[p["papel"], p["decisao"]][lado].append(p)
     for (papel, decisao), (tr, va) in sorted(grupos.items()):
         falas = Counter(diz(p["chosen"]).split("=")[0] for p in tr + va)
-        print(f"| {papel} | {decisao} | {len(tr)} | {len(va)} | {br(st.fmean(p['margem'] for p in tr + va))} | "
+        print(f"| {papel} | {decisao} | {len(tr)} | {len(va)} | {num(st.fmean(p['margem'] for p in tr + va), '.2f')} | "
               + ", ".join(f"{k} {v}" for k, v in falas.most_common(3)) + " |")
     print(f"\n{len(traces)} linhas de {len({x['trace'] for x in traces})} traces, {len(treino)} pares de treino e "
           f"{len(validacao)} de validação")
@@ -323,10 +330,10 @@ def confere(a):
         xs = [x for out in ex.map(partial(confere_episodio, a), por.items()) for x in out]
     certos = sum(agora > 0 for *_, agora in xs)
     print(f"{certos} de {len(xs)} pares deram a mesma preferência em outros futuros; margem média de "
-          f"{st.fmean(x[2] for x in xs):.2f} no dataset e de {st.fmean(x[3] for x in xs):.2f} agora")
+          f"{num(st.fmean(x[2] for x in xs), '.2f')} no dataset e de {num(st.fmean(x[3] for x in xs), '.2f')} agora")
     for papel, decisao, antes, agora in xs:
         if agora <= 0:
-            print(f"  {papel} {decisao}: {antes:.2f} → {agora:.2f}")
+            print(f"  {papel} {decisao}: {num(antes, '.2f')} → {num(agora, '.2f')}")
 
 
 def main():
